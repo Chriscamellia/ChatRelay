@@ -246,21 +246,17 @@ sealed partial class TipCard : Form
                 g.FillPath(fill, b);
                 g.DrawPath(pen, b);
             }
-            using (var icon = Box(18, 16, 34, 34, 10))
-            using (var brush = new SolidBrush(ink))
-            using (var cut = new SolidBrush(dark ? Color.FromArgb(33, 33, 35) : Color.White))
+            Brand.Draw(g, 17, 15, 36, k);
+            if (info.Alert)
             {
-                g.FillPath(brush, icon);
-                g.FillEllipse(cut, 24.5f, 24, 21, 16.5f);
-                g.FillPolygon(cut, new[] { new PointF(29, 37), new PointF(28, 43), new PointF(35, 39) });
-                if (info.Alert)
+                using (var badge = new SolidBrush(ink))
+                using (var cut = new SolidBrush(dark ? Color.FromArgb(33, 33, 35) : Color.White))
                 {
-                    g.FillRectangle(brush, 34, 27, 2, 6);
-                    g.FillEllipse(brush, 33.8f, 34.5f, 2.4f, 2.4f);
+                    g.FillEllipse(cut, 38, 12, 18, 18);
+                    g.FillEllipse(badge, 39.5f, 13.5f, 15, 15);
+                    g.FillRectangle(cut, 46, 16.5f, 2, 5.5f);
+                    g.FillEllipse(cut, 45.9f, 23.5f, 2.2f, 2.2f);
                 }
-                else
-                    for (int x = 30; x <= 38; x += 4)
-                        g.FillEllipse(brush, x, 31, 2.4f, 2.4f);
             }
             if (ShowingScene)
             {

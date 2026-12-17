@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Introduce a green, cyan and blue glass icon across the Windows app, tray, hover previews and installer. Use brighter arrows at 16, 20 and 24 pixels.
+- Add nine icon sizes and check the embedded resources, including transparency, in the Windows test suite.
+- Refresh the English and Simplified Chinese project pages. Add quick starts in eight more languages and direct links for both Windows packages.
+
 ## 0.1.0
 
 First public Windows x64 release.

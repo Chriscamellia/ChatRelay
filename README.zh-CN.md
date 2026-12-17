@@ -1,18 +1,30 @@
-# ChatRelay for Codex · 聊天中转窗
-
-[English](README.md) · **简体中文** · [兼容性与排障](docs/compatibility.md) · [参与开发](CONTRIBUTING.md)
-
-**不切走正在看的聊天，也能知道另一个任务在改哪个文件。** 把鼠标放在左侧标题上即可预览。需要换账号接着聊时，用两次拖动把正文送到另一个输入框。
-
-[**下载 Windows x64 安装包**](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [免安装 ZIP](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [版本说明与校验文件](https://github.com/Chriscamellia/ChatRelay/releases/latest)
+<p align="center"><img src="docs/brand/chatrelay.png" width="112" alt="ChatRelay"></p>
+<h1 align="center">ChatRelay for Codex</h1>
+<p align="center"><strong>聊天中转窗</strong> · 悬停看进度，两次拖动跨账号传正文</p>
+<p align="center">
+  <a href="https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe"><img height="36" src="docs/brand/setup-zh.svg" alt="下载 Windows x64 安装程序"></a>
+  <a href="https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip"><img height="36" src="docs/brand/portable-zh.svg" alt="下载免安装 ZIP"></a>
+  <a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><img height="36" src="docs/brand/latest-zh.svg" alt="版本说明和校验文件"></a>
+</p>
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
 <p align="center"><img src="docs/preview-zh.png" width="760" alt="悬停在优化搜索页面上，气泡里显示正在改的文件、最近操作和历史聊天轮次"></p>
 
 图中的气泡由程序实际绘制。侧栏和对话均为演示数据。[查看深色效果](docs/dark-zh.png)
 
-### 第一次使用
+## 关于 ChatRelay
 
-1. 运行 **ChatRelay-Setup-x64.exe**。安装完成时保留「启动 ChatRelay 并打开 ChatGPT 或 Codex」的勾选。绿色双箭头图标会出现在系统托盘。
+ChatRelay 是贴在 Windows 版 Codex 旁边的独立小工具。鼠标停在左侧的聊天标题上，就能看到本机保存的对话。
+
+- **查看任务进度**。留在当前聊天里，查看其他任务正在改的文件、最近三步操作和待回复的问题。进度以客户端提供的记录为准。
+- **翻看历史对话**。鼠标移进气泡，用滚轮向上翻，左侧聊天列表停在原位。
+- **在同一台电脑上跨账号接着聊**。用 Markdown 带走正文。目标账号有权限打开原聊天时，也可以只传深度链接。
+
+上面的语言入口通向各语种使用指南。程序和安装包支持简体中文与英语。[兼容性与排障](docs/compatibility.md) · [参与开发](CONTRIBUTING.md)
+
+## 快速开始
+
+1. 运行 **ChatRelay-Setup-x64.exe**。安装完成时保留「启动 ChatRelay 并打开 ChatGPT 或 Codex」的勾选。蓝绿色双箭头图标会出现在系统托盘。
 2. 悬停在「置顶」「项目」或「最近」的聊天标题上。把鼠标移进气泡，滚轮只翻气泡里的记录。也能点「上一轮」「下一轮」「回到最新」。
 3. 任务进行中，标题下面会显示当前动作。下方保留最近三步、文件名、时间和失败状态。客户端只在完成后提供的操作，会显示为「最近完成」。
 
@@ -35,7 +47,7 @@
 
 ### 三个可以单独开启的选项
 
-右键托盘绿色双箭头，可选语言和气泡外观。新安装默认开启悬停预览，以下三项默认关闭。
+右键托盘蓝绿色双箭头，可选语言和气泡外观。新安装默认开启悬停预览，以下三项默认关闭。
 
 | 托盘选项 | 开启后 |
 | --- | --- |

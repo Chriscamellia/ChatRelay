@@ -1,16 +1,28 @@
-# ChatRelay for Codex
-
-**English** · [简体中文](README.zh-CN.md) · [Compatibility](docs/compatibility.md) · [Contributing](CONTRIBUTING.md)
-
-Preview a running Codex chat without leaving the one you’re working in. Move a link or a Markdown draft between chats **with two drags**, even when you switch accounts on the same PC.
-
-[**Download the Windows x64 installer**](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [Portable ZIP](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [Release notes and checksums](https://github.com/Chriscamellia/ChatRelay/releases/latest)
+<p align="center"><img src="docs/brand/chatrelay.png" width="112" alt="ChatRelay"></p>
+<h1 align="center">ChatRelay for Codex</h1>
+<p align="center">See what Codex is working on. Move a chat between accounts with two drags.</p>
+<p align="center">
+  <a href="https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe"><img height="36" src="docs/brand/setup-en.svg" alt="Download the Windows x64 installer"></a>
+  <a href="https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip"><img height="36" src="docs/brand/portable-en.svg" alt="Download the portable ZIP"></a>
+  <a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><img height="36" src="docs/brand/latest-en.svg" alt="Release notes and checksums"></a>
+</p>
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
 <p align="center"><img src="docs/preview-en.png" width="760" alt="Hovering over Search results shows the file being edited, recent activity and previous chat turns"></p>
 
 The bubble uses the app’s renderer. The sidebar and conversation are examples. [See dark mode](docs/dark-en.png).
 
-### Try it in a minute
+## About ChatRelay
+
+ChatRelay is a Windows companion for the Codex desktop app. It reads local conversations and shows a preview beside the title you hover over.
+
+- **Follow a task** while you keep typing in another chat. See the current file, the last three recorded steps and requests for input when available.
+- **Read earlier turns** with the wheel inside the bubble. The chat list stays where you left it.
+- **Switch accounts on the same PC** with a Markdown draft. Choose a deep link when the destination already has access to the original.
+
+The tray menu and installer support English and Simplified Chinese. The language links above lead to the guides. [Check compatibility](docs/compatibility.md) · [Contribute](CONTRIBUTING.md)
+
+## Quick start
 
 1. Run **ChatRelay-Setup-x64.exe**. Leave **Start ChatRelay and open ChatGPT / Codex** selected. The app sits in the Windows notification area.
 2. Hover over a title in **Pinned**, **Projects** or **Recent**. Move into the bubble to scroll independently. Use **Previous**, **Next** or **Latest** to move between turns.
@@ -35,7 +47,7 @@ The pending item lives in memory. Beginning another import clears the first item
 
 ### Separate controls for separate tasks
 
-Right-click the green arrows in the tray to choose English or Simplified Chinese, follow the system theme, or enable any of these optional features.
+Right-click the blue-green arrows in the tray to choose English or Simplified Chinese, follow the system theme, or enable any of these optional features.
 
 | Option | What happens |
 | --- | --- |

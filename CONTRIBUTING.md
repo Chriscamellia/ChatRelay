@@ -25,6 +25,7 @@ NSIS 3.13 was used for the first release. Publish the setup file, portable ZIP a
 | Area | Files |
 | --- | --- |
 | Tray, transfer and clipboard lifecycle | `src/Relay.cs`, `src/MenuScan.cs` |
+| Application, tray and preview icons | `src/Brand.cs`, `src/chat.ico`, `docs/brand/chatrelay.png` |
 | Sidebar hit testing and refresh | `src/TitleReader.cs`, `src/TipService.cs` |
 | Read-only store selection and matching | `src/ClientFiles.cs`, `src/TipData.cs` |
 | Turn pagination and activity | `src/Mini.cs`, `src/Activity.cs` |
@@ -36,6 +37,7 @@ NSIS 3.13 was used for the first release. Publish the setup file, portable ZIP a
 - Run the checks on Windows. Test data is created beneath a unique temporary directory. A test build refuses to use a real profile as its default.
 - Reproduce title bugs with short, long, clipped and repeated **invented** names. Check rows in Pinned, Projects and Recent. Confirm that the app does not select or scroll a chat during hover.
 - Check both languages and themes. For changes to input handling, verify cancellation, a changed clipboard and a second drag replacing the first. Never send a message during a test.
+- When changing the icon, keep its transparent corners. Include 16, 20, 24, 32, 40, 48, 64, 128 and 256 px frames. The first three use brighter arrows to stay legible at tray size.
 - Review `git diff --cached` for private data. Do not commit local captures, profiles, logs or build outputs. State which versions and real-device scenarios you actually verified.
 
 ### 中文

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="36" viewBox="0 0 150 36" role="img" aria-label="版本记录 最新">
+  <rect width="150" height="36" fill="#7750a8" rx="7"/>
+  <path fill="#263745" d="M7 0H98v36H7Q0 36 0 29V7Q0 0 7 0Z"/>
+  <g fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m10 10 8 .3 7 7-7.5 7.5-7.2-7.2L10 10Z"/><circle cx="14.6" cy="14.6" r="1.1"/></g>
+  <g fill="white" font-family="Segoe UI,Arial,Microsoft YaHei,sans-serif" font-size="13" font-weight="600" text-anchor="middle">
+    <text x="60.5" y="22.5">版本记录</text>
+    <text x="124" y="22.5" font-weight="700">最新</text>
+  </g>
+</svg>

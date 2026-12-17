@@ -10,7 +10,7 @@ Right-click the tray icon and choose **Compatibility check**. The report lists t
 
 | Symptom · 现象 | What to try · 处理方式 |
 | --- | --- |
-| No panel at startup · 启动时没窗口 | Check the tray. The panel wakes when you drag a title to the right in the supported desktop client. 看绿色双箭头托盘图标。向右拖动左侧聊天标题时才显示接收区。 |
+| No panel at startup · 启动时没窗口 | Check the tray. The panel wakes when you drag a title to the right in the supported desktop client. 看蓝绿色双箭头托盘图标。向右拖动左侧聊天标题时才显示接收区。 |
 | One long title fails · 某个长标题没反应 | Keep the row visible, move off the menu dots and pause over the title. Try widening the sidebar if the visible prefix is ambiguous. 移开菜单，停在标题文字上。若多个标题前半段相同，可加宽侧栏。 |
 | Duplicate names · 多个聊天同名 | The preview uses the most recent matching turn with real text. Check the date and content. For a handoff, drag the intended row and inspect the draft. 核对时间和内容。拖动时选定原来的那一行，分享前检查正文。 |
 | Missing history after switching accounts · 切换账号后看不到记录 | The normal view checks the current account and workspace. Only enable other-account previews on a trusted PC for history you may access. 默认只看当前账号和工作区。仅在可信电脑上，为有权查看的记录开启跨账号预览。 |

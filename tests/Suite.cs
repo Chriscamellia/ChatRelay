@@ -22,6 +22,22 @@ static class Suite
         Expect(got == want, got + " (expected " + want + ")");
     }
 
+    static void Icons()
+    {
+        foreach (int size in new[] { 16, 20, 24, 32, 40, 48, 64, 128, 256 })
+        {
+            using (var icon = Brand.Load(size))
+            using (var image = icon.ToBitmap())
+            {
+                Expect(image.Size == new Size(size, size), "executable icon at " + size);
+                Expect(image.GetPixel(0, 0).A < 32, "transparent corner at " + size);
+                var green = image.GetPixel(size / 4, size / 5);
+                var blue = image.GetPixel(3 * size / 4, 4 * size / 5);
+                Expect(green.G > green.B && blue.B > blue.G, "icon color order at " + size);
+            }
+        }
+    }
+
     static void Transfers()
     {
         var receipt = new Relay.RecentReceipt();
@@ -232,6 +248,7 @@ static class Suite
         {
             Native.SetProcessDpiAwarenessContext(new IntPtr(-4));
             Application.EnableVisualStyles();
+            Icons();
             Transfers();
             Commands();
             Compatibility();

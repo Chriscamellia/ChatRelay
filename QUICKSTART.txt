@@ -1,11 +1,12 @@
 ChatRelay   ·   Windows x64   ·   English / 简体中文
 
 1. Extract the ZIP, start ChatRelay.exe and open the Windows Codex desktop app.
-   ChatRelay stays in the notification area. Right-click the green arrows for settings.
+   ChatRelay stays in the notification area. Right-click the blue-green arrows for settings.
 2. Hover a sidebar chat. Move into the bubble to scroll through previous turns.
 3. Drag a chat title to the right. Drop it on Link or Markdown, then hold still.
    The helper briefly operates the client's Copy menu and clipboard.
-4. Drag the result to the destination composer. Verify the draft before sending.
+4. To change accounts, wait for Markdown to be ready and keep ChatRelay running.
+   Switch accounts on the same PC and drag the panel into the new chat. Review before sending.
    Press Esc to cancel. A deep link preserves the original access rules.
 5. If previews are missing, open Compatibility check in the tray menu.
    To stop, choose Quit ChatRelay. No installation or administrator rights required.
@@ -14,11 +15,12 @@ Other-account previews, alerts and live window view are optional and off by defa
 Markdown can contain private text. Clipboard history or sync may retain it.
 
 1. 解压后运行 ChatRelay.exe，再打开 Windows 版 Codex 桌面客户端。
-   程序在系统托盘待命。右键绿色双箭头可以更改语言和设置。
+   程序在系统托盘待命。右键蓝绿色双箭头可以更改语言和设置。
 2. 鼠标悬停左侧聊天标题，移入气泡后用滚轮翻看历史。
 3. 把标题向右拖到链接或 Markdown 区域。松开后先别移动鼠标。
    程序会短暂操作客户端的复制菜单和剪贴板。
-4. 将结果拖到目标输入框，核对后自行发送。Esc 可以取消。
+4. 跨账号传正文时，等 Markdown 接收成功后，保持中转窗运行，再在本机切换账号。
+   把中转条拖到目标输入框，核对后自行发送。Esc 可以取消。
    深度链接不改变访问权限。Markdown 会带走正文，剪贴板历史或同步可能保留它。
 5. 看不到预览时，右键托盘图标打开「兼容性检查」。退出时选择「退出中转窗」。
 

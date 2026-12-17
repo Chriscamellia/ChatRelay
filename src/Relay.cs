@@ -689,7 +689,6 @@ class Relay : Form
         {
             bgMenu = false;
         };
-        tray.Icon = Icon;
         tray.Text = Ui.T(
             "聊天中转 · 从 ChatGPT 左栏向右拖动唤醒",
             "ChatRelay · Drag right from the chat list"
@@ -708,7 +707,9 @@ class Relay : Form
         DoubleBuffered = true;
         StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(249, 252, 251);
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Icon = Brand.Load(SystemInformation.IconSize.Width);
+        var trayIcon = Brand.Load(SystemInformation.SmallIconSize.Width);
+        tray.Icon = trayIcon;
         try
         {
             link = (string)Registry.GetValue(Key, "Format", "link") != "md";
@@ -751,6 +752,7 @@ class Relay : Form
                 Native.UnhookWinEvent(hook);
             tray.Visible = false;
             tray.Dispose();
+            trayIcon.Dispose();
             menu.Dispose();
             ClearItem();
             Application.ExitThread();
@@ -1320,14 +1322,7 @@ class Relay : Form
         using (var p = Shape(new RectangleF(0.6f, 0.6f, w - 1.2f, h - 1.2f), 13))
         using (var pen = new Pen(dragTarget ? Teal : Color.FromArgb(167, 194, 186), 1.25f))
             g.DrawPath(pen, p);
-        using (var b = new SolidBrush(Teal))
-        using (var p = Shape(new RectangleF(12, 10, 18, 17), 5))
-            g.FillPath(b, p);
-        using (var pen = new Pen(Color.White, 1.5f))
-        {
-            g.DrawLine(pen, 16, 18, 26, 18);
-            g.DrawLines(pen, new PointF[] { new PointF(22, 14), new PointF(26, 18), new PointF(22, 22) });
-        }
+        Brand.Draw(g, 10, 8, 21, scale);
         Label(
             g,
             fold

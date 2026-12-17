@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="188" height="36" viewBox="0 0 188 36" role="img" aria-label="Windows 安装包 x64">
+  <rect width="188" height="36" fill="#007c68" rx="7"/>
+  <path fill="#263745" d="M7 0H140v36H7Q0 36 0 29V7Q0 0 7 0Z"/>
+  <g fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10v10m-4-4 4 4 4-4M10 21v4h14v-4"/></g>
+  <g fill="white" font-family="Segoe UI,Arial,Microsoft YaHei,sans-serif" font-size="13" font-weight="600" text-anchor="middle">
+    <text x="81.5" y="22.5">Windows 安装包</text>
+    <text x="164" y="22.5" font-weight="700">x64</text>
+  </g>
+</svg>

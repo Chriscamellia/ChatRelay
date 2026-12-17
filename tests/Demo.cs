@@ -3,7 +3,6 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
-using System.Windows.Forms;
 
 // Public preview images use the production bubble renderer and only invented data.
 static class Demo
@@ -150,8 +149,7 @@ static class Demo
                 using (var pane = Round(60, 88, 450, 755, 30))
                 using (var b = new SolidBrush(Color.FromArgb(253, 254, 254)))
                     g.FillPath(b, pane);
-                using (var icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath))
-                    g.DrawIcon(icon, new Rectangle(99, 131, 48, 48));
+                Brand.Draw(g, 99, 131, 48);
                 Text(g, "ChatRelay", 30, 163, 133, true, ink);
                 using (var pen = new Pen(Color.FromArgb(228, 235, 234), 2))
                     g.DrawLine(pen, 99, 215, 462, 215);
