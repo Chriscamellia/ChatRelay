@@ -1,0 +1,18 @@
+name: Feature request / 功能建议
+description: Describe a workflow that could be easier. 描述一个可以简化的使用场景。
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do? / 使用场景
+      description: Use fictional examples and leave personal chat details out. 请使用虚构示例。
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Suggested behavior / 期望行为
+    validations:
+      required: true

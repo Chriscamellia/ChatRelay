@@ -1,0 +1,43 @@
+# Contributing · 参与开发
+
+[Project guide](README.md) · [中文说明](README.zh-CN.md) · [Privacy](SECURITY.md)
+
+### Build locally
+
+Use a Windows x64 desktop with .NET Framework 4.8, Windows SDK metadata supplied by the operating system and Windows PowerShell 5.1 or PowerShell 7. The application has no NuGet restore step.
+
+```powershell
+.\scripts\Build.ps1 -Test
+.\scripts\Build.ps1 -Test -Preview
+.\scripts\Package.ps1 -PortableOnly
+```
+
+The first command builds `build\ChatRelay.exe` and runs isolated checks. The second also regenerates the English and Chinese preview images using synthetic conversations. The third verifies each entry in the portable ZIP. To create the per-user installer, use [NSIS 3](https://nsis.sourceforge.io/Download) with Unicode support.
+
+```powershell
+.\scripts\Package.ps1 -MakeNsis (Get-Command makensis.exe).Source
+```
+
+NSIS 3.13 was used for the first release. Publish the setup file, portable ZIP and `SHA256SUMS.txt` from `dist`. The hashes cover both downloads and the executable inside the ZIP. Verify downloaded artifacts with `Get-FileHash -Algorithm SHA256`. Compiler metadata can differ between builds.
+
+### Code map
+
+| Area | Files |
+| --- | --- |
+| Tray, transfer and clipboard lifecycle | `src/Relay.cs`, `src/MenuScan.cs` |
+| Sidebar hit testing and refresh | `src/TitleReader.cs`, `src/TipService.cs` |
+| Read-only store selection and matching | `src/ClientFiles.cs`, `src/TipData.cs` |
+| Turn pagination and activity | `src/Mini.cs`, `src/Activity.cs` |
+| Bubble rendering and optional live view | `src/Bubble.cs`, `src/Scene.cs` |
+| Isolated fixtures and visual examples | `tests/Profile.cs`, `tests/Suite.cs`, `tests/Demo.cs` |
+
+### Before submitting changes
+
+- Run the checks on Windows. Test data is created beneath a unique temporary directory. A test build refuses to use a real profile as its default.
+- Reproduce title bugs with short, long, clipped and repeated **invented** names. Check rows in Pinned, Projects and Recent. Confirm that the app does not select or scroll a chat during hover.
+- Check both languages and themes. For changes to input handling, verify cancellation, a changed clipboard and a second drag replacing the first. Never send a message during a test.
+- Review `git diff --cached` for private data. Do not commit local captures, profiles, logs or build outputs. State which versions and real-device scenarios you actually verified.
+
+### 中文
+
+在 Windows x64 上运行上述命令即可构建、测试、生成虚构演示图和打包。安装程序额外依赖 NSIS 3。测试入口使用隔离的临时数据；不要提交本机聊天、数据库、会话日志、截图和编译输出。改动识别逻辑时请覆盖置顶、项目、最近、长标题及重名。改动拖放时请验证取消和连续拖入两条聊天。提交时写明实际验证环境与尚未覆盖的情况。

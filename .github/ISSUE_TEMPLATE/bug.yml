@@ -1,0 +1,46 @@
+name: Bug report / 问题反馈
+description: Report a reproducible failure with an invented example. 请使用虚构示例。
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never attach real chat logs, account details, databases, tokens or clipboard contents.
+        请勿上传真实对话、账号、数据库、令牌或剪贴板内容。可使用虚构标题和「兼容性检查」结果。
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen? / 出现位置
+      options:
+        - Pinned / 置顶
+        - Projects / 项目
+        - Recent / 最近
+        - Activity or alerts / 活动或提醒
+        - Transfer / 拖动中转
+        - Other / 其他
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: ChatRelay, Windows and desktop client versions / 三个版本号
+    validations:
+      required: true
+  - type: input
+    id: layout
+    attributes:
+      label: Display scaling, client language and theme / 缩放、语言和主题
+      placeholder: "150%, English, dark"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, expected and actual result / 复现步骤、期望和实际结果
+      placeholder: Use invented names such as Project A and Project B.
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Optional tray compatibility check / 可选的托盘兼容性检查结果
+      render: text
