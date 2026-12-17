@@ -8,7 +8,7 @@
 
 [Установщик для Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [Портативная версия ZIP](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### Автоматические ссылки в версии 0.5.0
+### Автоматические ссылки в версии 0.5.1
 
 1. Установите приложение или распакуйте ZIP и запустите `ChatRelay.exe`. Перед обновлением завершите перенос и закройте старую версию через значок в области уведомлений.
 2. Потяните название чата вправо. Выберите ссылку, текст Markdown, последний обмен сообщениями, пять последних обменов, сводку задачи или список изменённых файлов. После отпускания кнопки мышь можно сразу двигать. При одинаковых названиях сверьте дату и рабочую область.

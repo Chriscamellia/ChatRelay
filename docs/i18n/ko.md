@@ -8,7 +8,7 @@ Codex 사이드바에서 대화 제목 위에 마우스 포인터를 올리면 �
 
 [Windows x64 설치 파일](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [포터블 ZIP](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### v0.5.0 자동 링크
+### v0.5.1 자동 링크
 
 1. 설치하거나 ZIP 압축을 풀고 `ChatRelay.exe`를 실행하세요. 업데이트할 때는 진행 중인 전송을 마친 후 트레이에서 이전 버전을 종료하세요.
 2. 사이드바의 채팅 제목을 오른쪽으로 끌어 링크, Markdown, 최근 한 번 또는 다섯 번의 대화, 작업 요약, 변경 파일 중 하나에 놓으세요. 놓은 뒤에는 바로 마우스를 움직여도 됩니다. 제목이 같으면 작업 공간과 날짜를 확인하세요.

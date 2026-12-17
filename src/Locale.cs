@@ -408,6 +408,12 @@ static class Locale
         { "Local / cloud", new[]{ "ローカル / クラウド", "로컬 / 클라우드" } },
         { "Cloud chat · Wait for share link", new[]{ "クラウド · 共有リンクを待機", "클라우드 · 공유 링크 대기" } },
         { "Search results", new[]{ "検索結果", "검색 결과" } },
+        { "Checking for updates…", new[]{ "更新を確認中…", "업데이트 확인 중…" } },
+        { "Local version is newer", new[]{ "ローカルの方が新しいバージョンです", "설치된 버전이 더 최신입니다" } },
+        { "GitHub rate limit reached. Try again later.", new[]{ "GitHub の利用制限に達しました。しばらくしてからお試しください。", "GitHub 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요." } },
+        { "GitHub timed out. Check your network or system proxy.", new[]{ "GitHub への接続がタイムアウトしました。ネットワークとプロキシ設定を確認してください。", "GitHub 연결 시간이 초과되었습니다. 네트워크 또는 시스템 프록시를 확인하세요." } },
+        { "Secure connection to GitHub failed. Check the system clock and network settings.", new[]{ "GitHub に安全に接続できません。システム時刻とネットワーク設定を確認してください。", "GitHub와 안전하게 연결할 수 없습니다. 시스템 시각과 네트워크 설정을 확인하세요." } },
+        { "Could not verify the release on GitHub. Try again later.", new[]{ "GitHub のリリースを確認できません。しばらくしてからお試しください。", "GitHub 릴리스를 확인할 수 없습니다. 잠시 후 다시 시도하세요." } },
         { "↓  Next", new[]{ "↓  次へ", "↓  다음" } },
     };
 }

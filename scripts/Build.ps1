@@ -12,7 +12,7 @@ $framework = Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319'
 $compiler = Join-Path $framework 'csc.exe'
 $metadata = Join-Path $env:windir 'System32\WinMetadata'
 $refs = @(
-    'System', 'System.Core', 'System.Windows.Forms', 'System.Drawing', 'Microsoft.CSharp',
+    'System', 'System.Core', 'System.Runtime.Serialization', 'System.Xml', 'System.Windows.Forms', 'System.Drawing', 'Microsoft.CSharp',
     'System.Runtime', 'System.Runtime.InteropServices.WindowsRuntime',
     'System.Runtime.WindowsRuntime', 'System.Threading.Tasks',
     'WPF\WindowsBase', 'WPF\UIAutomationClient', 'WPF\UIAutomationTypes'

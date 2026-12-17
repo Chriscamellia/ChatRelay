@@ -251,6 +251,7 @@ static partial class Suite
             if(args.Length==2 && args[0]=="--desktop-lab") return DesktopLab(args[1]=="dark");
             if(args.Length==2 && args[0]=="--loopback") return ServerCheck(args[1]);
             if(args.Length==1 && args[0]=="--menus") return Menus();
+            if(args.Length==1 && args[0]=="--check-update") return LiveReleaseCheck();
             Icons();
             Transfers();
             Commands();

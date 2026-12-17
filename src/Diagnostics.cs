@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -71,46 +70,44 @@ static class Diagnostics
         return String.Join(Environment.NewLine,text);
     }
 
-    public static Version ReleaseTag(string address)
+    public static async void CheckUpdate(ToolStripItem item)
     {
-        var match=Regex.Match(address??"",@"\Ahttps://github\.com/Chriscamellia/ChatRelay/releases/tag/v(\d+\.\d+\.\d+)\z",
-            RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
-        Version v;
-        return match.Success && Version.TryParse(match.Groups[1].Value,out v)?v:null;
-    }
-
-    const string Releases="https://github.com/Chriscamellia/ChatRelay/releases/latest";
-    public static async void CheckUpdate()
-    {
+        if(!item.Enabled) return;
+        item.Enabled=false;
+        item.Text=Ui.T("正在检查更新…","Checking for updates…");
         try
         {
-            var remote=await Task.Run(()=>
+            var check=await Task.Run(()=>ReleaseCheck.LatestRelease());
+            if(item.IsDisposed) return;
+            if(check.Latest==null)
             {
-                var request=(HttpWebRequest)WebRequest.Create(Releases);
-                request.Method="GET";
-                request.UserAgent="ChatRelay/0.5";
-                request.Timeout=10000;
-                request.AllowAutoRedirect=false;
-                request.UseDefaultCredentials=false;
-                using(var response=(HttpWebResponse)request.GetResponse())
-                {
-                    var location=response.Headers["Location"];
-                    if(location!=null && location.StartsWith("/",StringComparison.Ordinal))
-                        location=new Uri(new Uri(Releases),location).AbsoluteUri;
-                    return ReleaseTag(location);
-                }
-            });
-            if(remote==null) throw new IOException();
-            if(remote>new Version(Version.ToString(3)))
+                MessageBox.Show(check.Failure,"ChatRelay",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                return;
+            }
+            var local=new Version(Version.ToString(3));
+            if(check.Latest>local)
             {
-                if(MessageBox.Show(Ui.T("发现新版本 ","New release ")+"v"+remote+
+                if(MessageBox.Show(Ui.T("发现新版本 ","New release ")+"v"+check.Latest+
                     Ui.T("，打开 GitHub 下载页？"," · Open GitHub?"),"ChatRelay",MessageBoxButtons.YesNo,
                     MessageBoxIcon.Information)==DialogResult.Yes)
-                    Process.Start(new ProcessStartInfo(Releases){UseShellExecute=true});
+                    Process.Start(new ProcessStartInfo(ReleaseCheck.Page){UseShellExecute=true});
             }
-            else MessageBox.Show(Ui.T("已是最新版本","Up to date")+"  ·  v"+Version.ToString(3),"ChatRelay");
+            else
+            {
+                string label=check.Latest==local?Ui.T("已是最新版本","Up to date"):
+                    Ui.T("本机版本较新","Local version is newer");
+                MessageBox.Show(label+"  ·  v"+local+(check.Latest==local?"":"\nGitHub  ·  v"+check.Latest),"ChatRelay");
+            }
         }
-        catch { MessageBox.Show(Ui.T("暂时无法连接 GitHub，请稍后重试。","Cannot check GitHub right now. Try again later."),"ChatRelay"); }
+        catch { if(!item.IsDisposed) MessageBox.Show(Ui.T("暂时无法连接 GitHub，请稍后重试。","Cannot check GitHub right now. Try again later."),"ChatRelay"); }
+        finally
+        {
+            if(!item.IsDisposed)
+            {
+                item.Text=Ui.T("检查更新","Check for updates");
+                item.Enabled=true;
+            }
+        }
     }
 
     public static void Options()

@@ -2,15 +2,15 @@ Unicode true
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ManifestDPIAware true
-BrandingText "ChatRelay 0.5.0"
+BrandingText "ChatRelay 0.5.1"
 Name "ChatRelay"
 OutFile "..\dist\ChatRelay-Setup-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\ChatRelay"
-VIProductVersion "0.5.0.0"
+VIProductVersion "0.5.1.0"
 VIAddVersionKey "ProductName" "ChatRelay"
-VIAddVersionKey "ProductVersion" "0.5.0"
+VIAddVersionKey "ProductVersion" "0.5.1"
 VIAddVersionKey "FileDescription" "ChatRelay for Windows x64"
-VIAddVersionKey "FileVersion" "0.5.0"
+VIAddVersionKey "FileVersion" "0.5.1"
 VIAddVersionKey "LegalCopyright" "2026 ChatRelay contributors"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
@@ -155,7 +155,7 @@ Section "$(CoreTitle)" SecCore
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     CreateShortcut "$SMPROGRAMS\ChatRelay.lnk" "$INSTDIR\ChatRelay.exe"
     WriteRegStr HKCU "${APPKEY}" "DisplayName" "ChatRelay"
-    WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.5.0"
+    WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.5.1"
     WriteRegStr HKCU "${APPKEY}" "Publisher" "ChatRelay contributors"
     WriteRegStr HKCU "${APPKEY}" "InstallLocation" "$INSTDIR"
     WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\ChatRelay.exe"

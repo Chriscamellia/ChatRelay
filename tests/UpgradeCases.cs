@@ -24,6 +24,7 @@ static partial class Suite
         Expect(!Relay.ContainsDrop("wrong","right"),"different composer text");
         SharedLinks();
         AutoLinks();
+        ReleaseCases();
         using(var p=new Profile()) Handoffs(p);
         using(var p=new Profile()) Pages(p);
         using(var p=new Profile()) Alerts(p);
@@ -193,8 +194,8 @@ static partial class Suite
         string diagnostic=Diagnostics.Report();
         Expect(!diagnostic.Contains(p.Root) && !diagnostic.Contains(p.Id) && !diagnostic.Contains(Profile.Example) &&
             !diagnostic.Contains("example_marker"),"diagnostics content allowlist");
-        Expect(Diagnostics.ReleaseTag("https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.5.0").ToString()=="0.5.0","official update target");
-        Expect(Diagnostics.ReleaseTag("https://evil.test/Chriscamellia/ChatRelay/releases/tag/v3.2.1")==null,"foreign update rejected");
+        Expect(ReleaseCheck.ReleaseTag("https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.5.0").ToString()=="0.5.0","official update target");
+        Expect(ReleaseCheck.ReleaseTag("https://evil.test/Chriscamellia/ChatRelay/releases/tag/v3.2.1")==null,"foreign update rejected");
     }
 
     static void Events(Profile p)

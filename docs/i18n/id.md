@@ -8,7 +8,7 @@ Arahkan penunjuk ke judul percakapan di bilah sisi Codex untuk membaca pesan tan
 
 [Pemasang Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [ZIP portabel](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### Tautan otomatis di v0.5.0
+### Tautan otomatis di v0.5.1
 
 1. Pasang aplikasi atau ekstrak ZIP dan jalankan `ChatRelay.exe`. Sebelum memperbarui, selesaikan transfer dan tutup versi lama dari baki sistem.
 2. Seret judul obrolan ke kanan. Pilih tautan, Markdown, satu atau lima putaran terakhir, ringkasan tugas, atau berkas yang diubah. Setelah dilepas, tetikus bisa langsung digerakkan. Jika judul sama, periksa tanggal dan ruang kerja.

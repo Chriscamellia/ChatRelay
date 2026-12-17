@@ -8,7 +8,7 @@
 
 [برنامج التثبيت لنظام Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [نسخة محمولة بصيغة ZIP](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### الروابط التلقائية في الإصدار 0.5.0
+### الروابط التلقائية في الإصدار 0.5.1
 
 1. ثبّت التطبيق أو فك ضغط ملف ZIP وشغّل `ChatRelay.exe`. قبل التحديث أكمل النقل الجاري وأغلق النسخة القديمة من منطقة الإعلام.
 2. اسحب عنوان المحادثة إلى اليمين واختر رابطًا أو نص Markdown أو آخر جولة أو آخر خمس جولات أو ملخص المهمة أو قائمة الملفات المعدلة. يمكنك تحريك الفأرة فور الإفلات. عند تشابه العناوين تحقّق من التاريخ ومساحة العمل.

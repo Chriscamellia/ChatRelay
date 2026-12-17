@@ -1,4 +1,4 @@
-﻿ChatRelay for Codex   ·   Windows x64   ·   0.5.0
+﻿ChatRelay for Codex   ·   Windows x64   ·   0.5.1
 English / 简体中文 / 繁體中文 / 日本語 / 한국어
 
 1. Start ChatRelay and the desktop client. Look for the blue-green arrows in the tray.
@@ -26,7 +26,8 @@ Default transfers read local records and use Windows drag and drop. The legacy m
 moves the pointer. That mode and paste compatibility temporarily use the clipboard.
 Use only history you may access and share. Check text for sensitive details before sending.
 Other-account previews, alerts and the loopback observer are optional. A manual update check
-connects to GitHub. The public build is unsigned. For help, see the project guide below.
+uses GitHub's releases page and its public API if needed. No automatic installation.
+The public build is unsigned. For help, see the project guide below.
 
 1. 启动 ChatRelay 和桌面客户端，在系统托盘找到蓝绿色双箭头。
 2. 把左侧聊天拖到「自动链接」，松手后就可以移开鼠标。
@@ -46,6 +47,7 @@ Business 链接限原工作区授权成员。ChatRelay 不会自动公开聊天�
 
 默认通过本机记录后台接收，用 Windows 拖放传出。旧版菜单接收会移动鼠标，
 此模式和兼容拖出会暂用剪贴板。仅处理有权查看与分享的记录，分享前检查敏感内容。
-跨账号预览、提醒和本机运行服务均可选。手动检查更新会连接 GitHub。公开构建未签名。
+跨账号预览、提醒和本机运行服务均可选。手动检查更新会连接 GitHub 发布页，必要时查询公开接口。
+检查不会自动下载或安装。公开构建未签名。
 
 https://github.com/Chriscamellia/ChatRelay

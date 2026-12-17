@@ -8,7 +8,7 @@ Survolez le titre d’une conversation dans la barre latérale de Codex. La bull
 
 [Installer pour Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [Archive ZIP portable](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### Liens automatiques dans la version 0.5.0
+### Liens automatiques dans la version 0.5.1
 
 1. Installez ChatRelay ou décompressez le ZIP et lancez `ChatRelay.exe`. Avant une mise à jour, terminez le transfert en cours et quittez l’ancienne version depuis la zone de notification.
 2. Faites glisser le titre vers la droite. Choisissez un lien, le texte Markdown, le dernier échange, les cinq derniers, un résumé de la tâche ou les fichiers modifiés. Vous pouvez déplacer la souris dès que vous relâchez le bouton. Si deux titres coïncident, vérifiez la date et l’espace de travail.

@@ -8,7 +8,7 @@ Codex のサイドバーでチャット名にポインターを合わせると�
 
 [Windows x64 インストーラー](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [ポータブル版 ZIP](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### v0.5.0 の自動リンク
+### v0.5.1 の自動リンク
 
 1. インストールするか、ZIP を展開して `ChatRelay.exe` を起動します。更新時は転送中の内容を確認し、通知領域から旧版を終了してください。
 2. チャット名を右へドラッグし、リンク、Markdown、直近 1 件または 5 件のやり取り、引き継ぎメモ、変更ファイルから選びます。ドロップ後すぐにポインターを動かせます。同名の場合は日付とワークスペースを確認します。

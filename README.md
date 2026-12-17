@@ -8,7 +8,7 @@
 </p>
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>Updated to v0.5.0</strong></a> · Auto link for local and cloud chats · Cross-account handoff · <a href="CHANGELOG.md">What's new</a></p>
+<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>Updated to v0.5.1</strong></a> · Auto link for local and cloud chats · Cross-account handoff · <a href="CHANGELOG.md">What's new</a></p>
 
 <p align="center"><img src="docs/preview-en.png" width="760" alt="A sidebar preview shows the current file, recent activity and earlier turns"></p>
 

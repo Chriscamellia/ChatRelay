@@ -15,6 +15,7 @@ Right-click the blue-green arrows and open **Compatibility check**. Hover a side
 | Symptom · 现象 | What to check · 排查 |
 | --- | --- |
 | No panel · 启动没有窗口 | Drag a visible chat title right inside the desktop app. Start from the title, clear of the menu dots. 从桌面客户端可见的聊天标题向右拖，避开菜单按钮。 |
+| Cannot check GitHub · 检查更新失败 | Upgrade to v0.5.1 or later. Retry after checking the system time, network and Windows proxy. The app checks github.com and falls back to api.github.com. It never disables certificate checks. 旧版可从[发布页](https://github.com/Chriscamellia/ChatRelay/releases/latest)升级到 v0.5.1 或更高版本。检查系统时间、网络和系统代理后再试。程序不会跳过证书验证。 |
 | Pointer movement cancels the import · 一动鼠标就取消 | Check the version and leave **Transfer options → Legacy import** off. Release inside the chosen zone. The default import continues after release. 确认版本，关闭「中转选项 → 旧版菜单接收」，在指定区域松手后即可移开。 |
 | Wrong or clipped title · 标题截断或重名 | Confirm the source using the date, workspace and short ID. For previews a recent match may be used. Search and pin an exact result if needed. 核对日期、工作区和编号。预览可能使用最近的匹配记录，可用搜索精确选择并固定。 |
 | Missing preview · 预览空白 | Enable hover, disable privacy mode and pause over visible text. Try Search. Check the local index and history, then match the Windows OCR language to the desktop UI. 检查悬停开关、隐私模式、任务中心搜索、本机索引、消息记录与系统 OCR 语言。 |

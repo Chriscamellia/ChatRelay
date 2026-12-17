@@ -8,7 +8,7 @@ Bewege den Mauszeiger über einen Chat in der Codex-Seitenleiste. Du siehst die 
 
 [Windows-Installer für x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [Portable ZIP-Datei](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### Automatische Links in v0.5.0
+### Automatische Links in v0.5.1
 
 1. Installiere die App oder entpacke das ZIP und starte `ChatRelay.exe`. Beende vor einem Update die alte Version über den Infobereich, sobald die aktuelle Übergabe abgeschlossen ist.
 2. Ziehe den Chattitel nach rechts. Wähle Link, Markdown, den letzten Austausch, die letzten fünf, eine Aufgabenübersicht oder geänderte Dateien. Nach dem Loslassen kannst du die Maus sofort bewegen. Prüfe bei gleichen Titeln Datum und Arbeitsbereich.

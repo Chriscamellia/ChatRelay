@@ -692,7 +692,8 @@ partial class Relay : Form
             (s, e) => Diagnostics.Show()
         );
         menu.Items.Add(Ui.T("免打扰与运行状态","Quiet hours and activity"),null,(s,e)=>Diagnostics.Options());
-        menu.Items.Add(Ui.T("检查更新","Check for updates"),null,(s,e)=>Diagnostics.CheckUpdate());
+        var update=menu.Items.Add(Ui.T("检查更新","Check for updates"));
+        update.Click+=(s,e)=>Diagnostics.CheckUpdate(update);
         menu.Items.Add(
             Ui.T("使用说明与预览", "Guide and preview"),
             null,

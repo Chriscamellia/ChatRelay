@@ -8,7 +8,7 @@
 
 [下載 Windows x64 安裝程式](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [免安裝 ZIP](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### v0.5.0 自動連結
+### v0.5.1 自動連結
 
 1. 安裝或解壓縮後執行 `ChatRelay.exe`。舊版使用者請先完成中轉，再從系統匣結束舊版。
 2. 將側邊欄的聊天標題往右拖，放在深層連結、Markdown、最近一輪、五輪、待辦或檔案上。鬆開後即可移動滑鼠。同名時請核對工作區、日期和編號。

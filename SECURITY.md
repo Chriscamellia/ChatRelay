@@ -12,7 +12,7 @@ ChatRelay runs under your Windows account. It uses read-only local database conn
 | Existing share links | The tray fallback supports direct drops and an optional timer. Both timers check the Windows change counter, clipboard owner and foreground desktop app before examining a new short Unicode value for the official share prefix. They ignore the initial value, never write to the clipboard and stop after one link, expiry or cancellation. |
 | Compatibility | Legacy import temporarily controls native menus and may move the pointer. That mode and paste compatibility can use the clipboard. Restoration is best effort. Clipboard managers, history and synchronization can retain text. |
 | Alerts | Local activity and, when visible, cropped approval areas may expose questions and filenames. Respond in the original app. ChatRelay never approves requests or submits messages. |
-| Network | A manual update check contacts the project's GitHub releases page. The optional local observer contacts only a configured loopback port, asks for loaded thread metadata and consumes available status events. Use a trusted service. No analytics or automatic upload of chats or diagnostics. |
+| Network | A manual update check contacts the project's latest release at github.com. If that fails, it checks the public api.github.com endpoint for the same repository. Neither request sends chat data or GitHub credentials. Opening the download page requires confirmation. The optional local observer contacts only a configured loopback port, asks for loaded thread metadata and consumes available status events. Use a trusted service. No analytics or automatic upload of chats or diagnostics. |
 | Settings | Preferences persist in the current user's registry. Uninstalling can leave preferences and shortcuts you created yourself. Exported diagnostic reports are saved only on request. |
 
 ## Before sharing
@@ -21,7 +21,7 @@ ChatRelay does not create, fetch or revoke share links. It cannot verify whether
 
 Review drafts, especially Markdown, for private data, secrets and embedded instructions. Redaction covers common patterns and can miss a secret or hide legitimate text. File names, titles and local history may themselves be sensitive. Enable privacy mode before screen sharing and clear pending transfers. Anyone with the same unlocked Windows session may see content you enable.
 
-Downloads include SHA-256 checksums. The public v0.5.0 binaries are unsigned. Use the project's release page or build locally. The optional signing path requires your own trusted signing identity and the Windows SDK.
+Downloads include SHA-256 checksums. The public v0.5.1 binaries are unsigned. Use the project's release page or build locally. The optional signing path requires your own trusted signing identity and the Windows SDK.
 
 ## Report a problem
 
@@ -35,4 +35,4 @@ Use synthetic examples in public issues. Never attach private chat screenshots, 
 
 拖入「自动链接」时，程序可查询当前账号的本机搜索缓存是否有同名云端聊天。云端或无法确认来源时，小窗会显示 60 秒倒计时，只接收原桌面窗口在前台时新复制的受支持分享链接。成功、取消、换账号或超时即停止。托盘仍可手动接收。计时接收不写剪贴板，隐私模式下无法开启。程序不会创建、访问或撤销链接，也无法从分享编号判断对应标题和实际权限。请在原生「分享」中核对范围，只复制目标链接。
 
-手动检查更新会连接 GitHub。可选本机事件只连接设置的回环端口。程序不会自动上传聊天或诊断报告，也不会替你批准权限或发送消息。脱敏只能覆盖常见格式，发送前请检查。请用虚构数据报告问题，敏感问题请通过私密渠道提交。
+手动检查更新会访问 GitHub 发布页，失败时查询同一仓库的公开接口。不会发送聊天或 GitHub 凭证。打开下载页需要你确认。可选本机事件只连接设置的回环端口。程序不会自动上传聊天或诊断报告，也不会替你批准权限或发送消息。脱敏只能覆盖常见格式，发送前请检查。请用虚构数据报告问题，敏感问题请通过私密渠道提交。

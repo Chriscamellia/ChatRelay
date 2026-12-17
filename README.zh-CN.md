@@ -8,7 +8,7 @@
 </p>
 <p align="center"><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>已升级到 v0.5.0</strong></a> · 本地与云端自动识别 · 跨账号拖动 · <a href="CHANGELOG.md">更新记录</a></p>
+<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>已升级到 v0.5.1</strong></a> · 本地与云端自动识别 · 跨账号拖动 · <a href="CHANGELOG.md">更新记录</a></p>
 
 <p align="center"><img src="docs/preview-zh.png" width="760" alt="悬停聊天时查看正在修改的文件和最近操作"></p>
 

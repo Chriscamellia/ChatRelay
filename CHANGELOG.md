@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.1](https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.5.1) · 2026-12-17
+
+**Auto link and a fix for Check for updates.** This is the first public installer with the automatic handoff described below. The v0.5.0 source tag records the local test build.
+
+- Target .NET Framework 4.8 explicitly so Windows negotiates TLS using its system defaults. Refresh the system proxy for each manual check.
+- If the latest-release redirect fails, try the public GitHub Releases API. Verify the repository URL and tag, reject drafts and prereleases, and show a separate message for timeouts, TLS errors and invalid responses. No automatic downloads or installs.
+
+**已升级到 v0.5.1。** 本版包含下方的自动链接功能，并修复托盘「检查更新」在部分 Windows 环境下无法连接 GitHub 的问题。检查时读取当前系统代理，发布页不可用时再查询 GitHub 公开接口。程序不会自动安装更新。
+
 ## [0.5.0](https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.5.0) · 2026-12-17
 
 **Auto link is the main drop zone.** Drag a chat from the sidebar and release. You can move the pointer right away.
