@@ -273,10 +273,27 @@ static partial class Suite
                     {
                         using (var c = new TipCard())
                         {
-                            c.Prepare(Demo.Info(), 1.5f, dark, 1200);
-                            c.PointAt(300);
-                            using (var bitmap = c.Render())
-                                Expect(bitmap.Width == 708 && bitmap.Height == 840, "bubble render");
+                            // WinForms caps top-level bounds to the desktop's maximum
+                            // tracking size. Measure that cap independently on small VMs.
+                            using (var reference = new Form { FormBorderStyle=FormBorderStyle.None,
+                                AutoScaleMode=AutoScaleMode.None, ShowInTaskbar=false })
+                            {
+                                if(reference.Handle==IntPtr.Zero) throw new InvalidOperationException("No test window");
+                                reference.Size=new Size(708,840);
+                                if(english && dark) Console.WriteLine("Window bounds for 708x840: "+reference.Size);
+                                c.Prepare(Demo.Info(),1.5f,dark,1200);
+                                c.PointAt(300);
+                                using(var bitmap=c.Render())
+                                    Expect(bitmap.Width==708 && bitmap.Height==reference.Height && reference.Height>=630,
+                                        "bubble render "+bitmap.Size+" expected "+reference.Size+
+                                        " desktop limit "+SystemInformation.MaxWindowTrackSize);
+                            }
+                            c.Prepare(Demo.Info(),1.5f,dark,630);
+                            using(var bitmap=c.Render())
+                                Expect(bitmap.Width==708 && bitmap.Height==630,"short desktop at 150% "+bitmap.Size);
+                            c.Prepare(Demo.Info(),1f,dark,900);
+                            using(var bitmap=c.Render())
+                                Expect(bitmap.Width==472 && bitmap.Height==560,"standard desktop at 100% "+bitmap.Size);
                         }
                     }
                     if (args.Length == 1)
