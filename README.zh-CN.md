@@ -1,4 +1,4 @@
-# ChatRelay 聊天中转窗
+# ChatRelay for Codex · 聊天中转窗
 
 [English](README.md) · **简体中文** · [兼容性与排障](docs/compatibility.md) · [参与开发](CONTRIBUTING.md)
 

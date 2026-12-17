@@ -1,4 +1,4 @@
-# ChatRelay
+# ChatRelay for Codex
 
 **English** · [简体中文](README.zh-CN.md) · [Compatibility](docs/compatibility.md) · [Contributing](CONTRIBUTING.md)
 
