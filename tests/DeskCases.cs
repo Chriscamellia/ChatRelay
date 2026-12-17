@@ -10,6 +10,7 @@ static partial class Suite
     static void DeskChecks()
     {
         DeskListChecks();
+        DeskPreviewChecks();
         Expect(DeskCompanion.ReadMode(-1)==DeskMode.Off && DeskCompanion.ReadMode(4)==DeskMode.Off,"invalid preference off");
         using(var menu=new ContextMenuStrip())
         using(var desk=new DeskCompanion(menu,()=>{},()=>{}))

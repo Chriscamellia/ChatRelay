@@ -1,6 +1,14 @@
 # Changelog
 
-## [0.6.0](https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.6.0) · 2026-12-17
+## [0.6.1](https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.6.1) · 2026-12-17
+
+**Desktop kittens with live chat previews.** Click a running task to open the same read-only preview as sidebar hover. See the user request, assistant updates, live operations and recent file activity. Scroll without losing your place, jump to the latest turn, or return to the task list with the top-left arrow. The preview can move and resize. Changing account or switching on Privacy mode clears it.
+
+**已升级到 v0.6.1。** 点小猫列表中的聊天名，可以直接看对话和操作进度。滚轮翻历史时，新进度不会把你拉回底部。点「回到最新」继续跟进。左上角箭头或点小猫返回任务列表，右上角 × 收起预览。拖动标题栏移动，拖右下角调整大小。
+
+This release includes the desktop companion introduced in the [0.6.0 source tag](https://github.com/Chriscamellia/ChatRelay/tree/v0.6.0). The public installer goes directly from 0.5.1 to 0.6.1.
+
+## [0.6.0](https://github.com/Chriscamellia/ChatRelay/tree/v0.6.0) · 2026-12-17 · Source only
 
 **Desktop status is optional and off by default.** Follow Codex in the background with two original plush kittens or a compact status strip.
 

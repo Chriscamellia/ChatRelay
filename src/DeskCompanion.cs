@@ -93,7 +93,7 @@ sealed partial class DeskCompanion : IDisposable
             return;
         }
         if(window==null) window=new DeskWindow(open,()=>Select(DeskMode.Off),refresh);
-        window.UpdateStatus(mode,data,TipCard.DarkMode(theme));
+        window.UpdateStatus(mode,data,TipCard.DarkMode(theme),localList);
     }
 
     public void Dispose()

@@ -62,8 +62,10 @@ sealed partial class DeskWindow : Form
         base.WndProc(ref m);
     }
 
-    public void UpdateStatus(DeskMode next,DeskStatus value,bool useDark)
+    public void UpdateStatus(DeskMode next,DeskStatus value,bool useDark,bool local=false)
     {
+        if(allowLocal!=local) CloseReader();
+        allowLocal=local;
         if(value==null || next==DeskMode.Off) {Dismiss();return;}
         if(data==null || data.Phase!=value.Phase) announceUntil=0;
         if(value.Announce) announceUntil=elapsed.ElapsedMilliseconds+6000;
@@ -78,6 +80,7 @@ sealed partial class DeskWindow : Form
     public void Dismiss()
     {
         clock.Stop();
+        CloseReader();
         pressed=moved=expanded=false;
         if(Capture) Capture=false;
         data=null;
@@ -107,6 +110,7 @@ sealed partial class DeskWindow : Form
         if(Preferences.Privacy || now-lastData>9000) {Dismiss();return;}
         try
         {
+            RefreshReader();
             Point pointer=Cursor.Position;
             bool inside=Visible && (layout.Icon.Contains(pointer) || layout.Panel.Contains(pointer));
             if(inside && !pressed)
@@ -116,7 +120,7 @@ sealed partial class DeskWindow : Form
             }
             if(!inside) hoverAt=0;
             bool hover=inside && now>=hoverAt && hoverAt>0;
-            bool show=pressed?expanded && !moved:(now<announceUntil || hover || expanded && now<leaveAt);
+            bool show=reader==null && (pressed?expanded && !moved:(now<announceUntil || hover || expanded && now<leaveAt));
             bool motion=SystemInformation.IsMenuAnimationEnabled;
             string pose=mode==DeskMode.Strip?"":data.Pose(now,hover,motion);
             string hot=show && data.Jobs.Count>0?board.At(layout,pointer,data.Jobs):"";
@@ -180,6 +184,8 @@ sealed partial class DeskWindow : Form
     void ActivateTarget(string key)
     {
         if(Preferences.Privacy || data==null) return;
+        if(reader!=null && key==DeskBoard.Icon) {ReturnToTasks(true);return;}
+        CloseReader();
         if(key==DeskBoard.Hub || key==DeskBoard.Icon && data.Jobs.Count==0) {open();return;}
         if(key==DeskBoard.Icon)
         {
@@ -191,6 +197,7 @@ sealed partial class DeskWindow : Form
         }
         if(!board.Choose(key,data.Jobs,layout.Slots)) return;
         announceUntil=elapsed.ElapsedMilliseconds+8500;
+        if(board.Selected!="") ReadJob(data.Jobs.Find(j=>j.Key==board.Selected));
         RefreshFrame(true);
         if(refresh!=null) refresh();
     }
@@ -202,7 +209,7 @@ sealed partial class DeskWindow : Form
     }
     protected override void Dispose(bool disposing)
     {
-        if(disposing){ clock.Dispose();art.Dispose(); }
+        if(disposing){ CloseReader();clock.Dispose();art.Dispose(); }
         base.Dispose(disposing);
     }
 }

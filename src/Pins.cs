@@ -111,7 +111,7 @@ sealed partial class TipCard
         if(!Pinned || e.Button!=MouseButtons.Left || ShowingScene) return false;
         var p=Logical(e.Location);
         resizingPin=Grip(p);
-        movingPin=p.Y<TopBar && p.X<MiniWidth-42;
+        movingPin=p.Y<TopBar && p.X<MiniWidth-42 && (ListAction==null || p.X>=58);
         if(!movingPin && !resizingPin) return false;
         pointerDown=Cursor.Position;
         startLocation=Location;

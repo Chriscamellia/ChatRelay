@@ -35,7 +35,7 @@ static class DeskExamples
 
     internal static void Save(string directory,string name)
     {
-        const int panel=690,height=704;
+        const int panel=690,height=908;
         using(var art=new DeskArt())
         using(var image=new Bitmap(panel*2,height,PixelFormat.Format32bppPArgb))
         using(var g=Graphics.FromImage(image))
@@ -50,12 +50,30 @@ static class DeskExamples
                 var style=dark?DeskMode.Bonnet:DeskMode.Pastry;
                 var state=Running();
                 var board=new DeskBoard();
-                var preview=DeskLayout.Place(style,2,new Point(box.Left+(panel-256)/2,399),box,true,false,state.Jobs.Count);
-                board.Bind(state.Jobs,preview.Slots);
-                if(dark) board.Choose(state.Jobs[0].Key,state.Jobs,preview.Slots);
-                else board.Hot=state.Jobs[0].Key;
-                using(var surface=art.Draw(style,state,preview,2,dark,dark?"tap":"work",board))
-                    g.DrawImageUnscaled(surface,preview.Window.Location);
+                var conversation=Demo.Info();
+                state.Jobs[0].Title=conversation.Title;
+                if(!dark)
+                {
+                    var preview=DeskLayout.Place(style,2,new Point(box.Left+(panel-256)/2,506),box,true,false,state.Jobs.Count);
+                    board.Bind(state.Jobs,preview.Slots);
+                    board.Hot=state.Jobs[0].Key;
+                    using(var surface=art.Draw(style,state,preview,2,false,"work",board))
+                        g.DrawImageUnscaled(surface,preview.Window.Location);
+                }
+                else
+                {
+                    const float scale=1.31f;
+                    conversation.History.Feed.Running.Add(conversation.History.Feed.Live);
+                    var icon=DeskLayout.Place(style,scale,new Point(box.Left+(panel-168)/2,710),box,false,false);
+                    using(var surface=art.Draw(style,state,icon,scale,true,"tap"))
+                        g.DrawImageUnscaled(surface,icon.Window.Location);
+                    using(var card=new TipCard{Pinned=true,ListAction=()=>{}})
+                    {
+                        card.Prepare(conversation,scale,true,696);
+                        using(var surface=card.Render())
+                            g.DrawImageUnscaled(surface,box.Left+(panel-surface.Width)/2,icon.Icon.Top-surface.Height);
+                    }
+                }
             }
             image.Save(Path.Combine(directory,"desktop-"+name+".png"),ImageFormat.Png);
         }

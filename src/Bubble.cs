@@ -246,7 +246,8 @@ sealed partial class TipCard : Form
                 g.FillPath(fill, b);
                 g.DrawPath(pen, b);
             }
-            Brand.Draw(g, 17, 15, 36, k);
+            if(ListAction!=null && Interactive) DrawListBack(g,ink);
+            else Brand.Draw(g, 17, 15, 36, k);
             if (info.Alert)
             {
                 using (var badge = new SolidBrush(ink))

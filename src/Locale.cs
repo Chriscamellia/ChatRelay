@@ -433,7 +433,7 @@ static class Locale
         { "Processing", new[]{ "処理中", "처리 중" } },
         { "‹  Previous", new[]{ "‹  前へ", "‹  이전" } },
         { "Next  ›", new[]{ "次へ  ›", "다음  ›" } },
-        { "Click a task for status   ·   Right-click to hide", new[]{ "タスクで詳細表示  ·  右クリックでオフ", "작업을 눌러 상태 확인  ·  우클릭하면 끄기" } },
+        { "Click to preview chat   ·   Right-click to hide", new[]{ "クリックでチャット表示  ·  右クリックでオフ", "채팅 미리보기  ·  우클릭하면 끄기" } },
         { "At rest", new[]{ "休憩中", "휴식 중" } },
         { "No active tasks", new[]{ "実行中のタスクはありません", "진행 중인 작업이 없습니다" } },
         { "Pending", new[]{ "確認待ち", "대기 중" } },

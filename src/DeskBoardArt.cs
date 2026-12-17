@@ -27,7 +27,7 @@ sealed partial class DeskArt
             Mark(g,selected.Waiting?DeskPhase.Waiting:DeskPhase.Running,shade,35,81);
             TextLine(g,selected.State,shade,12.5f,true,52,68,140,26);
             TextLine(g,selected.Elapsed,muted,12.2f,false,190,68,100,26,false,false,true);
-            string info=selected.Activity;
+            string info=board.Loading?Ui.T("正在读取本机记录…","Reading local records…"):selected.Activity;
             if(info=="") info=selected.Waiting?Ui.T("请在原聊天中处理","Review in the original chat"):
                 Ui.T("等待操作记录","Waiting for activity");
             TextLine(g,info,ink,12.7f,false,25,94,266,footer-96,true);
@@ -66,7 +66,7 @@ sealed partial class DeskArt
             TextLine(g,(board.Page+1)+" / "+pages,muted,11.5f,false,109,footer,98,36,false,true);
             if(board.Page+1<pages) TextLine(g,Ui.T("下一页  ›","Next  ›"),accent,11.6f,true,198,footer,92,36,false,false,true);
         }
-        else TextLine(g,Ui.T("点任务看状态   ·   右键关闭提醒","Click a task for status   ·   Right-click to hide"),
+        else TextLine(g,Ui.T("点任务预览聊天   ·   右键关闭提醒","Click to preview chat   ·   Right-click to hide"),
             muted,11.1f,false,20,footer,276,36,false,true);
     }
 }

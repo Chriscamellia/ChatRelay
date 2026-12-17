@@ -8,13 +8,14 @@ Arahkan penunjuk ke judul percakapan di bilah sisi Codex untuk membaca pesan tan
 
 [Pemasang Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [ZIP portabel](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### Status desktop dan tautan otomatis di v0.6.0
+### Status desktop dan tautan otomatis di v0.6.1
 
 1. Pasang aplikasi atau ekstrak ZIP dan jalankan `ChatRelay.exe`. Sebelum memperbarui, selesaikan transfer dan tutup versi lama dari baki sistem.
 2. Seret judul obrolan ke kanan. Pilih tautan, Markdown, satu atau lima putaran terakhir, ringkasan tugas, atau berkas yang diubah. Setelah dilepas, tetikus bisa langsung digerakkan. Jika judul sama, periksa tanggal dan ruang kerja.
 3. Untuk melanjutkan dengan akun lain, siapkan teks di akun asal. Setelah judul muncul, biarkan aplikasi berjalan, beralih akun di PC yang sama, lalu seret panel ke kotak pesan. Periksa draf dan kirim sendiri. Tautan tetap memerlukan izin untuk membuka obrolan asal.
 4. Gulir di dalam pratinjau atau sematkan beberapa obrolan. Buka tugas, notifikasi, dan pencarian dari baki sistem. Pratinjau dan notifikasi untuk akun lokal lain harus diaktifkan secara terpisah.
 5. Status desktop awalnya nonaktif. Dari baki sistem, pilih anak kucing atau bilah ringkas, lalu aktifkan daftar tugas yang berjalan. Beralihlah ke aplikasi lain, arahkan kursor ke indikator, lalu klik tugas untuk melihat status dan aktivitas terbarunya. Seret untuk memindahkan atau klik kanan untuk menonaktifkan.
+6. Klik tugas untuk membuka pratinjau obrolan hanya-baca. Gulir untuk membaca pesan sebelumnya. Klik panah kiri atas untuk kembali ke daftar.
 
 Memerlukan Windows x64, .NET Framework 4.8, dan riwayat lokal yang kompatibel. Antarmuka tersedia dalam bahasa Inggris, Mandarin sederhana dan tradisional, Jepang, serta Korea. Berkas rilis belum ditandatangani. Menu salin lama dan mode tempel kompatibilitas memakai papan klip. Bagikan hanya materi yang diizinkan.
 

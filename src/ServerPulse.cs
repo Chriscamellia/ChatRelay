@@ -157,7 +157,7 @@ static class ServerPulse
                     ws.Options.Proxy=new WebProxy();
                     timeout.CancelAfter(6500);
                     await ws.ConnectAsync(new Uri("ws://127.0.0.1:"+port+"/"),timeout.Token);
-                    await Send(ws,@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""chatrelay"",""title"":""ChatRelay"",""version"":""0.6.0""}}}",timeout.Token);
+                    await Send(ws,@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""chatrelay"",""title"":""ChatRelay"",""version"":""0.6.1""}}}",timeout.Token);
                     var init=await Frame(ws,timeout.Token);
                     using(var db=new TipStore(ClientFiles.History))
                         if(db.Query("SELECT 1 WHERE json_valid(?1) AND json_extract(?1,'$.id')=1 AND json_type(?1,'$.result')='object'",init).Count==0)

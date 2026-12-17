@@ -10,11 +10,13 @@ sealed class DeskBoard
     internal const int RowTop=44,RowHeight=46;
     internal const string More=":next",Less=":previous",Back=":back",Hub=":activity",Icon=":icon";
     internal int Page;
+    internal bool Loading;
     internal string Selected="",Hot="";
     readonly List<string> order=new List<string>();
 
     internal void Clear()
     {
+        Loading=false;
         Page=0;
         Selected=Hot="";
         order.Clear();

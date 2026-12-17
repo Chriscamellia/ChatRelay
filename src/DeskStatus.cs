@@ -11,6 +11,7 @@ sealed class DeskJob
 {
     internal string Key="",Title="",State="",Elapsed="",Activity="",Tag="";
     internal bool Waiting,Spinner;
+    internal ChatRef Target;
 }
 
 sealed class DeskStatus
@@ -107,7 +108,8 @@ sealed class DeskTracker
                 tag=e.Row.Id.Substring(Math.Max(0,e.Row.Id.Length-5));
             bool question=e.Pending!=null;
             string action=question && details && (!e.Row.Local || otherAlerts)?e.Pending.Text:e.Activity;
-            result.Add(new DeskJob {Key=e.Key,Title=Text(e.Row.Title,100),Elapsed=e.Elapsed,
+            var target=new ChatRef{Id=e.Row.Id,Owner=e.Row.Owner,Workspace=e.Row.Workspace,Turn=e.Row.Turn,Local=e.Row.Local};
+            result.Add(new DeskJob {Key=e.Key,Target=target,Title=Text(e.Row.Title,100),Elapsed=e.Elapsed,
                 State=question?e.Pending.State:Ui.T("进行中","Running"),Tag=tag,Waiting=!e.Running,
                 Spinner=e.Spinner==true,Activity=Text(action,110)});
         }

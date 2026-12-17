@@ -41,6 +41,30 @@ static partial class Suite
         using(var pins=new PinBoard(() => dark?"dark":"light"))
         {
             ExampleActivity(p,dark);
+            // The transfer scenarios deliberately change the synthetic
+            // account and privacy mode. Run them before Activity starts
+            // watching that account, or its login guard can close the lab.
+            string dir=AppDomain.CurrentDomain.BaseDirectory;
+            var suffix=dark?"dark":"light";
+            var report=Path.Combine(dir,"lab-"+suffix+".txt");
+            File.WriteAllText(report,"INCOMPLETE transfer checks");
+            Exception transferError=null;
+            using(var host=new Form {ShowInTaskbar=false,Size=new Size(100,80)})
+            {
+                host.Shown+=async (s,e)=>
+                {
+                    try {await Relay.CheckTransfers(p);}
+                    catch(Exception ex) {transferError=ex;}
+                    finally {host.Close();}
+                };
+                Application.Run(host);
+            }
+            if(transferError!=null)
+            {
+                File.WriteAllText(report,"FAIL "+transferError);
+                return 1;
+            }
+            File.WriteAllText(report,"INCOMPLETE desktop checks");
             var inbox=new AttentionBook();
             var owner=ChatData.Owner();
             inbox.Reconcile(owner,TaskIndex.Read(owner,false,false),true);
@@ -53,8 +77,6 @@ static partial class Suite
                 var timer=new System.Windows.Forms.Timer {Interval=1000};
                 bool pass=false;
                 int index=0;
-                string dir=AppDomain.CurrentDomain.BaseDirectory;
-                var suffix=dark?"dark":"light";
                 timer.Tick+=(s,e)=>
                 {
                     timer.Stop();
@@ -94,7 +116,7 @@ static partial class Suite
                     try
                     {
                         DeskWindow.CheckOnTestDesktop(dark);
-                        await Relay.CheckTransfers(p);
+                        await DeskWindow.VerifyReader(p,dark);
                         timer.Start();
                     }
                     catch(Exception error)
@@ -105,7 +127,7 @@ static partial class Suite
                 };
                 Application.Run(form);
                 timer.Dispose();
-                if(pass) File.WriteAllText(Path.Combine(dir,"lab-"+suffix+".txt"),"PASS desktop kitten, click task, refresh, back, strip, no activation, auto local/cloud, retry, cancel, privacy, stale owner, share links, timer, tasks, inbox, workspaces, search, pin, background transfer, rejected drop, A/B race");
+                if(pass) File.WriteAllText(Path.Combine(dir,"lab-"+suffix+".txt"),"PASS desktop kitten, click task, hover reader, wheel, live activity, back, strip, no activation, auto local/cloud, retry, cancel, privacy, stale owner, share links, timer, tasks, inbox, workspaces, search, pin, background transfer, rejected drop, A/B race");
                 return pass?0:1;
             }
         }

@@ -604,6 +604,10 @@ sealed partial class TipCard
                 continue;
             if (b.Y > offset + page)
                 break;
+            // A clipped fragment of a timestamp looks like stray text
+            // right under the live header. Only draw a legible divider.
+            if (b.Type=="date" && (b.Y<offset-5 || b.Y+b.H>offset+page+5))
+                continue;
             float x = b.X,
                 y = TopBar + b.Y - offset,
                 w = b.W,
@@ -797,6 +801,7 @@ sealed partial class TipCard
         if (scene != 0 || ShowingScene)
             return scene;
         if (Logical(p).X>=399 && Logical(p).Y<TopBar) return 8;
+        if (ListAction!=null && Logical(p).X<58 && Logical(p).Y<TopBar) return 9;
         if (p.Y / k - 13 < TopBar + page)
             return 0;
         float x = p.X / k - 16;
@@ -817,6 +822,7 @@ sealed partial class TipCard
         }
         Cursor =
             Grip(Logical(e.Location)) ? Cursors.SizeNWSE
+            : ListAction!=null && Target(e.Location)==9 ? Cursors.Hand
             : Pinned && Logical(e.Location).Y<TopBar && Logical(e.Location).X<MiniWidth-42 ? Cursors.SizeAll
             : Target(e.Location) != 0 ? Cursors.Hand
             : ShowingScene && factor > 1 && PreviewRect.Contains(Logical(e.Location)) ? Cursors.SizeAll
@@ -833,6 +839,7 @@ sealed partial class TipCard
 
     void Navigate(int target)
     {
+        if (target==9) { if(ListAction!=null) ListAction();return; }
         if (target==8) { if(PinAction!=null) PinAction(info);return; }
         if (target >= 4)
         {
@@ -879,7 +886,12 @@ sealed partial class TipCard
         nextRead = clock.ElapsedMilliseconds + (old.Running ? 420 : 1550);
         try
         {
-            var updated = await Task.Run(() => MiniHistory.Read(message, old, older));
+            var target=DeskTarget;
+            var updated = await Task.Run(() =>
+            {
+                if(target!=null && (Preferences.Privacy || !Catalog.Valid(target,target.Local))) return null;
+                return MiniHistory.Read(message,old,older);
+            });
             if (token != serial || IsDisposed || !Visible || info != message || ShowingScene)
                 return;
             if (updated == null)

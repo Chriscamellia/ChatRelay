@@ -1,4 +1,4 @@
-﻿ChatRelay for Codex   ·   Windows x64   ·   0.6.0
+﻿ChatRelay for Codex   ·   Windows x64   ·   0.6.1
 English / 简体中文 / 繁體中文 / 日本語 / 한국어
 
 1. Start ChatRelay and the desktop client. Look for the blue-green arrows in the tray.
@@ -20,7 +20,9 @@ English / 简体中文 / 繁體中文 / 日本語 / 한국어
    Desktop status (background), then Apricot bonnet, Cream kitten or Compact strip.
    Switch to another app while Codex is running. Hover for status, drag to move,
    or right-click to turn it off. Enable List running tasks from allowed previews
-   to see titles. Click a task for its status and the latest recorded operation.
+   to see titles. Click a task to open the same read-only chat as the sidebar preview.
+   Scroll for earlier messages. Use Latest to follow the conversation again. Click
+   the left arrow or the kitten to return to the list. The × button closes the reader.
    A visible chat spinner takes priority. When hidden, recent records may lag.
    Other-account titles require local preview. Cross-workspace alerts and question
    details are separate opt-ins. Use Privacy mode when sharing your screen.
@@ -53,7 +55,9 @@ The public build is unsigned. For help, see the project guide below.
 6. 桌面提醒默认关闭。右键托盘图标，打开「桌面提醒（后台）」，
    选择杏桃绒帽、奶油花猫或极简状态条。保持客户端运行，切换到其他应用时显示。
    开启「列出运行任务（含已允许的本机预览）」后，悬停或点击小猫查看任务名。
-   点击某项查看状态、用时和最近操作，点「返回列表」切换。拖动换位置，右键关闭。
+   点任务打开与侧栏悬停相同的只读预览，查看问题、AI 消息、最近操作和用时。
+   滚轮翻看历史，点「回到最新」跟进。左上角返回或点小猫切换任务，右上角 × 收起。
+   预览标题栏可拖动，右下角可调大小。右键点小猫关闭桌面提醒。
    优先识别聊天标题旁的转圈。侧栏不可读时，参考本轮近期活动，可能有延迟。
    查看其他账号的本机任务还需允许本机预览。其他工作区的消息提醒和问题详情单独开启。
    共享屏幕前请开启隐私模式。
