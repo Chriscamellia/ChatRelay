@@ -104,7 +104,7 @@ static partial class Suite
                 };
                 Application.Run(form);
                 timer.Dispose();
-                if(pass) File.WriteAllText(Path.Combine(dir,"lab-"+suffix+".txt"),"PASS share links, timer, tasks, inbox, workspaces, search, pin, background transfer, rejected drop, A/B race");
+                if(pass) File.WriteAllText(Path.Combine(dir,"lab-"+suffix+".txt"),"PASS auto local/cloud, retry, cancel, privacy, stale owner, share links, timer, tasks, inbox, workspaces, search, pin, background transfer, rejected drop, A/B race");
                 return pass?0:1;
             }
         }

@@ -8,7 +8,7 @@ Arahkan penunjuk ke judul percakapan di bilah sisi Codex untuk membaca pesan tan
 
 [Pemasang Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [ZIP portabel](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### Transfer di latar belakang pada v0.4.0
+### Tautan otomatis di v0.5.0
 
 1. Pasang aplikasi atau ekstrak ZIP dan jalankan `ChatRelay.exe`. Sebelum memperbarui, selesaikan transfer dan tutup versi lama dari baki sistem.
 2. Seret judul obrolan ke kanan. Pilih tautan, Markdown, satu atau lima putaran terakhir, ringkasan tugas, atau berkas yang diubah. Setelah dilepas, tetikus bisa langsung digerakkan. Jika judul sama, periksa tanggal dan ruang kerja.
@@ -17,6 +17,6 @@ Arahkan penunjuk ke judul percakapan di bilah sisi Codex untuk membaca pesan tan
 
 Memerlukan Windows x64, .NET Framework 4.8, dan riwayat lokal yang kompatibel. Antarmuka tersedia dalam bahasa Inggris, Mandarin sederhana dan tradisional, Jepang, serta Korea. Berkas rilis belum ditandatangani. Menu salin lama dan mode tempel kompatibilitas memakai papan klip. Bagikan hanya materi yang diizinkan.
 
-Seret tautan berbagi ChatGPT yang sudah ada ke jendela penerima dari baki sistem. Anda dapat mengaktifkan penerimaan selama 60 detik untuk satu tautan baru yang disalin di aplikasi desktop. Periksa siapa yang dapat melihatnya.
+Seret obrolan dari bilah sisi ke **Auto link**. Obrolan lokal yang teridentifikasi langsung mendapatkan tautan dalam. Untuk obrolan cloud, ChatRelay otomatis menunggu selama 60 detik. Di jendela desktop asal, buka **Bagikan**, periksa siapa yang bisa melihatnya, lalu salin tautan. Setelah tautan diterima, beralihlah akun dan seret tautan ke draf. Jika waktu habis, coba lagi dari panel yang sama. Tautan yang sudah ada tetap bisa diseret melalui baki sistem.
 
 [Kompatibilitas dan pemecahan masalah](../compatibility.md) · [MIT](../../LICENSE)

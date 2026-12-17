@@ -8,7 +8,7 @@ Survolez le titre d’une conversation dans la barre latérale de Codex. La bull
 
 [Installer pour Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [Archive ZIP portable](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### Transfert en arrière-plan avec la version 0.4.0
+### Liens automatiques dans la version 0.5.0
 
 1. Installez ChatRelay ou décompressez le ZIP et lancez `ChatRelay.exe`. Avant une mise à jour, terminez le transfert en cours et quittez l’ancienne version depuis la zone de notification.
 2. Faites glisser le titre vers la droite. Choisissez un lien, le texte Markdown, le dernier échange, les cinq derniers, un résumé de la tâche ou les fichiers modifiés. Vous pouvez déplacer la souris dès que vous relâchez le bouton. Si deux titres coïncident, vérifiez la date et l’espace de travail.
@@ -17,6 +17,6 @@ Survolez le titre d’une conversation dans la barre latérale de Codex. La bull
 
 Windows x64, .NET Framework 4.8 et un historique local compatible sont nécessaires. L’interface propose l’anglais, le chinois simplifié et traditionnel, le japonais et le coréen. Les fichiers publics ne sont pas signés. L’ancien menu de copie et le collage de compatibilité utilisent le presse-papiers. Partagez uniquement des contenus autorisés.
 
-Déposez un lien de partage ChatGPT existant dans la fenêtre de réception accessible depuis la zone de notification. Sur demande, elle lit pendant 60 secondes le prochain lien copié par l’application de bureau. Vérifiez le public autorisé.
+Déposez la conversation de la barre latérale sur **Auto link**. Pour une conversation locale reconnue, vous obtenez un lien direct. Pour une conversation dans le cloud, ChatRelay attend automatiquement 60 secondes. Dans la fenêtre d’origine de l’application, ouvrez **Partager**, vérifiez les droits d’accès et copiez le lien. Une fois le lien reçu, changez de compte et glissez-le dans le brouillon. Vous pouvez relancer le délai sur place ou importer un lien existant depuis la zone de notification.
 
 [Compatibilité et dépannage](../compatibility.md) · [MIT](../../LICENSE)

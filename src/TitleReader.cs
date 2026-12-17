@@ -16,13 +16,37 @@ sealed class SidebarRow
     public string Name;
     public string ChatId = "";
 
+    internal SidebarHint Hint;
+
     internal static string Identity(string value)
     {
-        if (String.IsNullOrWhiteSpace(value)) return "";
-        var match=System.Text.RegularExpressions.Regex.Match(value.Trim(),
-            @"(?i)^(?:(?:chat|conversation|thread|sidebar-thread|thread-item)[-:/_]|codex://threads/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$");
-        return match.Success ? match.Groups[1].Value.ToLowerInvariant() : "";
+        var hint=SidebarHint.Parse(value);
+        return hint.Kind==SidebarKind.Cloud?"":hint.Id;
     }
+
+    static SidebarHint RowHint(AutomationElement element)
+    {
+        var current=element.Current;
+        var hint=SidebarHint.Parse(current.AutomationId);
+        if(current.ControlType==ControlType.Hyperlink && !current.IsPassword)
+        {
+            try
+            {
+                object value;
+                if(element.TryGetCurrentPattern(ValuePattern.Pattern,out value))
+                    hint=SidebarHint.Combine(hint,SidebarHint.Parse(((ValuePattern)value).Current.Value));
+            }
+            catch { /* Some providers expose a name only. */ }
+        }
+        return hint;
+    }
+
+    internal bool CloudOnly
+    {
+        get { return Hint!=null && (Hint.Kind==SidebarKind.Cloud || Hint.Kind==SidebarKind.Shared ||
+            Hint.Kind==SidebarKind.Conflict); }
+    }
+
     public int Top,
         Bottom;
     public int Center
@@ -66,7 +90,7 @@ sealed class SidebarRow
         )
             return null;
         string title = (c.Name ?? "").Trim();
-        string identity = Identity(c.AutomationId);
+        var identity = RowHint(item);
         // The list item's accessible name can also include project, status and
         // shortcut text. The wide button inside it has the actual uncut title.
         var buttons = item.FindAll(
@@ -95,7 +119,7 @@ sealed class SidebarRow
             if (ValidTitle(text))
             {
                 title = text;
-                if(identity=="") identity=Identity(b.AutomationId);
+                identity=SidebarHint.Combine(identity,RowHint(button));
                 width = r.Width;
             }
         }
@@ -104,7 +128,8 @@ sealed class SidebarRow
         return new SidebarRow
         {
             Name = title,
-            ChatId = identity,
+            Hint=identity,
+            ChatId = identity.Kind==SidebarKind.Cloud?"":identity.Id,
             Top = (int)Math.Floor(rect.Top),
             Bottom = (int)Math.Ceiling(rect.Bottom),
         };
@@ -172,7 +197,13 @@ sealed class SidebarRow
                 var type = c.ControlType;
                 if (type == ControlType.ListItem)
                 {
-                    candidate = Item(e, pid, sidebar, hit, scale) ?? candidate;
+                    var rowItem=Item(e,pid,sidebar,hit,scale);
+                    if(rowItem!=null && candidate!=null)
+                    {
+                        rowItem.Hint=SidebarHint.Combine(rowItem.Hint,candidate.Hint);
+                        rowItem.ChatId=rowItem.CloudOnly?"":rowItem.Hint.Id;
+                    }
+                    candidate=rowItem??candidate;
                     break;
                 }
                 if (type != ControlType.Group && type != ControlType.Button && type != ControlType.Hyperlink)
@@ -180,17 +211,26 @@ sealed class SidebarRow
                 string title = (c.Name ?? "").Trim();
                 if (!ValidTitle(title))
                     continue;
+                var hint=RowHint(e);
                 var row = new SidebarRow
                 {
                     Name = title,
-                    ChatId = Identity(c.AutomationId),
+                    Hint=hint,
+                    ChatId=hint.Kind==SidebarKind.Cloud?"":hint.Id,
                     Top = (int)Math.Floor(bounds.Top),
                     Bottom = (int)Math.Ceiling(bounds.Bottom),
                 };
                 if (!row.Contains(p.Y) || Math.Abs(p.Y - row.Center) > 19 * scale)
                     continue;
                 if (candidate == null || type == ControlType.Group && bounds.Height >= 24 * scale)
-                    candidate = row;
+                {
+                    if(candidate!=null)
+                    {
+                        row.Hint=SidebarHint.Combine(row.Hint,candidate.Hint);
+                        row.ChatId=row.CloudOnly?"":row.Hint.Id;
+                    }
+                    candidate=row;
+                }
             }
             return OwnsPoint(host, p) ? candidate : null;
         }

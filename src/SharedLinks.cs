@@ -247,6 +247,7 @@ partial class Relay
         command.Click+=(s,e)=>
         {
             if(busy || previewing || Preferences.Privacy) return;
+            StopWaiting();
             CloseReceiver();
             receiver=new ShareReceiver(StageShared,TipCard.DarkMode(tips.Theme),payload.Length>0);
             receiver.Show();
@@ -258,6 +259,13 @@ partial class Relay
     {
         if(linkValue==null || busy || previewing || picking || Preferences.Privacy || IsDisposed) return false;
         ClearItem();
+        InstallShare(linkValue);
+        Reveal();
+        return true;
+    }
+    void InstallShare(SharedLink linkValue)
+    {
+        StopWaiting();
         shared=linkValue;
         payload=url=linkValue.Address;
         link=useLink.Checked=true;
@@ -265,7 +273,5 @@ partial class Relay
         rowTitle=linkValue.Label;
         Hint(rowTitle);
         Diagnostics.Accepted();
-        Reveal();
-        return true;
     }
 }

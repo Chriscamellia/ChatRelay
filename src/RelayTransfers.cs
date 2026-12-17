@@ -48,6 +48,7 @@ partial class Relay
     {
         internal string Owner="", Title="", ExactId="";
         internal bool Reliable;
+        internal SidebarHint Hint;
     }
 
     Task<DragSource> sourceRead;
@@ -65,23 +66,27 @@ partial class Relay
     bool CanTakeDrop(DragEventArgs e)
     {
         return !busy && !legacy && picking && fromSidebar && sourceRead!=null &&
-            (e.AllowedEffect & DragDropEffects.Copy)!=0 && Bounds.Contains(e.X,e.Y)
+            DropEffect(e.AllowedEffect)!=DragDropEffects.None && Bounds.Contains(e.X,e.Y)
             && host==Native.GetForegroundWindow() && !Native.Down(27);
+    }
+    internal static DragDropEffects DropEffect(DragDropEffects allowed)
+    {
+        return (allowed & DragDropEffects.Copy)!=0?DragDropEffects.Copy:(allowed & DragDropEffects.Link);
     }
     protected override void OnDragEnter(DragEventArgs e) { OnDragOver(e); }
     protected override void OnDragOver(DragEventArgs e)
     {
-        e.Effect=CanTakeDrop(e)?DragDropEffects.Copy:DragDropEffects.None;
+        e.Effect=CanTakeDrop(e)?DropEffect(e.AllowedEffect):DragDropEffects.None;
     }
     protected override void OnDragDrop(DragEventArgs e)
     {
         if(!CanTakeDrop(e)) { e.Effect=DragDropEffects.None;return; }
-        e.Effect=DragDropEffects.Copy;
+        e.Effect=DropEffect(e.AllowedEffect);
         var spot=Units(PointToClient(new Point(e.X,e.Y)));
         var snapshot=sourceRead;
         sourceRead=null;
         fromSidebar=picking=dragTarget=pressed=false;
-        LoadTransfer(snapshot,null,DropKind(spot.X,spot.Y,link));
+        SidebarDrop(snapshot,DropKind(spot.X,spot.Y,MainLink),SidebarHint.FromDrop(e.Data));
     }
 
     // Capture the original row at button-down. All continuations work from this
@@ -92,7 +97,7 @@ partial class Relay
         Bitmap frame=null;
         try
         {
-            var scope=Task.Run(()=>ChatData.Owner());
+            var scope=Task.Run(()=>SessionOwner());
             var reading=SidebarRow.Lookup(window,sidebar,origin,dpi);
             var strip=Rectangle.Intersect(sidebar,new Rectangle(sidebar.Left+U(9),origin.Y-U(19),
                 Math.Max(1,sidebar.Width-U(38)),U(38)));
@@ -104,6 +109,7 @@ partial class Relay
             {
                 source.Title=row.Name;
                 source.ExactId=row.ChatId;
+                source.Hint=row.Hint;
                 source.Reliable=!row.Name.EndsWith("…") && !row.Name.EndsWith("...");
             }
             else if(frame!=null)
@@ -131,8 +137,9 @@ partial class Relay
         return x<75?ShareKind.Last:x<145?ShareKind.Five:x<215?ShareKind.Handoff:ShareKind.Files;
     }
 
-    async void LoadTransfer(Task<DragSource> read,ChatRef selected,ShareKind mode)
+    async void LoadTransfer(Task<DragSource> read,ChatRef selected,ShareKind mode,SidebarRelease drop=null)
     {
+        StopWaiting();
         int generation=++revision;
         bool permit=PermitLocal;
         busy=loading=true;
@@ -155,24 +162,42 @@ partial class Relay
             {
                 if(read==null) throw new InvalidOperationException(Ui.T("请重新拖动聊天","Drag the chat again"));
                 var source=await read;
-                var index=await Task.Run(()=>Catalog.List(true,source.Owner));
-                var rows=index.Where(r=>permit || !r.Local).ToList();
-                var allHits=Catalog.Match(index,source.Title,source.ExactId);
-                var hits=allHits.Where(r=>permit || !r.Local).ToList();
                 if(generation!=revision || IsDisposed) return;
-                if(rows.Count==0)
-                    throw new InvalidOperationException(Ui.T("本机记录不可用，请检查登录","Check account and local history"));
-                if(allHits.Count!=1 || hits.Count!=1 || (String.IsNullOrEmpty(source.ExactId) &&
-                    (!source.Reliable || !String.Equals(hits[0].Title.Trim(),source.Title.Trim(),StringComparison.Ordinal))))
+                if(drop==null) throw new InvalidOperationException(Ui.T("请重新拖动聊天","Drag the chat again"));
+                var decision=await Task.Run(()=>DecideDrop(source,drop,permit));
+                if(generation!=revision || IsDisposed) return;
+                switch(decision.Route)
                 {
-                    Diagnostics.Choice();
-                    choices=hits.Count>0?hits:rows;
-                    kind=mode;
-                    Hint(hits.Count>1?Ui.T("同名聊天 · 点击选择来源","Same name · Choose source"):
-                        Ui.T("点击确认来源聊天","Click to confirm the source"));
-                    return;
+                    case LinkRoute.Local:
+                        selected=decision.Row;
+                        break;
+                    case LinkRoute.ExistingShare:
+                        if(Preferences.Privacy || mode!=ShareKind.Link)
+                            throw new InvalidOperationException(Ui.T("请用自动链接接收分享","Use Auto link for shares"));
+                        InstallShare(decision.Link);
+                        return;
+                    case LinkRoute.Unverified:
+                    case LinkRoute.Cloud:
+                        if(mode!=ShareKind.Link)
+                            throw new InvalidOperationException(Ui.T("未找到本地正文，请拖到自动链接","No local text. Drop on Auto link."));
+                        BeginAutomaticShare(source,drop,decision);
+                        return;
+                    case LinkRoute.Pick:
+                        // A clipped or OCR-only name can overlap a local chat
+                        // even when the dragged row is a cloud conversation.
+                        if(mode==ShareKind.Link && !Preferences.Privacy &&
+                            (!source.Reliable || !decision.Candidates.Any(item=>
+                                String.Equals(item.Title.Trim(),source.Title.Trim(),StringComparison.Ordinal))))
+                            BeginAutomaticShare(source,drop,decision);
+                        else OfferChoices(decision.Candidates,mode);
+                        return;
+                    case LinkRoute.Denied:
+                        throw new InvalidOperationException(Ui.T("无可用的本地来源，请核对工作区","Check the source workspace"));
+                    case LinkRoute.Stale:
+                        throw new InvalidOperationException(Ui.T("来源已改变，请重选聊天","Source changed. Choose the chat again."));
+                    default:
+                        throw new InvalidOperationException(Ui.T("来源信息不一致，请重新拖动","Conflicting sources. Drag again."));
                 }
-                selected=hits[0];
             }
             string text=await Task.Run(()=>Handoff.Create(selected,mode,permit));
             if(generation!=revision || IsDisposed || (selected.Local && !PermitLocal)) return;
@@ -213,6 +238,15 @@ partial class Relay
         Hint(Handoff.Label(mode)+"  ·  "+rowTitle);
     }
 
+    void OfferChoices(List<ChatRef> rows,ShareKind mode)
+    {
+        Diagnostics.Choice();
+        choices=rows;
+        kind=mode;
+        Hint(rows.Count>1?Ui.T("同名聊天 · 点击选择来源","Same name · Choose source"):
+            Ui.T("点击确认来源聊天","Click to confirm the source"));
+    }
+
     void ChooseSource()
     {
         if(choices==null || choices.Count==0) return;
@@ -224,6 +258,20 @@ partial class Relay
         catch { Reset();return; }
         var popup=new ContextMenuStrip { ShowImageMargin=false };
         var batch=choices;
+        if(kind==ShareKind.Link && !Preferences.Privacy)
+        {
+            var window=host;
+            var cloud=popup.Items.Add(Ui.T("云端聊天 · 等待分享链接","Cloud chat · Wait for share link"));
+            cloud.Click+=(s,e)=>
+            {
+                if(choices!=batch || busy || Preferences.Privacy || batch[0].Owner!=SessionOwner()) return;
+                choices=null;
+                BeginAutomaticShare(new DragSource{Owner=batch[0].Owner},NewRelease(window,null,true),
+                    new SidebarDecision{Route=LinkRoute.Cloud,Candidates=batch});
+                Reveal();
+            };
+            popup.Items.Add(new ToolStripSeparator());
+        }
         foreach(var candidate in batch.Take(14))
         {
             var item=popup.Items.Add((Preferences.Privacy?Ui.T("聊天","Chat"):BubbleInfo.Clean(candidate.Title,44)).Replace("&","&&")+
@@ -246,6 +294,8 @@ partial class Relay
     void TransferMenu()
     {
         var options=new ToolStripMenuItem(Ui.T("中转选项","Transfer options"));
+        options.DropDownItems.Add(FlagItem("PrimaryAuto",Ui.T("大区优先使用自动链接","Auto link in the main drop zone"),
+            primaryAuto,x=>primaryAuto=x));
         options.DropDownItems.Add(FlagItem("LegacyMenu",Ui.T("旧版菜单接收（会操作鼠标）","Legacy import (moves pointer)"),
             legacy,x=>legacy=x));
         options.DropDownItems.Add(FlagItem("PasteOnDrop",Ui.T("兼容拖出（自动粘贴）","Paste on drop"),

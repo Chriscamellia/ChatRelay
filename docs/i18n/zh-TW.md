@@ -8,7 +8,7 @@
 
 [下載 Windows x64 安裝程式](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [免安裝 ZIP](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### v0.4.0 背景中轉
+### v0.5.0 自動連結
 
 1. 安裝或解壓縮後執行 `ChatRelay.exe`。舊版使用者請先完成中轉，再從系統匣結束舊版。
 2. 將側邊欄的聊天標題往右拖，放在深層連結、Markdown、最近一輪、五輪、待辦或檔案上。鬆開後即可移動滑鼠。同名時請核對工作區、日期和編號。
@@ -17,6 +17,6 @@
 
 需要 Windows x64、.NET Framework 4.8 及相容的本機記錄。介面支援繁體中文、簡體中文、英文、日文與韓文。公開版尚未簽署。預設拖放不使用剪貼簿，舊版選單與相容貼上會暫時使用。請只分享有權分享的內容。
 
-從系統匣開啟「接收雲端分享連結」，可拖入現有的官方分享網址，或手動開啟 60 秒接收，僅讀取桌面版新複製的一條分享連結。請先確認分享範圍。
+把側欄的聊天拖到「自動連結」。確認本機來源後就能取得深層連結。雲端聊天會自動等候 60 秒，請在原本的桌面視窗按「分享」，確認分享對象再複製連結。收到後即可切換帳號拖出。逾時可在原處重試，仍可從系統匣拖入現有的分享連結。
 
 [相容性與疑難排解](../compatibility.md) · [MIT](../../LICENSE)

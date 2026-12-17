@@ -357,6 +357,7 @@ sealed class TipService : IDisposable
         var row = await SidebarRow.Lookup(host, SidebarBounds, point, dpi);
         if (!valid())
             return null;
+        if (row!=null && row.CloudOnly) return null;
         if (row != null)
         {
             var data = await Task.Run(() => ChatData.Hover(row.Name, permit, false, true, row.ChatId));

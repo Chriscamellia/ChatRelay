@@ -8,7 +8,7 @@ Bewege den Mauszeiger über einen Chat in der Codex-Seitenleiste. Du siehst die 
 
 [Windows-Installer für x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [Portable ZIP-Datei](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### Übergabe im Hintergrund ab v0.4.0
+### Automatische Links in v0.5.0
 
 1. Installiere die App oder entpacke das ZIP und starte `ChatRelay.exe`. Beende vor einem Update die alte Version über den Infobereich, sobald die aktuelle Übergabe abgeschlossen ist.
 2. Ziehe den Chattitel nach rechts. Wähle Link, Markdown, den letzten Austausch, die letzten fünf, eine Aufgabenübersicht oder geänderte Dateien. Nach dem Loslassen kannst du die Maus sofort bewegen. Prüfe bei gleichen Titeln Datum und Arbeitsbereich.
@@ -17,6 +17,6 @@ Bewege den Mauszeiger über einen Chat in der Codex-Seitenleiste. Du siehst die 
 
 Erforderlich sind Windows x64, .NET Framework 4.8 und ein kompatibler lokaler Verlauf. Die Bedienoberfläche unterstützt Englisch, Chinesisch (vereinfacht und traditionell), Japanisch und Koreanisch. Die Dateien sind unsigniert. Das alte Kopiermenü und der Einfügemodus verwenden die Zwischenablage. Teile ausschließlich freigegebene Inhalte.
 
-Bestehende ChatGPT-Freigabelinks kannst du über das Symbol im Infobereich in das Empfangsfenster ziehen. Auf Wunsch liest es 60 Sekunden lang einen neu von der Desktop-App kopierten Link. Prüfe vorab, wer ihn sehen darf.
+Ziehe einen Chat aus der Seitenleiste auf **Auto link**. Bei einem erkannten lokalen Chat erhältst du direkt einen Deep Link. Bei einem Cloud-Chat wartet ChatRelay automatisch 60 Sekunden. Öffne im ursprünglichen Desktopfenster **Teilen**, prüfe die Zugriffsrechte und kopiere den Link. Nach dem Empfang kannst du das Konto wechseln und den Link in den Entwurf ziehen. Nach Ablauf lässt sich der Timer direkt neu starten. Bestehende Links kannst du auch über das Symbol im Infobereich übernehmen.
 
 [Kompatibilität und Fehlerbehebung](../compatibility.md) · [MIT](../../LICENSE)

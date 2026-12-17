@@ -346,6 +346,7 @@ partial class Relay : Form
     {
         if (busy || previewing)
             return;
+        if(waiting!=null) Reset();
         if (shared!=null)
         {
             Hint(want?shared.Label:Ui.T("分享链接不含正文，请从来源聊天拖入","For text, drag the original chat"));
@@ -463,6 +464,7 @@ partial class Relay : Form
     {
         if(loading) busy=loading=false;
         revision++;
+        StopWaiting();
         shared=null;
         loaded=null;
         choices=null;
@@ -606,6 +608,7 @@ partial class Relay : Form
 
     void CreateMenu()
     {
+        StopWaiting();
         CloseReceiver();
         var previous = menu;
         if (tips != null)
@@ -773,7 +776,7 @@ partial class Relay : Form
         {
             if(e.Button==MouseButtons.Left && !busy)
             {
-                if(payload.Length>0 || choices!=null) Reveal();
+                if(payload.Length>0 || choices!=null || waiting!=null) Reveal();
                 else OpenHub(0);
             }
         };
@@ -917,6 +920,7 @@ partial class Relay : Form
                 return;
             }
             var fg = Native.GetForegroundWindow();
+            if(waiting!=null) PollWaiting(fg);
             if (fg != host || DateTime.UtcNow > nextCheck)
             {
                 if (fg != host || !active)
@@ -951,7 +955,7 @@ partial class Relay : Form
                 && !busy
                 && !moving
                 && !fromSidebar
-                && payload.Length == 0
+                && payload.Length == 0 && waiting==null && choices==null
                 && session.ElapsedMilliseconds >= expandedUntil
                 && !Native.Down(1)
             )
@@ -1002,6 +1006,7 @@ partial class Relay : Form
                 }
                 if (!picking && fromSidebar && p.X - anchor.X >= U(10))
                 {
+                    CloseReceiver();
                     ClearItem();
                     Hint(Ui.T("从左侧拖入一条聊天", "Drag a chat from the sidebar"));
                     var r = Rectangle.Intersect(bounds, Screen.FromHandle(host).WorkingArea);
@@ -1022,7 +1027,7 @@ partial class Relay : Form
                 {
                     bool over = Bounds.Contains(p),
                         alt = over && p.X >= Left + U(194);
-                    var hoverKind=DropKind(Units(PointToClient(p)).X,Units(PointToClient(p)).Y,link);
+                    var hoverKind=DropKind(Units(PointToClient(p)).X,Units(PointToClient(p)).Y,MainLink);
                     if (dragTarget != over || alternate != alt || dragKind!=hoverKind)
                     {
                         dragKind=hoverKind;
@@ -1054,7 +1059,7 @@ partial class Relay : Form
                         SetMode(offset.X>=194?!link:link);
                         Import(anchor, host, p);
                     }
-                    else LoadTransfer(sourceRead,null,DropKind(offset.X,offset.Y,link));
+                    else SidebarDrop(sourceRead,DropKind(offset.X,offset.Y,MainLink),null);
                     sourceRead=null;
                 }
                 if(!wasPicking)sourceRead=null;
@@ -1062,6 +1067,13 @@ partial class Relay : Form
             pressed = down;
             if (picking || busy)
                 return;
+            if(waiting!=null)
+            {
+                if(fg!=waiting.Window) { if(Visible) Hide();return; }
+                fold=false;
+                Adjust();
+                return;
+            }
             if (Visible && Bounds.Contains(p) && !fold && expandedUntil > 0)
                 expandedUntil = session.ElapsedMilliseconds + 3000;
             if (payload.Length == 0 && choices==null && session.ElapsedMilliseconds >= expandedUntil)
@@ -1365,15 +1377,21 @@ partial class Relay : Form
         picking = fixture;
         link = true;
         dragTarget = true;
-        alternate = true;
+        alternate = false;
         scale = 2;
     }
 
-    internal static Bitmap DemoPanel()
+    internal static Bitmap DemoPanel(bool showWait=false)
     {
         using (var panel = new Relay(true))
         {
-            var b = new Bitmap(580, 288);
+            if(showWait)
+            {
+                panel.picking=panel.dragTarget=false;
+                panel.waiting=new PendingShare { Identified=true,Seconds=59,
+                    Title=Ui.T("优化搜索页面", "Search results") };
+            }
+            var b = new Bitmap(580, showWait?210:288);
             using (var g = Graphics.FromImage(b))
             {
                 using (var p = Shape(new RectangleF(0, 0, b.Width, b.Height), 28))
@@ -1381,6 +1399,7 @@ partial class Relay : Form
                     g.FillPath(brush, p);
                 panel.PaintPanel(g);
             }
+            panel.StopWaiting();
             panel.fonts.Dispose();
             panel.heartbeat.Dispose();
             panel.tray.Dispose();
@@ -1399,6 +1418,7 @@ partial class Relay : Form
         using (var pen = new Pen(dragTarget ? Teal : Color.FromArgb(167, 194, 186), 1.25f))
             g.DrawPath(pen, p);
         Brand.Draw(g, 10, 8, 21, scale);
+        if(waiting!=null && !picking) {DrawWait(g);return;}
         Label(
             g,
             fold
@@ -1424,11 +1444,12 @@ partial class Relay : Form
         using (var p = Shape(new RectangleF(94, 6, 67, 25), 8))
         using (var b = new SolidBrush(Color.FromArgb(226, 235, 232)))
             g.FillPath(b, p);
-        using (var p = Shape(new RectangleF(link ? 94 : 130, 6, link ? 36 : 31, 25), 8))
+        bool showLink=picking?MainLink:link;
+        using (var p = Shape(new RectangleF(showLink ? 94 : 130, 6, showLink ? 36 : 31, 25), 8))
         using (var b = new SolidBrush(Teal))
             g.FillPath(b, p);
-        Label(g, Ui.T("链接", "Link"), 11, 98, 6, 33, 25, link ? Color.White : Ink, true);
-        Label(g, "MD", 11, 134, 6, 28, 25, !link ? Color.White : Ink, true);
+        Label(g, Ui.T("链接", "Link"), 11, 98, 6, 33, 25, showLink ? Color.White : Ink, true);
+        Label(g, "MD", 11, 134, 6, 28, 25, !showLink ? Color.White : Ink, true);
         Label(
             g,
             payload.Length == 0 ? Ui.T("说明", "Help") : Ui.T("预览", "View"),
@@ -1458,7 +1479,7 @@ partial class Relay : Form
             {
                 bool main = i == 0,
                     selected = dragTarget && (legacy || dragKind<=ShareKind.Markdown) && (alternate != main),
-                    isLink = main ? link : !link;
+                    isLink = main ? MainLink : !MainLink;
                 int x = main ? 9 : 195;
                 using (var p = Shape(new RectangleF(x, 36, main ? 180 : 86, 60), 9))
                 using (var b = new SolidBrush(selected ? Teal : Color.FromArgb(224, 243, 236)))
@@ -1466,19 +1487,20 @@ partial class Relay : Form
                 Label(
                     g,
                     main
-                        ? (selected ? Ui.T("松手接收", "Release") : Ui.T("拖到这里", "Drop here"))
+                        ? (selected ? Ui.T("松手接收", "Release") : isLink && !legacy?
+                            Ui.T("本地 / 云端","Local / cloud"):Ui.T("拖到这里", "Drop here"))
                         : (selected ? Ui.T("松手接收", "Release") : Ui.T("换成", "Switch to")),
                     11,
                     x + 10,
                     40,
-                    77,
+                    main ? 155 : 77,
                     21,
                     selected ? Color.White : Teal
                 );
                 Label(
                     g,
                     isLink
-                        ? Ui.T("深度链接", "Deep link")
+                        ? (legacy ? Ui.T("深度链接", "Deep link") : Ui.T("自动链接","Auto link"))
                         : (main ? Ui.T("Markdown 正文", "Markdown text") : Ui.T("MD 正文", "MD text")),
                     13,
                     x + 10,
@@ -1554,6 +1576,7 @@ partial class Relay : Form
         if (busy || e.Button != MouseButtons.Left)
             return;
         var p = Units(e.Location);
+        if(WaitClick(p)) return;
         if (choices!=null && p.Y>34) { ChooseSource(); return; }
         if (fold)
         {
@@ -1625,6 +1648,12 @@ partial class Relay : Form
     {
         if (busy)
             return;
+        if(waiting!=null)
+        {
+            var spot=Units(e.Location);
+            Cursor=spot.X>=250 || spot.X>=194 && spot.Y>=65 || waiting.Seconds==0?Cursors.Hand:Cursors.Default;
+            return;
+        }
         var pos = Cursor.Position;
         if (moving && Native.Down(1))
         {
@@ -1862,13 +1891,13 @@ partial class Relay : Form
                             new[]
                             {
                                 Ui.T(
-                                    "1   按住左侧聊天向右拖。大区沿用上次选择，右侧小区改用另一种格式。",
-                                    "1   Drag a sidebar chat to the right. Drop on the large area for the current format or the small area to switch."
+                                    "1   从左侧拖到「自动链接」。本地聊天直接生成深度链接。",
+                                    "1   Drop a sidebar chat on Auto link. Local chats use a deep link."
                                 ),
                                 "",
                                 Ui.T(
-                                    "2   链接仅传原生深度链接，不会授予其他账号访问权限。MD 传聊天正文，不含附件原件。",
-                                    "2   A link preserves the original access rules. Markdown copies the text without original attachments."
+                                    "2   云端聊天会自动等待 60 秒。在原聊天的「分享」里核对范围并复制链接，收到后自动停止。",
+                                    "2   For a cloud chat the panel waits for 60 seconds. Review the audience in Share and copy the link. It stops after one link."
                                 ),
                                 "",
                                 Ui.T(
@@ -1877,8 +1906,8 @@ partial class Relay : Form
                                 ),
                                 "",
                                 Ui.T(
-                                    "默认在后台读取本机记录。拖到下排可选一轮、五轮、待办或文件。开始新中转时旧内容清空。仅兼容方式使用剪贴板。",
-                                    "Background mode reads local history. The lower row offers one or five turns, a task brief or files. New imports replace the old one. Only compatibility modes use the clipboard."
+                                    "MD 和下排范围只读本机记录。请确认有权分享。自动接收只读新复制的分享链接，兼容模式会暂用剪贴板。",
+                                    "MD and the lower row use local records. Share only what you may. Auto link listens for a new shared URL. Compatibility modes may write to the clipboard."
                                 ),
                             }
                         );

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.5.0) · 2026-12-17
+
+**Auto link is the main drop zone.** Drag a chat from the sidebar and release. You can move the pointer right away.
+
+- Confirmed local threads get a deep link. Cloud chats start a one-minute wait for a new link copied through the original desktop window. Check the audience and click **Copy link** in ChatGPT Share. ChatRelay never creates a share or sends a message.
+- Check uncertain local matches in the panel, retry an expired timer in place, or cancel with Esc or ×. Changing accounts cancels a pending wait. A link already staged stays available across a switch.
+- Keep using the separate Markdown and excerpt zones, or turn off **Auto link in the main drop zone** to restore the previous layout. The tray receiver still accepts existing links.
+- Added isolated regression tests for title collisions, source changes, rapid A/B drags, clipboard sequencing, privacy mode and cancellation.
+
+**已升级到 v0.5.0。** 拖到「自动链接」即可。本地聊天直接生成深度链接，云端聊天自动等待 60 秒。你在原窗口的「分享」中核对范围并点「复制链接」，收到后就能切换账号拖出，无需每次打开托盘。识别不清时可选本地记录，超时可原地重试。分享范围由原聊天和工作区设置决定。
+
 ## [0.4.0](https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.4.0) · 2026-12-17
 
 **Background handoff is the default.** Release a sidebar chat over a format and move your mouse immediately. New transfers use a source snapshot, local records and native Windows drag and drop.

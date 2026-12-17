@@ -31,8 +31,9 @@ partial class Relay
             try
             {
                 CheckSharedWindow(panel,Ui.English);
+                await panel.CheckAuto(p);
                 var read=new TaskCompletionSource<DragSource>();
-                panel.LoadTransfer(read.Task,null,ShareKind.Link);
+                panel.SidebarDrop(read.Task,ShareKind.Link,null);
                 for(int i=0;i<300;i++)
                     panel.OnMouseMove(new MouseEventArgs(MouseButtons.None,0,i*4,-i,0));
                 Require(panel.busy && panel.payload=="","pointer movement interrupted receipt");
@@ -53,27 +54,27 @@ partial class Relay
                 await panel.AwaitIdle();
                 Require(panel.payload==text && !panel.link && panel.loaded.Id==p.Id,"failed conversion destroyed staged text");
                 var b=new DragSource{Owner=ChatData.Owner(),Title="Other workspace",Reliable=true,ExactId=p.OtherId};
-                panel.LoadTransfer(Task.FromResult(b),null,ShareKind.Link);
+                panel.SidebarDrop(Task.FromResult(b),ShareKind.Link,null);
                 await panel.AwaitIdle();
                 Require(panel.payload==bLink && panel.body=="" && panel.loaded.Id==p.OtherId,"A in B");
                 panel.CompleteDrop(DragDropEffects.Copy,false);
                 Require(panel.payload==bLink,"reported copy without draft text");
                 panel.CompleteDrop(DragDropEffects.Copy,true);
                 Require(panel.payload=="" && panel.loaded==null,"acknowledged drop not cleared");
-                panel.LoadTransfer(Task.FromResult(a),null,ShareKind.Link);
+                panel.SidebarDrop(Task.FromResult(a),ShareKind.Link,null);
                 await panel.AwaitIdle();
                 Require(panel.payload=="" && panel.choices==null,"stale identity accepted");
                 p.SetWorkspace("local");
                 var tied=new DragSource{Owner=first,Title="Equal names",Reliable=true};
-                panel.LoadTransfer(Task.FromResult(tied),null,ShareKind.Markdown);
+                panel.SidebarDrop(Task.FromResult(tied),ShareKind.Markdown,null);
                 await panel.AwaitIdle();
                 Require(panel.payload=="" && panel.choices!=null && panel.choices.Count==2,"ambiguous source");
                 var stale=new TaskCompletionSource<DragSource>();
-                panel.LoadTransfer(stale.Task,null,ShareKind.Markdown);
+                panel.SidebarDrop(stale.Task,ShareKind.Markdown,null);
                 panel.Reset();
                 Require(!panel.busy,"cancel did not release busy state");
                 p.SetWorkspace("guest");
-                panel.LoadTransfer(Task.FromResult(b),null,ShareKind.Link);
+                panel.SidebarDrop(Task.FromResult(b),ShareKind.Link,null);
                 await panel.AwaitIdle();
                 stale.SetResult(a);
                 await Task.Delay(110);

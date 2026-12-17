@@ -1,21 +1,24 @@
-﻿ChatRelay for Codex   ·   Windows x64   ·   0.4.0
+﻿ChatRelay for Codex   ·   Windows x64   ·   0.5.0
 English / 简体中文 / 繁體中文 / 日本語 / 한국어
 
 1. Start ChatRelay and the desktop client. Look for the blue-green arrows in the tray.
-2. Drag a sidebar title right and release over a format. You can move the pointer immediately.
-   Choose a deep link, the visible conversation in Markdown, the last turn, the last five turns,
-   a task brief or the latest turn's changed files. Confirm the source if prompted.
-3. For a different account, choose text while still signed in to the source. Wait for the
-   title to appear. Keep ChatRelay running, switch accounts, then drag the panel body into
-   the destination composer. Check the draft and send it yourself. Links still require access.
+2. Drop a sidebar title on Auto link and move the pointer freely.
+   A verified local chat becomes a deep link. For a cloud chat, a 60-second timer
+   starts automatically. In that chat in the same desktop window, open Share,
+   check the audience and click Copy link. Wait for Public link or Workspace link.
+   For an uncertain title, choose Local to check matching records. Click to retry
+   after expiry. For local text, drop on Markdown, Last, Last 5, Brief or Files.
+3. Wait for the title or link type to appear. Keep ChatRelay running, switch accounts,
+   then drag the panel into the destination composer. Check the draft and send it yourself.
+   A deep link still requires access. Choose Markdown to carry visible local messages.
 4. A rejected or unverified drop stays available. Check the draft before dragging again.
    Starting a different transfer replaces the first one. Clear the panel when finished.
 5. Hover to preview, scroll inside the bubble and pin previews to compare chats.
    Right-click the tray icon for Activity, Inbox, Search, privacy, quiet hours and diagnostics.
 
-For an existing ChatGPT share URL, open Receive a shared link in the tray.
-Drag the link in, or manually start the 60-second listener before copying a new link
-in the ChatGPT desktop Share dialog. The listener stops after one link or on expiry.
+Only copy that chat's link while waiting. Share IDs cannot verify a conversation title.
+The timer stops on a new supported link, cancellation, account change or expiry.
+You can still drag existing links into Receive a shared link from the tray.
 Check the audience first. Personal links can be viewed by anyone who has the URL.
 Business links are restricted to eligible members of their original workspace.
 
@@ -26,18 +29,20 @@ Other-account previews, alerts and the loopback observer are optional. A manual 
 connects to GitHub. The public build is unsigned. For help, see the project guide below.
 
 1. 启动 ChatRelay 和桌面客户端，在系统托盘找到蓝绿色双箭头。
-2. 从侧栏按住聊天标题向右拖，松在需要的区域。松手后鼠标可以随意移动。
-   可选深度链接、完整 Markdown 正文、最近一轮、最近五轮、任务与待办、修改文件。
-   如果出现同名提示，点中转窗确认来源。
-3. 跨账号接着聊时，先在原账号选正文或最近几轮。看到中转窗显示标题后，保持程序运行，
-   切换账号，把中转窗正文区域拖进目标输入框。核对草稿后自行发送。深度链接仍需原聊天访问权限。
+2. 把左侧聊天拖到「自动链接」，松手后就可以移开鼠标。
+   本地聊天会生成深度链接。云端聊天自动等待 60 秒。在同一桌面窗口打开原聊天的「分享」，
+   核对受众再点「复制链接」。等中转窗显示「公开链接」或「工作区链接」。
+   标题不全时可点「选本地」核对记录，超时可以原地重试。
+   本地正文可选 MD、最近一轮、最近五轮、待办或修改文件。
+3. 看到来源标题或链接类型后，保持程序运行，切换账号，把中转条拖进目标输入框。
+   核对草稿后自行发送。深度链接仍需原聊天权限，跨账号传本机消息可选 MD 正文。
 4. 未收到或无法确认写入时会保留内容。先看草稿再重试，避免重复。开始新的中转会替换旧内容。
 5. 悬停标题可预览，滚轮只翻气泡内容。点右上角固定可同时对照多个聊天。
    右键托盘图标打开任务中心、消息中心、搜索、隐私设置、免打扰和兼容性检查。
 
-已有 ChatGPT 官方分享链接时，右键托盘选「接收云端分享链接」。
-可直接拖入链接，或先开启 60 秒接收，再在桌面客户端的「分享」里确认范围并复制链接。
-成功一次、关闭、取消或超时后停止。个人公开链接可由持有者查看，Business 链接限原工作区授权成员。
+分享编号无法核对聊天标题。等待期间只复制目标聊天的链接，收到一条、取消、换账号或超时即停止。
+已有链接仍可从托盘打开「接收云端分享链接」直接拖入。个人公开链接可由持有者查看，
+Business 链接限原工作区授权成员。ChatRelay 不会自动公开聊天。
 
 默认通过本机记录后台接收，用 Windows 拖放传出。旧版菜单接收会移动鼠标，
 此模式和兼容拖出会暂用剪贴板。仅处理有权查看与分享的记录，分享前检查敏感内容。

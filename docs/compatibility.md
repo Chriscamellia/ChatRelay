@@ -2,9 +2,9 @@
 
 [English](../README.md) · [简体中文](../README.zh-CN.md) · [Privacy](../SECURITY.md)
 
-Use a Windows x64 desktop with .NET Framework 4.8. Sidebar integration requires a supported ChatGPT or Codex desktop window, a signed-in local owner and compatible desktop records. Cloud-only chats, web tabs, terminal-only profiles and remote records that have never been stored locally can be unavailable.
+Use a Windows x64 desktop with .NET Framework 4.8. Sidebar integration requires a supported ChatGPT or Codex desktop window, a signed-in local owner and compatible desktop records. Web tabs, terminal-only profiles and remote records without local history may lack previews. For a cloud chat with no local text, use Auto link with the native ChatGPT desktop Share dialog.
 
-使用 Windows x64 和 .NET Framework 4.8。侧栏功能需要兼容的桌面客户端窗口、可识别的本机登录身份和本机记录。纯网页、只有命令行的环境、未落盘的云端聊天可能无法预览。
+使用 Windows x64 和 .NET Framework 4.8。侧栏功能需要兼容的桌面客户端窗口、可识别的本机登录身份和本机记录。纯网页、只有命令行的环境、未落盘的云端聊天可能无法预览。云端链接可通过「自动链接」配合原生「分享」接收。
 
 ## Check the tray first · 从托盘检查
 
@@ -15,13 +15,16 @@ Right-click the blue-green arrows and open **Compatibility check**. Hover a side
 | Symptom · 现象 | What to check · 排查 |
 | --- | --- |
 | No panel · 启动没有窗口 | Drag a visible chat title right inside the desktop app. Start from the title, clear of the menu dots. 从桌面客户端可见的聊天标题向右拖，避开菜单按钮。 |
-| Pointer movement cancels the import · 一动鼠标就取消 | Check the version and leave **Transfer options → Legacy import** off. Release inside the chosen zone. In v0.4.0 the default import continues after release. 确认版本，关闭「中转选项 → 旧版菜单接收」，在指定区域松手后即可移开。 |
+| Pointer movement cancels the import · 一动鼠标就取消 | Check the version and leave **Transfer options → Legacy import** off. Release inside the chosen zone. The default import continues after release. 确认版本，关闭「中转选项 → 旧版菜单接收」，在指定区域松手后即可移开。 |
 | Wrong or clipped title · 标题截断或重名 | Confirm the source using the date, workspace and short ID. For previews a recent match may be used. Search and pin an exact result if needed. 核对日期、工作区和编号。预览可能使用最近的匹配记录，可用搜索精确选择并固定。 |
 | Missing preview · 预览空白 | Enable hover, disable privacy mode and pause over visible text. Try Search. Check the local index and history, then match the Windows OCR language to the desktop UI. 检查悬停开关、隐私模式、任务中心搜索、本机索引、消息记录与系统 OCR 语言。 |
 | Changed accounts · 切换账号 | Stage text in the source account before switching. Other-account preview and active alerts have separate opt-ins. 切换前先在原账号准备正文。本机跨账号预览和跨工作区提醒分别开启。 |
 | Link cannot open · 链接打不开 | Check the client’s deep-link handler and original access. If sharing is permitted, stage the text on the source account. 核对链接关联与原聊天权限，有权分享时可从原账号中转正文。 |
 | Drop was rejected or kept · 拖出后仍有中转条 | Check the destination first. Some rich editors hide their content from accessibility APIs. Retry only if the draft is missing. 先检查目标草稿。部分富文本输入框无法回读，成功后也可能保留中转条。 |
-| Share URL rejected · 云端链接没接住 | Use an existing ChatGPT Share URL with a standard UUID. A private chat address, tracking query or unrelated site is rejected. Arm the optional 60-second listener before copying in the desktop app. If the clipboard owner cannot be verified, drag the URL directly. 仅接收带标准 UUID 的官方分享链接。先开启 60 秒接收，再在桌面客户端复制。浏览器、无法验证来源的复制或附带参数的地址请改用直接拖入标准链接。 |
+| No countdown · 没有倒计时 | Drop on **Auto link**. Turn off **Legacy import** and check **Privacy mode**. Verified local chats produce links directly. For duplicate names click the panel to choose the cloud option. 认准「自动链接」，检查隐私模式和旧版菜单接收是否关闭。本地聊天直接出链接。多条本地同名记录可点开选择「云端聊天」。 |
+| Waiting on a local chat · 本地聊天也显示等待 | Click **Local** to inspect the available records. A clipped title or a cloud title matching a local one can prevent automatic selection. 标题截断、本机索引延迟或云端和本地同名时，点「选本地」核对来源。 |
+| Share URL rejected · 云端链接没接住 | Keep the original desktop window in front. Copy a standard ChatGPT Share URL during the countdown. A private address, tracking query or unrelated site is rejected. Click the timeout prompt to retry. If the owner cannot be verified, drag the URL into the tray receiver. 在原窗口的倒计时内复制带标准 UUID 的官方分享链接，超时可点提示重试。私人地址和附带参数的地址无法使用。浏览器或无法验证来源时可从托盘直接拖入标准分享链接。 |
+| Wrong link · 链接不符 | Clear the item and drop the intended chat again. Share IDs do not identify chat titles. Copy only the intended link. 清空后重新拖入。分享编号无法核对标题，等待期间只复制目标聊天的分享链接。 |
 | Missing alerts · 提醒不全 | Enable **Attention alerts**, check quiet hours and confirm the workspace scope. Requests visible only on screen may require the original window in front. 开启待处理提醒，核对免打扰和范围。只显示在画面上的请求需要原窗口可见。 |
 | Delayed progress · 进度延迟 | Activity reflects recorded events. Some actions become visible only after completion. Use the original chat for definitive status. 部分动作完成后才会写入，以原聊天为准。 |
 

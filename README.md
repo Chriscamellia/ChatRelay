@@ -8,7 +8,7 @@
 </p>
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>Updated to v0.4.0</strong></a> · Background handoff · Activity and Inbox · Local search · <a href="CHANGELOG.md">What's new</a></p>
+<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>Updated to v0.5.0</strong></a> · Auto link for local and cloud chats · Cross-account handoff · <a href="CHANGELOG.md">What's new</a></p>
 
 <p align="center"><img src="docs/preview-en.png" width="760" alt="A sidebar preview shows the current file, recent activity and earlier turns"></p>
 
@@ -24,15 +24,20 @@ Upgrading from an older version? Finish any pending transfer, quit the old tray 
 
 ## Continue a chat across accounts
 
-<img src="docs/handoff-en.png" width="350" alt="Drag onto a link, text, last turn, last five turns, brief or files">
+<p><img src="docs/handoff-en.png" width="340" alt="Drop a sidebar chat on Auto link, Markdown or a shorter excerpt"> <img src="docs/auto-share-en.png" width="340" alt="A cloud chat starts a countdown for a new shared link"></p>
 
-**Drag in.** Pull the original title to the right and release over a format. **Move the pointer immediately after release.** ChatRelay prepares the item in the background. If it cannot confirm the source, click the panel and check the workspace, date and ID. Use **View** to inspect the draft.
+**Drag in.** Drop a sidebar title on **Auto link**. You can move the pointer as soon as you release.
 
-**Drag out.** Once the panel shows the source title, keep ChatRelay running and switch accounts in the same Windows session. Drag the body of the panel into the destination composer. Review the draft and send it yourself.
+- **Local Codex chat.** ChatRelay prepares a deep link once it confirms the source.
+- **Cloud ChatGPT chat.** A 60-second countdown starts automatically. In the original desktop window, choose **Share** for that chat, check the audience and click **Copy link**. Wait for **Public link** or **Workspace link**. If the drag already contains a supported share URL, the panel accepts it directly.
+- **Clipped title or a name shared by local and cloud chats.** While the panel waits for a link, you can choose **Local** to check the available records. For identical local names, check the workspace, date and ID.
+
+**Drag out.** Wait for the title or link type to appear. Keep ChatRelay running and switch accounts in the same Windows session. Use **View** to check the staged item, then drag the panel body into the destination composer. Review the draft and send it yourself.
 
 | What you need | Drop on | What the recipient gets |
 | --- | --- | --- |
-| A shortcut to the original | Deep link | A link that still requires access to the source chat |
+| Open a local Codex chat | Auto link | A deep link that still requires access to the original |
+| View a cloud chat snapshot | Auto link | The link you copied from ChatGPT Share, with its existing access limits |
 | Context for a different account | Markdown | Visible local user and assistant messages organized by turn |
 | A shorter excerpt | Last turn / Last five | The most recent one or five turns with readable messages |
 | A handoff for the next task | Task brief | Request, last reply, status, pending questions, unchecked items and recorded changes |
@@ -40,13 +45,12 @@ Upgrading from an older version? Finish any pending transfer, quit the old tray 
 
 The panel holds one item in memory. If insertion is uncertain, check the draft before retrying. Starting another transfer, clearing the panel or quitting removes the item. Only share authorized material. Review text for sensitive details and embedded instructions. Attachments and raw tool output stay behind.
 
-## Bring an existing ChatGPT share link
+## Cloud sharing and privacy
 
-Right-click the tray icon and select **Receive a shared link**. Drop an existing ChatGPT share URL into the small window. If the desktop client only offers a Copy button, click **Listen for a new ChatGPT share link · 60 s**, then review the audience in ChatGPT's Share dialog and copy the link. Switch accounts and drag the staged link into the destination composer.
-
-<img src="docs/share-en.png" width="350" alt="Share receiver with an optional 60-second button">
-
-- The listener starts only on request. It accepts the next supported link newly copied by the foreground ChatGPT desktop client. It stops after success, cancellation, closing the window or the timeout. Drag existing browser links directly.
+- Auto link waits for **one new share link copied in the original foreground desktop window**. Share IDs and conversation IDs differ. ChatRelay cannot verify which title a shared link represents. Copy only the intended link during this interval and use **View** to check it.
+- Reception stops on success, cancellation, account change or timeout. Click the timeout prompt to retry, or press Esc or × to cancel. Privacy mode disables cloud reception.
+- To let the main zone follow the previous format, uncheck **Transfer options → Auto link in the main drop zone**. The Markdown and excerpt zones use local history only.
+- For an existing browser link, use [Receive a shared link](docs/share-en.png) in the tray. This fallback window still supports direct drops and a manual 60-second timer.
 - The receiver checks supported `https://chatgpt.com/share/…` URLs locally. It rejects ordinary private `/c/` addresses. It never publishes a chat, visits the link or changes permissions.
 - Anyone with a personal share link can view its snapshot. New messages do not appear automatically. Business links require eligible membership in the same workspace. Workspace settings can limit access to personal links. Review the original sharing notice. [OpenAI sharing guide](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt)
 

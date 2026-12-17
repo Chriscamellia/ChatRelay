@@ -2,16 +2,18 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-// A single explicitly armed interval. Remember the sequence number only,
-// never earlier clipboard text. Untouched in the default drag-and-drop path.
+// A short, single-use interval started by an explicit sidebar drop that
+// needs cloud sharing or by the manual receiver. Do not read prior text.
 sealed class ShareCapture
 {
     long until;
-    uint previous;
+    uint previous, retrySequence;
+    int lockedRetries;
     internal bool Armed { get { return until!=0; } }
     internal void Arm(uint original,long now)
     {
-        previous=original;
+        previous=retrySequence=original;
+        lockedRetries=0;
         until=now+60000;
     }
     internal void Cancel() { until=0;previous=0; }
@@ -25,9 +27,22 @@ sealed class ShareCapture
     internal SharedLink Changed(uint current,long now,Func<bool> trusted,Func<string> read)
     {
         if(Remaining(now)==0 || current==0 || current==previous) return null;
+        // A missing baseline cannot establish that the first value is new.
+        if(previous==0) { previous=current;return null; }
+        if(current!=retrySequence) { retrySequence=current;lockedRetries=0; }
+        if(!trusted()) { previous=current;lockedRetries=0;return null; }
+        string text;
+        try { text=read(); }
+        catch (System.IO.IOException)
+        {
+            // A clipboard owner can briefly keep its own handle open.
+            // Retry only this same sequence, rechecking owner and deadline.
+            if(++lockedRetries>=4) {previous=current;lockedRetries=0;}
+            return null;
+        }
+        lockedRetries=0;
         previous=current;
-        if(!trusted()) return null;
-        var link=SharedLink.Parse(read());
+        var link=SharedLink.Parse(text);
         if(link!=null) Cancel();
         return link;
     }
@@ -54,7 +69,8 @@ sealed class ShareCapture
     {
         const uint unicode=13;
         const string prefix="https://chatgpt.com/share/";
-        if(!IsClipboardFormatAvailable(unicode) || !Trusted(owner) || !OpenClipboard(IntPtr.Zero)) return null;
+        if(!IsClipboardFormatAvailable(unicode) || !Trusted(owner)) return null;
+        if(!OpenClipboard(IntPtr.Zero)) throw new System.IO.IOException();
         try
         {
             if(Native.GetClipboardSequenceNumber()!=sequence || Native.GetClipboardOwner()!=owner) return null;
@@ -80,23 +96,29 @@ sealed class ShareCapture
     }
 #endif
 
-    internal void Start(Stopwatch clock)
+    internal static uint Sequence()
     {
 #if !RELAY_TESTS
-        Arm(Native.GetClipboardSequenceNumber(),clock.ElapsedMilliseconds);
+        return Native.GetClipboardSequenceNumber();
 #else
-        Arm(1,clock.ElapsedMilliseconds);
+        return 1;
 #endif
     }
-    internal SharedLink Poll(Stopwatch clock)
+    internal void IgnoreCurrent() { if(Armed) previous=Sequence(); }
+    internal void Start(Stopwatch clock)
+    {
+        Arm(Sequence(),clock.ElapsedMilliseconds);
+    }
+    internal SharedLink Poll(Stopwatch clock,IntPtr target=default(IntPtr))
     {
         if(Remaining(clock.ElapsedMilliseconds)==0) return null;
 #if !RELAY_TESTS
         uint current=Native.GetClipboardSequenceNumber();
         if(current==0 || current==previous) return null;
         var owner=Native.GetClipboardOwner();
-        var result=Changed(current,clock.ElapsedMilliseconds,()=>Trusted(owner),()=>ReadLink(owner,current));
-        if(result!=null && Native.GetClipboardSequenceNumber()==current && Trusted(owner)) return result;
+        Func<bool> allowed=()=> (target==IntPtr.Zero || Native.GetForegroundWindow()==target) && Trusted(owner);
+        var result=Changed(current,clock.ElapsedMilliseconds,allowed,()=>ReadLink(owner,current));
+        if(result!=null && Native.GetClipboardSequenceNumber()==current && allowed()) return result;
 #endif
         return null;
     }

@@ -88,7 +88,7 @@ static class Diagnostics
             {
                 var request=(HttpWebRequest)WebRequest.Create(Releases);
                 request.Method="GET";
-                request.UserAgent="ChatRelay/0.4";
+                request.UserAgent="ChatRelay/0.5";
                 request.Timeout=10000;
                 request.AllowAutoRedirect=false;
                 request.UseDefaultCredentials=false;

@@ -23,7 +23,7 @@ NSIS 3.13 was used for the first release. Publish the setup file, portable ZIP a
 
 The [Windows workflow](.github/workflows/windows.yml) pins the build actions and NSIS archive, compiles on Windows Server, runs the synthetic tests, then checks a sandboxed install, upgrade, shortcut and uninstall. It uploads build artifacts for review. A push does not publish a release.
 
-Additional Windows checks are optional. Run `build\ChatRelay.Tests.exe --menus` with English and Chinese OCR support. This tests generated menus at four scales and reports unrecognized and incorrect rows separately. On a dedicated hidden desktop run the test executable with `--desktop-lab light` and `--desktop-lab dark` to exercise the real forms and simulated drag handlers. Both use an isolated profile. Test builds omit the clipboard listener's system access. Use `--loopback PORT` only against a disposable compatible App Server you control.
+Additional Windows checks are optional. Run `build\ChatRelay.Tests.exe --menus` with English and Chinese OCR support. This tests generated menus at four scales and reports unrecognized and incorrect rows separately. On a dedicated hidden desktop run the test executable with `--desktop-lab light` and `--desktop-lab dark` to exercise the real forms and simulated drag handlers. Both use an isolated profile. Test builds omit the clipboard listener's system access. Synthetic sequences exercise stale values, foreign owners, lock retries, expiry, title collisions and account switches. No test should create a live share link. Use `--loopback PORT` only against a disposable compatible App Server you control.
 
 For a signed build provide `-SigningThumbprint` and optionally `-SignTool` to Package.ps1. Use a valid signing identity with a private key in the current user's certificate store and a signed Windows SDK tool. Signing includes a timestamp request. Never commit keys or signing credentials.
 
@@ -33,6 +33,7 @@ For a signed build provide `-SigningThumbprint` and optionally `-SignTool` to Pa
 | --- | --- |
 | Background transfer and compatibility | `src/Relay.cs`, `src/RelayTransfers.cs`, `src/MenuScan.cs` |
 | Text handoff, matching and search | `src/Transcript.cs` |
+| Sidebar identification and automatic wait | `src/SidebarRouting.cs`, `src/AutoLink.cs`, `tests/AutoLinkCases.cs` |
 | Existing share URL receiver | `src/SharedLinks.cs`, `src/ShareCapture.cs` |
 | Activity, Inbox and pins | `src/Hub.cs`, `src/Watch.cs`, `src/TrayHub.cs`, `src/Pins.cs` |
 | Diagnostics and optional observer | `src/Diagnostics.cs`, `src/ServerPulse.cs` |
