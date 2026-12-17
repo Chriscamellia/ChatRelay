@@ -8,18 +8,15 @@ Bewege den Mauszeiger über einen Chat in der Codex-Seitenleiste. Du siehst die 
 
 [Windows-Installer für x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [Portable ZIP-Datei](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-Du brauchst die Codex-Desktop-App für Windows mit lokalem Verlauf, .NET Framework 4.8 und die Windows-Texterkennung für die Menüsprache. Die Oberfläche ist auf Englisch und in vereinfachtem Chinesisch verfügbar. Die Dateien sind nicht digital signiert.
+### Übergabe im Hintergrund ab v0.4.0
 
-### Erste Schritte
+1. Installiere die App oder entpacke das ZIP und starte `ChatRelay.exe`. Beende vor einem Update die alte Version über den Infobereich, sobald die aktuelle Übergabe abgeschlossen ist.
+2. Ziehe den Chattitel nach rechts. Wähle Link, Markdown, den letzten Austausch, die letzten fünf, eine Aufgabenübersicht oder geänderte Dateien. Nach dem Loslassen kannst du die Maus sofort bewegen. Prüfe bei gleichen Titeln Datum und Arbeitsbereich.
+3. Bereite für einen Kontowechsel den Text im ersten Konto vor. Sobald der Titel erscheint, lass ChatRelay laufen, wechsle das Konto auf demselben PC und ziehe das Feld in die neue Eingabe. Prüfe den Entwurf und sende ihn selbst. Links erfordern weiterhin Zugriff auf den ursprünglichen Chat.
+4. Scrolle in der Vorschau oder hefte mehrere Vorschauen an. Aufgaben, Hinweise und Suche erreichst du über das Symbol im Infobereich. Die Vorschau anderer lokaler Konten und deren Hinweise sind getrennt zuschaltbar.
 
-1. Starte das Installationsprogramm oder entpacke das ZIP-Archiv und öffne `ChatRelay.exe`. Im Infobereich erscheint ein blaugrünes Symbol mit zwei Pfeilen.
-2. Scrolle mit dem Mausrad in der Vorschau zu früheren Nachrichten. Die Chatliste bleibt an ihrer Position.
-3. Falls die Vorschau fehlt, klicke mit der rechten Maustaste auf das Symbol und wähle **Compatibility check**.
+Erforderlich sind Windows x64, .NET Framework 4.8 und ein kompatibler lokaler Verlauf. Die Bedienoberfläche unterstützt Englisch, Chinesisch (vereinfacht und traditionell), Japanisch und Koreanisch. Die Dateien sind unsigniert. Das alte Kopiermenü und der Einfügemodus verwenden die Zwischenablage. Teile ausschließlich freigegebene Inhalte.
 
-### Mit einem anderen Konto weiterarbeiten
-
-Ziehe den Chatnamen nach rechts auf **MD**. Warte, bis der Export fertig ist. Lass ChatRelay geöffnet und wechsle das Konto in derselben Windows-Sitzung. Ziehe die Leiste ins Eingabefeld des Zielchats. Prüfe den Entwurf und sende ihn selbst ab.
-
-Mit **Link** erhältst du einen Verweis auf den ursprünglichen Chat. Die Zugriffsrechte bleiben gleich. Markdown überträgt den Text ohne Anhänge. ChatRelay nutzt kurz das Kopiermenü und die Zwischenablage. Verlauf und Synchronisierung können Inhalte speichern. Übertrage nur Daten, die du weitergeben darfst.
+Bestehende ChatGPT-Freigabelinks kannst du über das Symbol im Infobereich in das Empfangsfenster ziehen. Auf Wunsch liest es 60 Sekunden lang einen neu von der Desktop-App kopierten Link. Prüfe vorab, wer ihn sehen darf.
 
 [Kompatibilität und Fehlerbehebung](../compatibility.md) · [MIT](../../LICENSE)

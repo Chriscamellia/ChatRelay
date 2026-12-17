@@ -14,6 +14,15 @@ using System.Windows.Forms;
 sealed class SidebarRow
 {
     public string Name;
+    public string ChatId = "";
+
+    internal static string Identity(string value)
+    {
+        if (String.IsNullOrWhiteSpace(value)) return "";
+        var match=System.Text.RegularExpressions.Regex.Match(value.Trim(),
+            @"(?i)^(?:(?:chat|conversation|thread|sidebar-thread|thread-item)[-:/_]|codex://threads/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$");
+        return match.Success ? match.Groups[1].Value.ToLowerInvariant() : "";
+    }
     public int Top,
         Bottom;
     public int Center
@@ -57,6 +66,7 @@ sealed class SidebarRow
         )
             return null;
         string title = (c.Name ?? "").Trim();
+        string identity = Identity(c.AutomationId);
         // The list item's accessible name can also include project, status and
         // shortcut text. The wide button inside it has the actual uncut title.
         var buttons = item.FindAll(
@@ -85,6 +95,7 @@ sealed class SidebarRow
             if (ValidTitle(text))
             {
                 title = text;
+                if(identity=="") identity=Identity(b.AutomationId);
                 width = r.Width;
             }
         }
@@ -93,6 +104,7 @@ sealed class SidebarRow
         return new SidebarRow
         {
             Name = title,
+            ChatId = identity,
             Top = (int)Math.Floor(rect.Top),
             Bottom = (int)Math.Ceiling(rect.Bottom),
         };
@@ -171,6 +183,7 @@ sealed class SidebarRow
                 var row = new SidebarRow
                 {
                     Name = title,
+                    ChatId = Identity(c.AutomationId),
                     Top = (int)Math.Floor(bounds.Top),
                     Bottom = (int)Math.Ceiling(bounds.Bottom),
                 };

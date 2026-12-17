@@ -234,8 +234,8 @@ sealed partial class TipCard : Form
             using (
                 var fill = new LinearGradientBrush(
                     new RectangleF(0, 0, w, h),
-                    dark ? Color.FromArgb(255, 37, 37, 39) : Color.White,
-                    dark ? Color.FromArgb(255, 26, 26, 28) : Color.FromArgb(255, 251, 251, 253),
+                    dark ? Color.FromArgb(248, 42, 48, 53) : Color.FromArgb(250, 255, 255, 255),
+                    dark ? Color.FromArgb(245, 22, 25, 29) : Color.FromArgb(246, 244, 248, 251),
                     85f
                 )
             )
@@ -419,12 +419,12 @@ static class TipVision
         );
         bool need = Regex.IsMatch(
             all,
-            @"等待批准|等待审批|等待确认|等待授权|等待你批准|awaitingapproval",
+            @"等待批准|等待审批|等待确认|等待授权|等待你批准|需要你确认|等待你确认|awaitingapproval|approvalrequired",
             RegexOptions.IgnoreCase
         );
         bool asks = Regex.IsMatch(
             all,
-            @"等待你回复|需要你回复|等待你的回复|需要你回答|需要输入|needsinput|waitingforyourinput",
+            @"等待你回复|需要你回复|等待你的回复|需要你回答|需要输入|needsinput|inputrequired|waitingforyourinput|selectanoption|waitingforinput",
             RegexOptions.IgnoreCase
         );
         bool mouse = Regex.IsMatch(
@@ -440,6 +440,9 @@ static class TipVision
             "提交答案|提交回复|回答问题|submitanswer|sendanswer|跳过此问题",
             RegexOptions.IgnoreCase
         );
+        if (controls && !pair && !need && !asks && !mouse &&
+            !lines.Any(l=>Regex.IsMatch(l.Trim(),@"^(?:允许一次|始终允许|allow once|always allow|yes, proceed)$", RegexOptions.IgnoreCase)))
+            controls=false;
         if (!controls && !need && !asks && !reply && !pair)
             return "";
         var q = lines

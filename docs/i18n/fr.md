@@ -8,18 +8,15 @@ Survolez le titre d’une conversation dans la barre latérale de Codex. La bull
 
 [Installer pour Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [Archive ZIP portable](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-Il vous faut l’application de bureau Codex pour Windows avec historique local, .NET Framework 4.8 et la reconnaissance de texte Windows dans la langue des menus. L’interface est disponible en anglais et en chinois simplifié. Les fichiers distribués ne sont pas signés.
+### Transfert en arrière-plan avec la version 0.4.0
 
-### Premiers pas
+1. Installez ChatRelay ou décompressez le ZIP et lancez `ChatRelay.exe`. Avant une mise à jour, terminez le transfert en cours et quittez l’ancienne version depuis la zone de notification.
+2. Faites glisser le titre vers la droite. Choisissez un lien, le texte Markdown, le dernier échange, les cinq derniers, un résumé de la tâche ou les fichiers modifiés. Vous pouvez déplacer la souris dès que vous relâchez le bouton. Si deux titres coïncident, vérifiez la date et l’espace de travail.
+3. Pour changer de compte, préparez le texte dans le compte source. Dès que le titre apparaît, laissez ChatRelay ouvert, changez de compte sur le même PC puis faites glisser le panneau dans le champ de saisie. Vérifiez le brouillon et envoyez-le vous-même. Le lien exige toujours un droit d’accès à la conversation d’origine.
+4. Faites défiler l’aperçu ou épinglez plusieurs fenêtres. La zone de notification donne accès aux tâches, aux alertes et à la recherche. Les aperçus et alertes des autres comptes locaux s’activent séparément.
 
-1. Lancez le programme d’installation ou décompressez le fichier ZIP et ouvrez `ChatRelay.exe`. Une icône bleu-vert à deux flèches apparaît dans la zone de notification.
-2. Faites défiler les messages avec la molette dans la bulle. La liste des conversations reste en place.
-3. Si l’aperçu ne s’affiche pas, faites un clic droit sur l’icône et choisissez **Compatibility check**.
+Windows x64, .NET Framework 4.8 et un historique local compatible sont nécessaires. L’interface propose l’anglais, le chinois simplifié et traditionnel, le japonais et le coréen. Les fichiers publics ne sont pas signés. L’ancien menu de copie et le collage de compatibilité utilisent le presse-papiers. Partagez uniquement des contenus autorisés.
 
-### Poursuivre la conversation sur un autre compte
-
-Faites glisser le titre de la conversation vers la droite et déposez-le sur **MD**. Attendez la fin de l’exportation. Gardez ChatRelay ouvert et changez de compte dans la même session Windows. Faites glisser le panneau dans le champ de saisie de la nouvelle conversation. Relisez le brouillon et envoyez-le vous-même.
-
-**Link** conserve les droits d’accès au lien d’origine. Le format Markdown transfère le texte sans les pièces jointes. ChatRelay utilise brièvement le menu de copie et le presse-papiers. L’historique ou la synchronisation peut conserver le contenu. Ne transférez que les informations que vous avez le droit de partager.
+Déposez un lien de partage ChatGPT existant dans la fenêtre de réception accessible depuis la zone de notification. Sur demande, elle lit pendant 60 secondes le prochain lien copié par l’application de bureau. Vérifiez le public autorisé.
 
 [Compatibilité et dépannage](../compatibility.md) · [MIT](../../LICENSE)

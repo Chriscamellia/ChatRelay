@@ -26,6 +26,7 @@ sealed class MiniHistory
     {
         public string Id,
             Stamp,
+            Start="",
             State;
         public long Ord;
         public int Number;
@@ -45,19 +46,8 @@ sealed class MiniHistory
 
     static string Clean(string text)
     {
-        text = text.Replace("\r", "").Trim();
-        if (text.StartsWith("# Files mentioned by the user:") && text.Contains("## My request:"))
-            text = text.Substring(text.IndexOf("## My request:") + 14).Trim();
-        if (text.StartsWith("<") || text.StartsWith("# AGENTS.md") || text.StartsWith("Automation:"))
-            return "";
-        text = Regex.Replace(
-            text,
-            @"(?i)(?:\bsk-[\w-]{12,}|\bBearer\s+[-\w.]{12,}|(?:密码|password|api[_-]?key|access[_-]?token)\s*[:=：]\s*\S+|https?://\S+\?\S+)",
-            Ui.T("[已隐藏]", "[hidden]")
-        );
-        text = Regex.Replace(text, @"\uE200.*?\uE201|<oai-mem-citation>[\s\S]*$", "");
+        text=Transcript.Visible(text);
         text = Regex.Replace(text, @"!?\[([^\]\n]{1,400})\]\([^\n)]*\)", "$1");
-        text = Regex.Replace(text, @"</?image\b[^>]*>|<image[^>]*>.*?</image>", "", RegexOptions.IgnoreCase);
         return text.Trim();
     }
 
@@ -67,6 +57,7 @@ sealed class MiniHistory
         var r = new Round
         {
             Id = turn[0],
+            Start=turn[3],
             State = turn[1],
             Ord = long.Parse(turn[2]),
             Stamp = "",
@@ -75,10 +66,10 @@ sealed class MiniHistory
             r.Stamp = DateTimeOffset.FromUnixTimeSeconds(sec).ToLocalTime().ToString("MM/dd  HH:mm");
         var messages = db.Query(
             @"SELECT item_type,json_extract(item_json,'$.phase'),
-       CASE WHEN item_type='userMessage' THEN substr(json_extract(item_json,'$.content[0].text'),1,65536)
-       ELSE substr(json_extract(item_json,'$.text'),1,65536) END,
-       substr(json_extract(item_json,'$.questions[0].title'),1,1500),json_extract(item_json,'$.delivery')
-       FROM thread_items WHERE thread_id=? AND turn_id=? AND item_type IN ('userMessage','agentMessage') ORDER BY rollout_ordinal",
+       substr(" + Transcript.Body + @",1,65536),
+       substr(" + Transcript.Questions + @",1,2400),json_extract(item_json,'$.delivery')
+       FROM thread_items WHERE thread_id=? AND turn_id=? AND item_type IN ('userMessage','agentMessage')
+       AND json_valid(item_json) ORDER BY rollout_ordinal",
             chat,
             r.Id
         );
@@ -128,7 +119,8 @@ sealed class MiniHistory
             var head = db.Query(
                 @"SELECT t.turn_id,t.status,t.rollout_ordinal,t.started_at,
        (SELECT max(updated_at_ordinal) FROM thread_items WHERE thread_id=t.thread_id),
-       (SELECT item_id||':'||length(item_json)||':'||ifnull(completed_at_ms,'') FROM thread_items
+       (SELECT item_id||':'||length(item_json)||':'||ifnull(completed_at_ms,'')||
+           CASE WHEN item_type IN ('agentMessage','userMessage') THEN substr(item_json,1,65536) ELSE '' END FROM thread_items
          WHERE thread_id=t.thread_id AND turn_id=t.turn_id AND item_type IN
           ('commandExecution','fileChange','webSearch','mcpToolCall','imageView','collabAgentToolCall','agentMessage','userMessage')
          ORDER BY rollout_ordinal DESC LIMIT 1)
@@ -137,7 +129,9 @@ sealed class MiniHistory
             );
             if (head.Count == 0)
                 return null;
-            string version = String.Join(":", head[0]);
+            string version;
+            using(var sha=System.Security.Cryptography.SHA256.Create())
+                version=Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(String.Join(":",head[0]))));
             bool sameTurn = prior != null && prior.Turns.Count > 0 && prior.Turns.Last().Id == head[0][0];
             bool changed = prior == null || prior.Version != version;
             var feed =
@@ -190,33 +184,28 @@ sealed class MiniHistory
             }
             var result = new MiniHistory { Version = version, Feed = feed };
             var from = older && prior != null ? prior.Boundary : long.MaxValue;
-            var turns = db.Query(
-                @"SELECT turn_id,status,rollout_ordinal,started_at FROM thread_turns WHERE thread_id=? AND rollout_ordinal<CAST(? AS INTEGER)
-       ORDER BY rollout_ordinal DESC LIMIT 9",
-                id,
-                from.ToString()
-            );
-            result.Total = int.Parse(
-                db.Query("SELECT count(*) FROM thread_turns WHERE thread_id=?", id)[0][0]
-            );
-            if (turns.Count == 0)
-                return prior;
-            result.More = turns.Count > 8;
-            result.Boundary = long.Parse(turns[Math.Min(7, turns.Count - 1)][2]);
-            int number = int.Parse(
-                db.Query(
-                    "SELECT count(*) FROM thread_turns WHERE thread_id=? AND rollout_ordinal<CAST(? AS INTEGER)",
-                    id,
-                    result.Boundary.ToString()
-                )[0][0]
-            );
-            foreach (var turn in turns.Take(8).Reverse())
+            result.Total = int.Parse(db.Query("SELECT count(*) FROM thread_turns WHERE thread_id=?",id)[0][0]);
+            int number = older && prior!=null && prior.Turns.Count>0 ? prior.Turns.First().Number-1 : result.Total;
+            // Page by row ordinal, skip invisible turns until an actual readable
+            // page is found. Empty or interrupted turns must not strand the reader.
+            do
             {
-                var round = Load(db, id, turn);
-                round.Number = ++number;
-                if (round.Items.Count != 0 || round.State == "inProgress")
-                    result.Turns.Add(round);
-            }
+                var turns = db.Query(
+                    @"SELECT turn_id,status,rollout_ordinal,started_at FROM thread_turns
+                      WHERE thread_id=? AND rollout_ordinal<CAST(? AS INTEGER)
+                      ORDER BY rollout_ordinal DESC LIMIT 9",id,from.ToString());
+                if (turns.Count==0) { result.More=false; break; }
+                result.More=turns.Count>8;
+                foreach(var turn in turns.Take(8))
+                {
+                    var round=Load(db,id,turn);
+                    result.Boundary=round.Ord;
+                    round.Number=number--;
+                    if(round.Items.Count>0 || round.State=="inProgress") result.Turns.Add(round);
+                }
+                from=result.Boundary;
+            } while(result.More && result.Turns.Count==0);
+            result.Turns.Reverse();
             if (prior != null)
             {
                 if (older)
@@ -281,7 +270,7 @@ sealed partial class TipCard
         moreWanted,
         jumpOlder;
     readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-    long nextRead;
+    long nextRead,lastTick;
     int serial;
 
     void ClearMini()
@@ -345,9 +334,33 @@ sealed partial class TipCard
             .Replace("\u0060", "");
     }
 
-    static string[] Cells(string s)
+    internal static string[] Cells(string text)
     {
-        return s.Trim().Trim('|').Split('|').Select(q => Inline(q.Trim())).ToArray();
+        string row=text.Trim();
+        if(row.StartsWith("|")) row=row.Substring(1);
+        if(row.EndsWith("|") && !row.EndsWith(@"\|")) row=row.Substring(0,row.Length-1);
+        var result=new List<string>();
+        var cell=new System.Text.StringBuilder();
+        bool inCode=false;
+        for(int i=0;i<row.Length;i++)
+        {
+            char c=row[i];
+            if(c=='\\' && i+1<row.Length && row[i+1]=='|')
+            {
+                cell.Append('|');
+                i++;
+                continue;
+            }
+            if(c==(char)96) inCode=!inCode;
+            if(c=='|' && !inCode)
+            {
+                result.Add(Inline(cell.ToString().Trim()));
+                cell.Clear();
+            }
+            else cell.Append(c);
+        }
+        result.Add(Inline(cell.ToString().Trim()));
+        return result.ToArray();
     }
 
     static bool Divider(string s)
@@ -418,7 +431,10 @@ sealed partial class TipCard
         float inset = type == "code" || type == "progress" ? 13 : 0;
         float height = Measure(g, s, 400 - inset * 2, size, bold);
         if (type == "code")
-            height += 14;
+        {
+            using(var font=new Font("Consolas",size,FontStyle.Regular,GraphicsUnit.Pixel))
+                height=(float)Math.Ceiling(g.MeasureString(s,font,370).Height)+20;
+        }
         Put(type, s, 20, cursorY, 400, height, size, bold);
         cursorY += height + 4;
     }
@@ -442,18 +458,17 @@ sealed partial class TipCard
         if (item.Type == "asked")
             Paragraph(g, Ui.T("对话提问", "Question"), "strong", 13);
         var rows = text.Split('\n');
-        bool code = false;
         for (int i = 0; i < rows.Length; i++)
         {
             string s = rows[i].Trim();
-            if (s.StartsWith(new string((char)96, 3)))
+            if (s.StartsWith(new string((char)96,3)) || s.StartsWith("~~~"))
             {
-                code = !code;
-                continue;
-            }
-            if (code)
-            {
-                Paragraph(g, rows[i], "code", 12.5f);
+                // Preserve blank lines, spaces and literal Markdown inside code.
+                string fence=s.Substring(0,3);
+                var block=new List<string>();
+                while(++i<rows.Length && !rows[i].TrimStart().StartsWith(fence))
+                    block.Add(rows[i].Replace("\t","    "));
+                if(block.Count>0) Paragraph(g,String.Join("\n",block),"code",12.5f);
                 continue;
             }
             if (s == "")
@@ -508,13 +523,13 @@ sealed partial class TipCard
                     round == info.History.Turns.Last()
                     && round.State == "inProgress"
                     && feed != null
-                    && feed.Recent.Count > 0
+                    && (feed.Recent.Count > 0 || feed.Running.Count>0)
                 )
                 {
                     cursorY += 4;
                     Put("ops", Ui.T("最近操作", "Recent activity"), 20, cursorY, 400, 25, 11.5f, true);
                     cursorY += 26;
-                    foreach (var op in feed.Recent.AsEnumerable().Reverse())
+                    foreach (var op in feed.Recent.AsEnumerable().Reverse().Concat(feed.Running))
                     {
                         Put("op", op.Label, 20, cursorY, 400, 26, 13);
                         parts.Last().Operation = op;
@@ -554,12 +569,28 @@ sealed partial class TipCard
             : history.Turns.Last().State == "interrupted" ? Ui.T("已暂停", "Paused")
             : history.Turns.Last().State == "failed" ? Ui.T("未完成", "Failed")
             : Ui.T("只读预览", "Read only");
-        Print(g, info.Title, ink, 15, true, 61, 11, 276, 24);
-        Print(g, sub, feed != null && feed.Live != null ? ink : muted, 12, false, 61, 33, 293, 20);
-        Print(g, state, ink, 12, true, 342, 14, 78, 30, false, true);
-        if (history.Running)
-            using (var dot = new SolidBrush(ink))
-                g.FillEllipse(dot, Ui.English ? (asking ? 342 : 352) : (asking ? 350 : 362), 26, 6, 6);
+        var highlight=dark?Color.FromArgb(102,234,203):Color.FromArgb(0,113,100);
+        Print(g, info.Title, ink, 15, true, 61, 11, 235, 24);
+        Print(g, sub, feed != null && feed.Live != null ? highlight : muted, 12, false, 61, 33, 274, 20);
+        Print(g, state, history.Running?highlight:muted, 12, true, 296, 12, 96, 23, false, true);
+        long began;
+        if(history.Running && long.TryParse(history.Turns.Last().Start,out began))
+        {
+            long elapsed=DateTimeOffset.UtcNow.ToUnixTimeSeconds()-began;
+            if(elapsed>=0 && elapsed<86400*366)
+                Print(g,String.Format("{0:00}:{1:00}:{2:00}",elapsed/3600,elapsed/60%60,elapsed%60),
+                    muted,10.8f,false,323,34,70,20,false,true);
+        }
+        using(var pill=Box(398,16,31,31,15))
+        using(var fill=new SolidBrush(soft)) g.FillPath(fill,pill);
+        if(Pinned) Print(g,"×",ink,19,false,406,15,21,31);
+        else using(var pin=new Pen(ink,1.45f))
+        {
+            pin.LineJoin=LineJoin.Round;
+            g.DrawLines(pin,new[]{new PointF(409,25),new PointF(418,25),new PointF(417,31),new PointF(420,34),
+                new PointF(407,34),new PointF(410,31),new PointF(409,25)});
+            g.DrawLine(pin,413.5f,34,413.5f,39);
+        }
         using (var pen = new Pen(rule, 1))
         {
             g.DrawLine(pen, 18, TopBar - 1, 422, TopBar - 1);
@@ -592,7 +623,7 @@ sealed partial class TipCard
                 var op = b.Operation;
                 bool problem = op.State == "failed" || op.State == "cancelled";
                 bool last = feed != null && feed.Recent.FirstOrDefault() == op;
-                Color tone = last || problem ? ink : muted;
+                Color tone = op.State=="live" ? highlight : last || problem ? ink : muted;
                 using (var p = new Pen(tone, 1.3f))
                 {
                     p.StartCap = p.EndCap = LineCap.Round;
@@ -616,7 +647,8 @@ sealed partial class TipCard
                 }
                 string label =
                     (
-                        op.State == "failed" ? Ui.T("失败  ·  ", "Failed  ·  ")
+                        op.State == "live" ? Ui.T("正在", "Now  ·  ")
+                        : op.State == "failed" ? Ui.T("失败  ·  ", "Failed  ·  ")
                         : op.State == "cancelled" ? Ui.T("已停止  ·  ", "Stopped  ·  ")
                         : ""
                     ) + b.Text;
@@ -648,7 +680,13 @@ sealed partial class TipCard
                 using (var rect = Box(x, y, w, bh, b.Type == "user" ? 16 : 7))
                 using (var fill = new SolidBrush(soft))
                     g.FillPath(fill, rect);
-                Print(g, b.Text, ink, b.S, false, x + 13, y + 7, w - 26, bh - 12, true);
+                if(b.Type=="code")
+                {
+                    using(var f=new Font("Consolas",b.S,FontStyle.Regular,GraphicsUnit.Pixel))
+                    using(var inkBrush=new SolidBrush(ink))
+                        g.DrawString(b.Text,f,inkBrush,new RectangleF(x+13,y+7,w-26,bh-12));
+                }
+                else Print(g, b.Text, ink, b.S, false, x + 13, y + 7, w - 26, bh - 12, true);
                 continue;
             }
             if (b.Type == "th" || b.Type == "alt" || b.Type == "td")
@@ -719,6 +757,8 @@ sealed partial class TipCard
         using (var brush = new SolidBrush(soft))
             g.FillPath(brush, path);
         Print(g, Ui.T("回到最新", "Latest"), ink, 12, true, 353, fy, 66, 28);
+        if(Pinned) using(var edge=new Pen(muted,1.2f))
+            for(int n=0;n<2;n++) g.DrawLine(edge,422+n*4,h-9,431,h-18+n*4);
     }
 
     void Go(float y)
@@ -756,6 +796,7 @@ sealed partial class TipCard
         int scene = SceneTarget(p);
         if (scene != 0 || ShowingScene)
             return scene;
+        if (Logical(p).X>=399 && Logical(p).Y<TopBar) return 8;
         if (p.Y / k - 13 < TopBar + page)
             return 0;
         float x = p.X / k - 16;
@@ -768,13 +809,16 @@ sealed partial class TipCard
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        if(PinMove(e)) return;
         if (ShowingScene && draggingScene && e.Button == MouseButtons.Left)
         {
             MoveScene(e.Location);
             return;
         }
         Cursor =
-            Target(e.Location) != 0 ? Cursors.Hand
+            Grip(Logical(e.Location)) ? Cursors.SizeNWSE
+            : Pinned && Logical(e.Location).Y<TopBar && Logical(e.Location).X<MiniWidth-42 ? Cursors.SizeAll
+            : Target(e.Location) != 0 ? Cursors.Hand
             : ShowingScene && factor > 1 && PreviewRect.Contains(Logical(e.Location)) ? Cursors.SizeAll
             : Cursors.Default;
     }
@@ -789,6 +833,7 @@ sealed partial class TipCard
 
     void Navigate(int target)
     {
+        if (target==8) { if(PinAction!=null) PinAction(info);return; }
         if (target >= 4)
         {
             SceneAction(target);
@@ -842,6 +887,8 @@ sealed partial class TipCard
                 Dismiss();
                 return;
             }
+            if(updated==old && old.Running && clock.ElapsedMilliseconds-lastTick>=1000)
+            { lastTick=clock.ElapsedMilliseconds; Present(Location); }
             if (updated == old || updated.Turns.Count == 0)
                 return;
             ReplaceHistory(updated, older);
@@ -863,7 +910,7 @@ sealed partial class TipCard
         float relative = offset - jumps[idx];
         bool tail = offset >= Limit - 3;
         info.History = updated;
-        if (old.Turns == updated.Turns)
+        if (old.Turns == updated.Turns && old.Feed==updated.Feed)
             return;
         LayoutStory();
         int now = updated.Turns.FindIndex(t => t.Id == anchor);

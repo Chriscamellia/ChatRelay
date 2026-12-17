@@ -230,7 +230,7 @@ sealed class Scrap : IDisposable
     }
 }
 
-class Relay : Form
+partial class Relay : Form
 {
     readonly System.Windows.Forms.Timer heartbeat = new System.Windows.Forms.Timer();
     IntPtr host;
@@ -239,6 +239,7 @@ class Relay : Form
         initial,
         delta,
         lastMouse;
+    ShareKind dragKind;
     bool pressed,
         picking,
         moving,
@@ -249,7 +250,7 @@ class Relay : Form
         previewing;
     bool dropCandidate,
         fromSidebar,
-        manualMode = true;
+        manualMode = Preferences.Flag("PasteOnDrop");
     string payload = "",
         banner = Ui.T("从左侧拖入一条聊天", "Drag a chat from the sidebar");
     const string Key = ClientFiles.Settings;
@@ -278,12 +279,12 @@ class Relay : Form
         public bool Accept(string text, string name, string fingerprint)
         {
             string next = Hash(text.Trim()),
-                id = ChatData.Normalize(name);
+                id = (name??"").Trim().Normalize(NormalizationForm.FormKC);
             string key = id.Length == 0 ? "" : Hash(id);
             if (next == digest)
             {
                 bool same =
-                    key != "" && title != "" ? key == title : (fingerprint != "" && pixels == fingerprint);
+                    key != "" && title == key && fingerprint != "" && pixels == fingerprint;
                 if (!same)
                     return false;
             }
@@ -311,11 +312,14 @@ class Relay : Form
         Uri u;
         if (!Uri.TryCreate(s, UriKind.Absolute, out u) || u.UserInfo.Length != 0)
             return false;
+        if(!u.IsDefaultPort) return false;
+        string id = u.AbsolutePath.Trim('/');
+        Guid guid;
         if (u.Scheme == "codex" || u.Scheme == "chatgpt")
-            return u.Host.Length > 0;
-        return u.Scheme == "https"
-            && (u.Host == "chatgpt.com" || u.Host == "chat.openai.com")
-            && u.AbsolutePath.Length > 1;
+            return (u.Host=="threads" || u.Host=="thread" || (u.Scheme=="chatgpt" && u.Host=="c"))
+                && Guid.TryParseExact(id,"D",out guid) && guid!=Guid.Empty;
+        return u.Scheme=="https" && (u.Host=="chatgpt.com" || u.Host=="chat.openai.com") &&
+            System.Text.RegularExpressions.Regex.IsMatch(id,@"^c/[0-9a-zA-Z_-]{1,100}$");
     }
 
     string FormatName(bool isLink)
@@ -328,11 +332,13 @@ class Relay : Form
         link = isLink;
         useLink.Checked = link;
         useMd.Checked = !link;
+#if !RELAY_TESTS
         try
         {
             Registry.SetValue(Key, "Format", link ? "link" : "md", RegistryValueKind.String);
         }
         catch { }
+#endif
         payload = link ? url : body;
     }
 
@@ -340,9 +346,20 @@ class Relay : Form
     {
         if (busy || previewing)
             return;
+        if (shared!=null)
+        {
+            Hint(want?shared.Label:Ui.T("分享链接不含正文，请从来源聊天拖入","For text, drag the original chat"));
+            Reveal();
+            return;
+        }
         if (want == link)
         {
             Reveal();
+            return;
+        }
+        if (loaded!=null)
+        {
+            LoadTransfer(null,loaded,want?ShareKind.Link:ShareKind.Markdown);
             return;
         }
         bool had = body.Length > 0 || url.Length > 0;
@@ -381,7 +398,7 @@ class Relay : Form
             var sidebar = new Rectangle(
                 bounds.Left,
                 bounds.Top,
-                Math.Min(bounds.Width / 2, U(342)),
+                tips.SidebarWidth(host,bounds.Width,scale),
                 bounds.Height
             );
             var row = await SidebarRow.Lookup(host, sidebar, loc, scale);
@@ -444,6 +461,11 @@ class Relay : Form
 
     void ClearItem()
     {
+        if(loading) busy=loading=false;
+        revision++;
+        shared=null;
+        loaded=null;
+        choices=null;
         payload = url = body = rowHash = rowTitle = "";
         rowWindow = IntPtr.Zero;
         rowPoint = Point.Empty;
@@ -460,6 +482,19 @@ class Relay : Form
         Hint(Ui.T("从左侧拖入一条聊天", "Drag a chat from the sidebar"));
         if (!busy)
             Hide();
+    }
+
+    void CompleteDrop(DragDropEffects effect, bool confirmed)
+    {
+        if ((effect & DragDropEffects.Copy) != 0 && confirmed)
+            Consumed();
+        else
+        {
+            Diagnostics.Retry();
+            Hint((effect & DragDropEffects.Copy)!=0?
+                Ui.T("请核对输入框 · 中转已保留","Check the draft · Transfer kept"):
+                Ui.T("未接收，点预览可选兼容拖出", "No drop. See View for paste mode."));
+        }
     }
 
     void Consumed()
@@ -480,6 +515,13 @@ class Relay : Form
             throw new InvalidOperationException(
                 Ui.T("链接与标题不符，已拦截，请重拖", "Wrong chat link. Drag again.")
             );
+        if(!readingLink)
+        {
+            var candidates=Catalog.Match(Catalog.List(false,ChatData.Owner()),title,"");
+            if(candidates.Count!=1 || !Handoff.Corroborates(candidates[0],text))
+                throw new InvalidOperationException(Ui.T("无法核实来源，请用后台接收","Cannot verify source. Use background import."));
+            text=Transcript.Redact(text);
+        }
         if (!(readingLink ? lastLink : lastBody).Accept(text, title, fingerprint))
             throw new InvalidOperationException(
                 Ui.T("读到上次内容，已拦截，请重拖", "Previous item blocked. Drag again.")
@@ -564,6 +606,7 @@ class Relay : Form
 
     void CreateMenu()
     {
+        CloseReceiver();
         var previous = menu;
         if (tips != null)
             tips.Dispose();
@@ -587,14 +630,20 @@ class Relay : Form
         };
         menu.Items.Add(useLink);
         menu.Items.Add(useMd);
+        ShareMenu();
+        TransferMenu();
         menu.Items.Add(new ToolStripSeparator());
         tips = new TipService(menu, () => busy || picking || previewing || moving || bgMenu || dropCandidate);
+        BuildHubMenu();
         var language = new ToolStripMenuItem("Language / 语言");
-        foreach (var value in new[] { "auto", "zh", "en" })
+        foreach (var value in new[] { "auto", "zh", "zh-TW", "en", "ja", "ko" })
         {
             var item = new ToolStripMenuItem(
                 value == "auto" ? "System / 跟随系统"
                 : value == "zh" ? "简体中文"
+                : value=="zh-TW" ? "繁體中文"
+                : value=="ja" ? "日本語"
+                : value=="ko" ? "한국어"
                 : "English"
             )
             {
@@ -612,6 +661,7 @@ class Relay : Form
                 {
                     return;
                 }
+                Locale.Code=Locale.Resolve(value);
                 Ui.English = Ui.IsEnglish(value);
                 BeginInvoke(
                     (MethodInvoker)(
@@ -636,9 +686,10 @@ class Relay : Form
         menu.Items.Add(
             Ui.T("兼容性检查", "Compatibility check"),
             null,
-            (s, e) =>
-                MessageBox.Show(Ui.Health(), "ChatRelay", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            (s, e) => Diagnostics.Show()
         );
+        menu.Items.Add(Ui.T("免打扰与运行状态","Quiet hours and activity"),null,(s,e)=>Diagnostics.Options());
+        menu.Items.Add(Ui.T("检查更新","Check for updates"),null,(s,e)=>Diagnostics.CheckUpdate());
         menu.Items.Add(
             Ui.T("使用说明与预览", "Guide and preview"),
             null,
@@ -701,6 +752,7 @@ class Relay : Form
     public Relay()
     {
         AutoScaleMode = AutoScaleMode.None;
+        AllowDrop=true;
         FormBorderStyle = FormBorderStyle.None;
         TopMost = true;
         ShowInTaskbar = false;
@@ -716,10 +768,14 @@ class Relay : Form
         }
         catch { }
         CreateMenu();
+        ServerPulse.Configure(Preferences.Number("ServerPort",0));
         tray.MouseClick += (s, e) =>
         {
-            if (e.Button == MouseButtons.Left && !busy)
-                Reveal();
+            if(e.Button==MouseButtons.Left && !busy)
+            {
+                if(payload.Length>0 || choices!=null) Reveal();
+                else OpenHub(0);
+            }
         };
         tray.Visible = true;
         try
@@ -746,6 +802,10 @@ class Relay : Form
         FormClosed += (s, e) =>
         {
             heartbeat.Stop();
+            CloseReceiver();
+            if(hub!=null && !hub.IsDisposed) hub.Close();
+            if(pins!=null) pins.Dispose();
+            ServerPulse.Configure(0);
             RestorePaste();
             tips.Dispose();
             if (hook != IntPtr.Zero)
@@ -799,7 +859,7 @@ class Relay : Form
     {
         var r = Rectangle.Intersect(bounds, Screen.FromHandle(host).WorkingArea);
         int w = U(fold ? 139 : 290),
-            h = U(fold ? 38 : 105);
+            h = U(fold ? 38 : picking && !legacy ? 144 : 105);
         int left = Math.Max(r.Left, Math.Min(r.Right - w, r.Right - w - U(16) + offsetX));
         int top = Math.Max(r.Top, Math.Min(r.Bottom - h, r.Top + U(102) + offsetY));
         if (picking)
@@ -921,11 +981,17 @@ class Relay : Form
                 fromSidebar =
                     bounds.Contains(p)
                     && p.X - bounds.Left > U(7)
-                    && p.X - bounds.Left < Math.Min(U(342), bounds.Width * 0.49)
+                    && p.X - bounds.Left < tips.SidebarWidth(host,bounds.Width,scale)
                     && p.Y > bounds.Top + U(65)
                     && (!Visible || !Bounds.Contains(p))
                     && Native.GetAncestor(Native.WindowFromPoint(p), 2) == host;
                 picking = false;
+                sourceRead=null;
+                if(fromSidebar && !legacy)
+                {
+                    var sidebar=new Rectangle(bounds.Left,bounds.Top,tips.SidebarWidth(host,bounds.Width,scale),bounds.Height);
+                    sourceRead=Snapshot(host,sidebar,anchor,scale);
+                }
             }
             if (fromSidebar && down)
             {
@@ -940,7 +1006,7 @@ class Relay : Form
                     Hint(Ui.T("从左侧拖入一条聊天", "Drag a chat from the sidebar"));
                     var r = Rectangle.Intersect(bounds, Screen.FromHandle(host).WorkingArea);
                     int x = Math.Max(bounds.Left + U(312), anchor.X + U(60));
-                    int y = Math.Min(anchor.Y - U(53), r.Bottom - U(113));
+                    int y = Math.Min(anchor.Y - U(53), r.Bottom - U(legacy ? 113 : 152));
                     dropPos = new Point(
                         Math.Max(r.Left, Math.Min(x, r.Right - U(297))),
                         Math.Max(r.Top + U(56), y)
@@ -956,8 +1022,10 @@ class Relay : Form
                 {
                     bool over = Bounds.Contains(p),
                         alt = over && p.X >= Left + U(194);
-                    if (dragTarget != over || alternate != alt)
+                    var hoverKind=DropKind(Units(PointToClient(p)).X,Units(PointToClient(p)).Y,link);
+                    if (dragTarget != over || alternate != alt || dragKind!=hoverKind)
                     {
+                        dragKind=hoverKind;
                         dragTarget = over;
                         alternate = alt;
                         Invalidate();
@@ -973,29 +1041,36 @@ class Relay : Form
                 dragTarget = false;
                 if (wasPicking)
                 {
+                    if(!accept) sourceRead=null;
                     expandedUntil = 0;
                     Invalidate();
                 }
                 if (accept)
                 {
-                    bool want = p.X >= Left + U(194) ? !link : link;
-                    Hide();
-                    SetMode(want);
-                    Import(anchor, host, p);
+                    var offset=Units(PointToClient(p));
+                    if(legacy)
+                    {
+                        Hide();
+                        SetMode(offset.X>=194?!link:link);
+                        Import(anchor, host, p);
+                    }
+                    else LoadTransfer(sourceRead,null,DropKind(offset.X,offset.Y,link));
+                    sourceRead=null;
                 }
+                if(!wasPicking)sourceRead=null;
             }
             pressed = down;
             if (picking || busy)
                 return;
             if (Visible && Bounds.Contains(p) && !fold && expandedUntil > 0)
                 expandedUntil = session.ElapsedMilliseconds + 3000;
-            if (payload.Length == 0 && session.ElapsedMilliseconds >= expandedUntil)
+            if (payload.Length == 0 && choices==null && session.ElapsedMilliseconds >= expandedUntil)
             {
                 if (Visible)
                     Hide();
                 return;
             }
-            bool small = session.ElapsedMilliseconds >= expandedUntil;
+            bool small = choices==null && session.ElapsedMilliseconds >= expandedUntil;
             if (small != fold)
             {
                 fold = small;
@@ -1029,14 +1104,14 @@ class Relay : Form
             && !Native.Down(27);
     }
 
-    async Task<Point> Search(IntPtr target, Point pos, bool sub)
+    async Task<Point> Search(IntPtr target, Point pos, bool sub,bool left)
     {
         Rectangle area = Rectangle.Intersect(
             Rectangle.Intersect(bounds, Screen.FromPoint(pos).Bounds),
             new Rectangle(
-                pos.X + U(sub ? 103 : -12),
+                pos.X + U(sub ? (left?-342:85) : -21),
                 pos.Y - U(sub ? 148 : 525),
-                U(sub ? 300 : 208),
+                U(sub ? (left?282:348) : 244),
                 U(sub ? 296 : 1050)
             )
         );
@@ -1048,7 +1123,7 @@ class Relay : Form
             if (pt.IsEmpty || !Valid(target, pos))
                 return Point.Empty;
             pt.Offset(area.Location);
-            if (sub && (pt.X < pos.X + U(120) || Math.Abs(pt.Y - pos.Y) > U(100)))
+            if (sub && ((left ? pt.X>=pos.X-U(62) : pt.X<pos.X+U(105)) || Math.Abs(pt.Y - pos.Y) > U(115)))
                 return Point.Empty;
             return pt;
         }
@@ -1059,7 +1134,8 @@ class Relay : Form
         await Task.Delay(sub ? 112 : 72);
         for (int i = 0; i < (sub ? 6 : 4) && Valid(target, pos); i++)
         {
-            Point item = await Search(target, pos, sub);
+            bool left=sub && i>=2 && i%2==0 && pos.X>bounds.Left+U(235);
+            Point item = await Search(target,pos,sub,left);
             if (!item.IsEmpty)
                 return item;
             if (sub && i == 2 && Valid(target, pos))
@@ -1297,7 +1373,7 @@ class Relay : Form
     {
         using (var panel = new Relay(true))
         {
-            var b = new Bitmap(580, 210);
+            var b = new Bitmap(580, 288);
             using (var g = Graphics.FromImage(b))
             {
                 using (var p = Shape(new RectangleF(0, 0, b.Width, b.Height), 28))
@@ -1318,7 +1394,7 @@ class Relay : Form
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.ScaleTransform(scale, scale);
         float w = fold ? 139 : 290,
-            h = fold ? 38 : 105;
+            h = fold ? 38 : picking && !legacy ? 144 : 105;
         using (var p = Shape(new RectangleF(0.6f, 0.6f, w - 1.2f, h - 1.2f), 13))
         using (var pen = new Pen(dragTarget ? Teal : Color.FromArgb(167, 194, 186), 1.25f))
             g.DrawPath(pen, p);
@@ -1381,7 +1457,7 @@ class Relay : Form
             for (int i = 0; i < 2; i++)
             {
                 bool main = i == 0,
-                    selected = dragTarget && (alternate != main),
+                    selected = dragTarget && (legacy || dragKind<=ShareKind.Markdown) && (alternate != main),
                     isLink = main ? link : !link;
                 int x = main ? 9 : 195;
                 using (var p = Shape(new RectangleF(x, 36, main ? 180 : 86, 60), 9))
@@ -1413,6 +1489,19 @@ class Relay : Form
                     true
                 );
             }
+            if(!legacy)
+            {
+                string[] captions={Ui.T("一轮","Last"),Ui.T("五轮","Last 5"),Ui.T("待办","Brief"),Ui.T("文件","Files")};
+                for(int i=0;i<4;i++)
+                {
+                    bool highlight=dragTarget && (int)dragKind==i+2;
+                    int x=9+i*69;
+                    using(var p=Shape(new RectangleF(x,103,65,32),8))
+                    using(var b=new SolidBrush(highlight?Teal:Color.FromArgb(227,237,244)))
+                        g.FillPath(b,p);
+                    Label(g,captions[i],11,x+10,105,54,27,highlight?Color.White:Ink,true);
+                }
+            }
             return;
         }
         using (var p = Shape(new RectangleF(9, 36, 272, 60), 9))
@@ -1438,7 +1527,9 @@ class Relay : Form
         );
         Label(
             g,
-            busy ? Ui.T("请稍候，暂时不要移动鼠标", "Keep your pointer still for a moment")
+            busy ? (legacy ? Ui.T("菜单接收时请保持指针位置","Hold still for menu import") : Ui.T("本机读取 · 可自由移动鼠标","Local read · Move freely"))
+                : shared!=null ? shared.Audience
+                : choices!=null ? Ui.T("核对日期后选择 · 不会自动发送","Check the date · Nothing is sent")
                 : payload.Length > 0
                     ? (
                         link
@@ -1463,6 +1554,7 @@ class Relay : Form
         if (busy || e.Button != MouseButtons.Left)
             return;
         var p = Units(e.Location);
+        if (choices!=null && p.Y>34) { ChooseSource(); return; }
         if (fold)
         {
             if (p.X >= 104)
@@ -1529,7 +1621,7 @@ class Relay : Form
             Reveal();
     }
 
-    protected override void OnMouseMove(MouseEventArgs e)
+    protected override async void OnMouseMove(MouseEventArgs e)
     {
         if (busy)
             return;
@@ -1547,26 +1639,34 @@ class Relay : Form
         dropCandidate = false;
         busy = true;
         Capture = false;
+        bool paste=manualMode;
         try
         {
-            if (manualMode)
+            if (paste)
             {
                 Compat();
                 return;
             }
             var d = new DataObject();
             d.SetText(payload, TextDataFormat.UnicodeText);
-            var effect = DoDragDrop(d, DragDropEffects.Copy);
-            if (effect == DragDropEffects.None)
-                Hint(Ui.T("未接收，点预览可选兼容拖出", "No drop. See View for paste mode."));
-            else
-                Consumed();
+            var text=payload;
+            var effect=DoDragDrop(d,DragDropEffects.Copy);
+            var target=Native.GetForegroundWindow();
+            var point=Cursor.Position;
+            bool confirmed=(effect & DragDropEffects.Copy)!=0 && await DropVisible(target,point,text);
+            if(payload==text && !IsDisposed) CompleteDrop(effect,confirmed);
+        }
+        catch (Exception)
+        {
+            Diagnostics.Retry();
+            Hint(Ui.T("请核对输入框 · 中转已保留","Check the draft · Transfer kept"));
         }
         finally
         {
-            if (!manualMode)
+            if (!paste && !IsDisposed)
             {
                 busy = false;
+                if(payload.Length>0) Reveal();
                 pressed = Native.Down(1);
                 Invalidate();
             }
@@ -1646,26 +1746,11 @@ class Relay : Form
                 Hint(Ui.T("已取消", "Cancelled"));
                 return;
             }
-            Cursor.Position = new Point(p.X + 1, p.Y);
-            await Task.Delay(14);
-            if (!Valid(target, p))
+            string before=await Task.Run(()=>Composer.Read(target,p));
+            if (before==null || !Valid(target,p) || Bounds.Contains(p) ||
+                Native.GetAncestor(Native.WindowFromPoint(p),2)!=target)
             {
-                Hint(Ui.T("已取消", "Cancelled"));
-                return;
-            }
-            Cursor.Position = p;
-            await Task.Delay(20);
-            for (int k = 0; k < 7 && !Native.OverText() && Valid(target, p); k++)
-                await Task.Delay(14);
-            if (
-                !Valid(target, p)
-                || Bounds.Contains(p)
-                || Native.GetAncestor(Native.WindowFromPoint(p), 2) != target
-                || !Native.OverText()
-                || p.Y < bounds.Top + bounds.Height * 0.55
-            )
-            {
-                Hint(Ui.T("请拖到下方能输入文字的位置", "Drop in the message box below"));
+                Hint(Ui.T("请先点入目标输入框，再拖出", "Focus the composer first, then drag"));
                 return;
             }
             RestorePaste();
@@ -1673,16 +1758,9 @@ class Relay : Form
             uint seq = 0;
             try
             {
-                if (!Valid(target, p) || !Native.OverText() || backup.Changed)
+                if (!Valid(target,p) || backup.Changed || before!=Composer.Read(target,p))
                 {
-                    Hint(Ui.T("已取消", "Cancelled"));
-                    return;
-                }
-                Native.Click(6);
-                await Task.Delay(40);
-                if (!Valid(target, p) || backup.Changed)
-                {
-                    Hint(Ui.T("已取消", "Cancelled"));
+                    Hint(Ui.T("输入框已变动，保留中转", "Composer changed. Transfer kept."));
                     return;
                 }
                 seq = StagePaste(text);
@@ -1699,8 +1777,17 @@ class Relay : Form
                 SendKeys.SendWait("^v");
                 pendingPaste = backup;
                 pasteToken = seq;
-                Consumed();
                 AfterPaste(backup, text.Length > 60000 ? 1100 : 650);
+                bool verified=false;
+                foreach(int pause in new[]{70,130,270,400})
+                {
+                    await Task.Delay(pause);
+                    if(IsDisposed || Native.GetForegroundWindow()!=target || payload!=text) break;
+                    if(Inserted(before,await Task.Run(()=>Composer.Read(target,p)),text))
+                    { verified=true; break; }
+                }
+                if(verified) Consumed();
+                else {Diagnostics.Retry();Hint(Ui.T("请核对输入框 · 中转已保留","Check the draft · Transfer kept"));}
             }
             finally
             {
@@ -1790,8 +1877,8 @@ class Relay : Form
                                 ),
                                 "",
                                 Ui.T(
-                                    "拖出后自动清空。开始拖入另一条时，上一条立即失效。剪贴板历史或同步可能保留内容。",
-                                    "The panel clears after a drop or a new import. System clipboard history or sync may retain copies."
+                                    "默认在后台读取本机记录。拖到下排可选一轮、五轮、待办或文件。开始新中转时旧内容清空。仅兼容方式使用剪贴板。",
+                                    "Background mode reads local history. The lower row offers one or five turns, a task brief or files. New imports replace the old one. Only compatibility modes use the clipboard."
                                 ),
                             }
                         );
@@ -1826,10 +1913,11 @@ class Relay : Form
                     if (!link)
                         payload = body = editor.Text;
                     manualMode = compat.Checked;
+                    Preferences.Set("PasteOnDrop",manualMode);
                     Hint(
                         payload.Length == 0
                             ? Ui.T("从左侧拖入一条聊天", "Drag a chat from the sidebar")
-                            : Ui.T("拖出", "Drag ") + FormatName(link)
+                            : shared!=null ? shared.Label : Ui.T("拖出", "Drag ") + FormatName(link)
                     );
                 }
             }

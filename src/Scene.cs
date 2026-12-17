@@ -562,6 +562,7 @@ sealed partial class TipCard
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
+        if(StartPinMove(e)) return;
         if (
             ShowingScene
             && e.Button == MouseButtons.Left
@@ -577,6 +578,7 @@ sealed partial class TipCard
 
     protected override void OnMouseUp(MouseEventArgs e)
     {
+        if(movingPin || resizingPin) { movingPin=resizingPin=false; Capture=false; }
         if (draggingScene)
         {
             draggingScene = false;
@@ -588,7 +590,7 @@ sealed partial class TipCard
     protected override void OnMouseCaptureChanged(EventArgs e)
     {
         if (!Capture)
-            draggingScene = false;
+            draggingScene = movingPin = resizingPin = false;
         base.OnMouseCaptureChanged(e);
     }
 

@@ -8,18 +8,15 @@
 
 [下載 Windows x64 安裝程式](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [免安裝 ZIP](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-適用於使用本機紀錄的 Windows 版 Codex 桌面應用程式，需要 .NET Framework 4.8 和對應選單語言的 Windows OCR。介面支援英文與簡體中文。本版本未經程式碼簽署。
+### v0.4.0 背景中轉
 
-### 開始使用
+1. 安裝或解壓縮後執行 `ChatRelay.exe`。舊版使用者請先完成中轉，再從系統匣結束舊版。
+2. 將側邊欄的聊天標題往右拖，放在深層連結、Markdown、最近一輪、五輪、待辦或檔案上。鬆開後即可移動滑鼠。同名時請核對工作區、日期和編號。
+3. 跨帳號接著聊時，先在原帳號準備文字。看到來源標題後保持程式執行，在同一台電腦切換帳號，將中轉列拖到輸入框。檢查草稿後自行送出。連結仍須具備原聊天的存取權。
+4. 在氣泡內捲動、釘選多個預覽，或從系統匣查看任務、訊息和搜尋。跨帳號預覽及提醒須分別開啟。
 
-1. 執行安裝程式，或解壓縮後開啟 `ChatRelay.exe`。系統匣會出現藍綠色雙箭頭。
-2. 將滑鼠移入預覽氣泡，滾動滾輪翻閱較早的對話。側邊欄的位置會保持不變。
-3. 若看不到氣泡，請在系統匣圖示上按右鍵，選擇 **Compatibility check**。
+需要 Windows x64、.NET Framework 4.8 及相容的本機記錄。介面支援繁體中文、簡體中文、英文、日文與韓文。公開版尚未簽署。預設拖放不使用剪貼簿，舊版選單與相容貼上會暫時使用。請只分享有權分享的內容。
 
-### 跨帳號接續對話
-
-第一次將來源對話向右拖到 **MD**，等候匯出完成。保持 ChatRelay 執行，在同一台電腦、同一個 Windows 登入工作階段切換帳號。第二次把中轉列拖到目標輸入框。核對草稿後自行送出。
-
-**Link** 只傳遞連結，仍需原有的存取權限。Markdown 會帶出文字，附件不會一併傳送。程式會短暫操作複製選單與剪貼簿。剪貼簿歷程記錄或同步功能可能保留內容，請只分享獲准傳遞的資料。
+從系統匣開啟「接收雲端分享連結」，可拖入現有的官方分享網址，或手動開啟 60 秒接收，僅讀取桌面版新複製的一條分享連結。請先確認分享範圍。
 
 [相容性與疑難排解](../compatibility.md) · [MIT](../../LICENSE)

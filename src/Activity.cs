@@ -47,11 +47,12 @@ sealed class ActivityFeed
 
     public List<Step> Recent = new List<Step>();
     public Step Live;
+    public List<Step> Running = new List<Step>();
     public string Summary
     {
         get
         {
-            return Live != null ? Live.Heading
+            return Live != null ? Live.Heading + (Running.Count>1 ? "   +" + (Running.Count-1) : "")
                 : Recent.Count != 0 ? Recent[0].Heading
                 : Ui.T("等待操作记录", "Waiting for activity");
         }
@@ -68,7 +69,7 @@ sealed class ActivityFeed
         return s.Length <= n ? s : s.Substring(0, n);
     }
 
-    static string Leaf(string path)
+    internal static string Leaf(string path)
     {
         if (
             String.IsNullOrWhiteSpace(path)
@@ -442,9 +443,10 @@ sealed class ActivityFeed
          WHEN 'commandExecution' THEN coalesce(json_extract(item_json,'$.commandActions[0].path'),json_extract(item_json,'$.commandActions[0].name')) END,
        CASE item_type WHEN 'fileChange' THEN json_extract(item_json,'$.changes[1].path') END,
        CASE item_type WHEN 'fileChange' THEN json_array_length(item_json,'$.changes') END
-     FROM thread_items WHERE thread_id=? AND turn_id=? AND item_type IN
+     FROM thread_items WHERE thread_id=? AND turn_id=? AND json_valid(item_json) AND item_type IN
        ('commandExecution','fileChange','webSearch','mcpToolCall','imageView','collabAgentToolCall')
-     ORDER BY rollout_ordinal DESC LIMIT 4",
+     ORDER BY (CASE WHEN coalesce(completed_at_ms,0)<=0 AND json_extract(item_json,'$.status') IN ('inProgress','running')
+       THEN 1 ELSE 0 END) DESC, rollout_ordinal DESC",
             chat,
             turn
         );
@@ -455,6 +457,7 @@ sealed class ActivityFeed
                 started;
             long.TryParse(row[2], out ended);
             long.TryParse(row[3], out started);
+            if(list.Count(r=>r.State!="live")>=3) break;
             string label;
             try
             {
@@ -628,78 +631,48 @@ sealed class ActivityFeed
     }
 
     const int TailBytes = 128 * 1024;
-    static readonly Regex Protocol = new Regex(
-        @"^\{""timestamp"":""([^""]{18,38})"",(?:""ordinal"":\d+,)?""type"":""response_item"",""payload"":\{""type"":""(custom_tool_call|function_call)(_output)?""",
-        RegexOptions.CultureInvariant,
-        TimeSpan.FromMilliseconds(30)
-    );
-
-    // The first complete request or return, walking backwards. Partial writes
-    // never count as a start, and a closing record always supersedes the request.
-    internal static Step Pending(TipStore db, byte[] bytes, int count, bool partial, long began, long now)
+    // Match each response to its own call, including interleaved and reordered
+    // JSON events. Ignore incomplete lines and uncorrelated trace fragments.
+    internal static List<Step> OpenCalls(TipStore db,byte[] bytes,int count,bool partial,long began,long now)
     {
-        int end = count - 1;
-        while (end >= 0 && bytes[end] != 10)
-            end--;
-        while (end > 0)
+        var result=new List<Step>();
+        var seen=new HashSet<string>(StringComparer.Ordinal);
+        int end=count-1;
+        while(end>=0 && bytes[end]!=10) end--;
+        while(end>0)
         {
-            int start = end - 1;
-            while (start >= 0 && bytes[start] != 10)
-                start--;
-            if (start < 0 && partial)
-                break;
-            int offset = start + 1,
-                len = end - offset;
-            end = start;
-            if (len < 72)
-                continue;
-            var protocol = Protocol.Match(Encoding.UTF8.GetString(bytes, offset, Math.Min(192, len)));
-            if (!protocol.Success)
-                continue;
-            if (protocol.Groups[3].Success)
-                return null;
+            int start=end-1;
+            while(start>=0 && bytes[start]!=10) start--;
+            if(start<0 && partial) break;
+            int offset=start+1, len=end-offset;
+            end=start;
+            if(len<60) continue;
+            string data=Encoding.UTF8.GetString(bytes,offset,len);
+            if(!data.Contains("\"call_id\"") || !data.Contains("\"response_item\"")) continue;
+            var args=db.Query(@"SELECT json_extract(?1,'$.timestamp'),json_extract(?1,'$.payload.call_id'),
+                json_extract(?1,'$.payload.type'),substr(json_extract(?1,'$.payload.name'),1,120),
+                CASE WHEN json_extract(?1,'$.payload.type')='custom_tool_call' THEN substr(json_extract(?1,'$.payload.input'),1,12000)
+                  WHEN json_valid(json_extract(?1,'$.payload.arguments')) THEN
+                  substr(coalesce(json_extract(json_extract(?1,'$.payload.arguments'),'$.cmd'),
+                    json_extract(json_extract(?1,'$.payload.arguments'),'$.command'),
+                    json_extract(json_extract(?1,'$.payload.arguments'),'$.path'),
+                    json_extract(json_extract(?1,'$.payload.arguments'),'$.patch')),1,12000) END
+                WHERE json_valid(?1) AND json_extract(?1,'$.type')='response_item'",data);
+            if(args.Count==0) continue;
+            string[] a=args[0];
+            if(a[1]=="" || (a[2]!="custom_tool_call_output" && a[2]!="function_call_output" &&
+                a[2]!="function_call" && a[2]!="custom_tool_call") || !seen.Add(a[1])) continue;
+            if(a[2].EndsWith("_output",StringComparison.Ordinal)) continue;
             DateTimeOffset stamp;
-            if (
-                !DateTimeOffset.TryParse(
-                    protocol.Groups[1].Value,
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.AssumeUniversal,
-                    out stamp
-                )
-            )
-                return null;
-            long at = stamp.ToUnixTimeMilliseconds();
-            if (began <= 0 || at < began || at > now + 1000 || now - at > 120000)
-                return null;
-            string data = Encoding.UTF8.GetString(bytes, offset, len);
-            var args = db.Query(
-                @"SELECT substr(json_extract(?1,'$.payload.name'),1,120),
-       CASE WHEN json_extract(?1,'$.payload.type')='custom_tool_call' THEN substr(json_extract(?1,'$.payload.input'),1,12000)
-         WHEN json_valid(json_extract(?1,'$.payload.arguments')) THEN
-          substr(coalesce(json_extract(json_extract(?1,'$.payload.arguments'),'$.cmd'),json_extract(json_extract(?1,'$.payload.arguments'),'$.command'),
-            json_extract(json_extract(?1,'$.payload.arguments'),'$.path'),json_extract(json_extract(?1,'$.payload.arguments'),'$.patch')),1,12000) END
-       WHERE json_valid(?1) AND json_extract(?1,'$.payload.call_id') IS NOT NULL",
-                data
-            );
-            if (args.Count == 0)
-                return null;
-            string name = args[0][0];
-            if (
-                name == "request_user_input"
-                || name == "request_user_input_async"
-                || name == "send_message_to_user_async"
-                || name == "sleep"
-                || name == "wait"
-            )
-                return null;
-            return new Step
-            {
-                Label = Request(name, args[0][1]),
-                At = at,
-                State = "live",
-            };
+            if(!DateTimeOffset.TryParse(a[0],CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out stamp)) continue;
+            long at=stamp.ToUnixTimeMilliseconds();
+            if(began<=0 || at<began || at>now+1000 || now-at>120000) continue;
+            string name=a[3];
+            if(name=="" || name=="request_user_input" || name=="request_user_input_async" ||
+                name=="send_message_to_user_async" || name=="wait" || name=="sleep") continue;
+            result.Add(new Step { Label=Request(name,a[4]),At=at,State="live" });
         }
-        return null;
+        return result;
     }
 
     // Cache by size and mtime only for this one visible chat. No watcher,
@@ -709,23 +682,23 @@ sealed class ActivityFeed
         readonly string path;
         long length = -1,
             modified;
-        Step hint;
+        List<Step> hints = new List<Step>();
 
         public Tail(string chat)
         {
             path = Rollout(chat);
         }
 
-        public Step Poll(TipStore db, long began)
+        public List<Step> Poll(TipStore db, long began)
         {
             if (path == "" || !LocalFile(path))
-                return null;
+                return new List<Step>();
             long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             var fi = new FileInfo(path);
             long size = fi.Length,
                 stamp = fi.LastWriteTimeUtc.Ticks;
             if (size == length && stamp == modified)
-                return hint != null && now - hint.At <= 120000 ? hint : null;
+                return hints.Where(x=>now-x.At<=120000 && x.At>=began).ToList();
             int n = (int)Math.Min(TailBytes, size);
             byte[] buffer = new byte[n];
             using (
@@ -742,19 +715,19 @@ sealed class ActivityFeed
                 {
                     int read = stream.Read(buffer, i, n - i);
                     if (read <= 0)
-                        return null;
+                        return new List<Step>();
                     i += read;
                 }
             }
-            hint = Pending(db, buffer, n, size > n, began, now);
+            hints = OpenCalls(db, buffer, n, size > n, began, now);
             length = size;
             modified = stamp;
-            return hint;
+            return hints;
         }
     }
 
     Tail tail;
-    Step explicitLive;
+    List<Step> explicitLive = new List<Step>();
 
     public static ActivityFeed Read(
         TipStore db,
@@ -778,7 +751,7 @@ sealed class ActivityFeed
             try
             {
                 var rows = CompletedAndRunning(db, chat, turn);
-                feed.explicitLive = rows.FirstOrDefault(r => r.State == "live");
+                feed.explicitLive = rows.Where(r => r.State == "live").ToList();
                 feed.Recent = rows.Where(t => t.State != "live").Take(3).ToList();
             }
             catch (IOException)
@@ -787,26 +760,25 @@ sealed class ActivityFeed
                     feed.Recent = old.Recent;
             }
         }
-        feed.Live = feed.explicitLive;
-        if (feed.Live == null)
+        feed.Running.AddRange(feed.explicitLive);
+        try
         {
-            try
-            {
-                if (feed.tail == null)
-                    feed.tail = new Tail(chat);
-                long sec;
-                if (long.TryParse(started, out sec))
-                {
-                    var hint = feed.tail.Poll(db, sec * 1000);
-                    if (hint != null && !feed.Recent.Any(r => r.At >= hint.At))
-                        feed.Live = hint;
-                }
-            }
-            catch (Exception)
-            { /* History is still usable if no local live feed is available. */
-            }
+            if (feed.tail == null) feed.tail = new Tail(chat);
+            long sec;
+            if (long.TryParse(started,out sec))
+                foreach(var hint in feed.tail.Poll(db,sec*1000))
+                    if(!feed.explicitLive.Any(x=>x.Label==hint.Label) &&
+                        !feed.Recent.Any(r=>r.At>=hint.At && r.Label==hint.Label))
+                        feed.Running.Add(hint);
         }
-        if (!changed && old != null && feed.Live == old.Live)
+        catch (Exception) { /* Local history remains authoritative. */ }
+        var rt=ServerPulse.Peek(chat);
+        if(rt!=null)
+            foreach(var op in rt.Operations)
+                if(!feed.Running.Any(x=>x.Label==op))
+                    feed.Running.Add(new Step{Label=op,State="live",At=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()});
+        feed.Live=feed.Running.FirstOrDefault();
+        if(!changed && old!=null && feed.Running.Select(x=>x.Label).SequenceEqual(old.Running.Select(x=>x.Label)))
             return old;
         return feed;
     }

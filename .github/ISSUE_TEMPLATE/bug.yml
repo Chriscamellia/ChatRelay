@@ -17,6 +17,9 @@ body:
         - Projects / 项目
         - Recent / 最近
         - Activity or alerts / 活动或提醒
+        - Search and filters / 搜索与筛选
+        - Share link receiver / 云端分享链接接收
+        - Installer or update / 安装与更新
         - Transfer / 拖动中转
         - Other / 其他
     validations:

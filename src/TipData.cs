@@ -123,16 +123,9 @@ sealed class BubbleInfo
 
     public static string Clean(string s, int max)
     {
-        s = Regex.Replace(s ?? "", @"\s+", " ").Trim();
-        if (s.StartsWith("<") || s.StartsWith("# AGENTS.md") || s.StartsWith("Automation:"))
-            return "";
-        s = Regex.Replace(
-            s,
-            @"(?i)(?:\bsk-[\w-]{12,}|\bBearer\s+[-\w.]{12,}|(?:密码|password|api[_-]?key|access[_-]?token)\s*[:=：]\s*\S+|https?://\S+\?\S+)",
-            Ui.T("[已隐藏]", "[hidden]")
-        );
+        s = Regex.Replace(Transcript.Visible(s), @"\s+", " ").Trim();
         s = Regex.Replace(s, @"\[([^\]]+)\]\([^)]*\)", "$1").Replace("**", "").Replace("`", "");
-        return s.Length > max ? s.Substring(0, max - 1) + "…" : s;
+        return Transcript.Abbreviate(s, max);
     }
 
     public static string Kind(string question)
@@ -177,16 +170,21 @@ static class ChatData
         }
     }
 
-    static bool Belongs(string[] row, string owner)
+    internal static bool Belongs(string[] row, string owner)
     {
-        if (owner.Length != 64 || row[2].Length == 0 || row[3].Length == 0)
-            return false;
+        return owner.Length == 64 && Scope(row) == owner;
+    }
+
+    internal static string Scope(string[] row)
+    {
+        if (row[2].Length == 0 || row[3].Length == 0)
+            return "";
         string pair = "[" + (char)34 + row[2] + (char)34 + "," + (char)34 + row[3] + (char)34 + "]";
         using (var sha = SHA256.Create())
             return BitConverter
                     .ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(pair)))
                     .Replace("-", "")
-                    .ToLowerInvariant() == owner;
+                    .ToLowerInvariant();
     }
 
     // Some sidebar rows have no separate name. Use the same short first-message
@@ -196,19 +194,15 @@ static class ChatData
    OR (thread_source IS NULL AND agent_nickname IS NULL AND agent_role IS NULL
        AND creator_user_id IS NOT NULL AND creator_account_id IS NOT NULL))";
 
-    static List<string[]> Chats(bool preview = false)
+    internal static List<string[]> Chats(bool preview = false)
     {
         using (var db = new TipStore(ClientFiles.State))
         {
-            if (!preview)
-                return db.Query(
-                    "SELECT id,name,creator_user_id,creator_account_id,updated_at FROM threads WHERE archived=0 AND source='vscode' AND thread_source='user' AND name IS NOT NULL ORDER BY updated_at DESC LIMIT 1500"
-                );
+            var cwd = db.Query("PRAGMA table_info(threads)").Any(c => c[1] == "cwd") ? "cwd" : "''";
             var rows = db.Query(
-                @"SELECT id,coalesce(nullif(name,''),substr(title,1,300)),creator_user_id,creator_account_id,updated_at,
-         coalesce(name,'')='' FROM threads WHERE "
-                    + VisibleChats
-                    + " ORDER BY updated_at DESC LIMIT 1500"
+                @"SELECT id,coalesce(nullif(trim(name),''),nullif(substr(title,1,300),''),substr(first_user_message,1,300)),
+                creator_user_id,creator_account_id,updated_at,coalesce(trim(name),'')='', " + cwd +
+                " FROM threads WHERE " + VisibleChats + " ORDER BY updated_at DESC,id"
             );
             foreach (var row in rows)
                 if (row[5] == "1")
@@ -234,49 +228,38 @@ static class ChatData
             .ToArray();
     }
 
-    // A unique visible title in this account is an independent check on native thread links.
     public static bool WrongThread(string title, string link)
     {
         try
         {
-            string name = Normalize(title);
-            if (name.Length < 2)
-                return false;
-            var id = Regex.Match(
-                link,
-                @"(?i)(?:^|/)(?:threads?|c)/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})(?=[/?#]|$)"
-            );
-            if (!id.Success)
-                return false;
-            var matches = Chats().Where(r => Normalize(r[1]) == name).Take(2).ToList();
-            return matches.Count == 1
-                && Belongs(matches[0], Owner())
-                && !String.Equals(matches[0][0], id.Groups[1].Value, StringComparison.OrdinalIgnoreCase);
+            var m = Regex.Match(link,@"(?i)/(?:threads?/|c/)?([a-f0-9-]{36})(?=[/?#]|$)");
+            if(!m.Success) return true;
+            var rows=Catalog.List(false,Owner());
+            var matches=Catalog.Match(rows,title,null);
+            return matches.Count!=1 || !String.Equals(matches[0].Id,m.Groups[1].Value,StringComparison.OrdinalIgnoreCase);
         }
-        catch
-        {
-            return false;
-        }
+        catch { return true; }
     }
 
     static string QuestionSQL =
-        @"SELECT i.item_id,substr(json_extract(i.item_json,'$.questions[0].title'),1,600),json_array_length(i.item_json,'$.questions'),i.created_at_ms
- FROM thread_items i WHERE i.thread_id=? AND i.turn_id=? AND i.item_type='agentMessage' AND json_array_length(i.item_json,'$.questions')>0
+        @"SELECT i.item_id,substr(" + Transcript.Questions + @",1,2400),json_array_length(i.item_json,'$.questions'),i.created_at_ms
+ FROM thread_items i WHERE i.thread_id=? AND i.turn_id=? AND i.item_type='agentMessage' AND json_valid(i.item_json) AND json_array_length(i.item_json,'$.questions')>0
  AND NOT EXISTS(SELECT 1 FROM thread_items u WHERE u.thread_id=i.thread_id AND u.item_type='userMessage' AND u.rollout_ordinal>i.rollout_ordinal)
  ORDER BY i.rollout_ordinal DESC LIMIT 1";
 
-    static BubbleInfo Pending(TipStore db, string[] row, string turn)
+    internal static BubbleInfo Pending(TipStore db, string[] row, string turn)
     {
         var result = db.Query(QuestionSQL, row[0], turn);
         if (result.Count == 0)
             return null;
         var q = result[0];
-        string text = BubbleInfo.Clean(q[1], 190);
+        string text = BubbleInfo.Clean(q[1], 1800);
         if (text.Length == 0)
             return null;
         return new BubbleInfo
         {
-            Title = row[1],
+            ChatId = row[0],
+            Title = BubbleInfo.Clean(row[1],80),
             State = BubbleInfo.Kind(text),
             Text = text,
             Key = row[0] + "#" + q[0],
@@ -284,7 +267,7 @@ static class ChatData
             Source =
                 q[2] == "1"
                     ? Ui.T("来自聊天的问题", "Question from chat")
-                    : Ui.T("共 ", "First of ") + q[2] + Ui.T(" 个问题，显示第一个", " questions"),
+                    : q[2] + Ui.T(" 个问题", " questions"),
         };
     }
 
@@ -294,30 +277,21 @@ static class ChatData
         var messages = new List<BubbleInfo>();
         if (owner == "")
             return messages;
-        var recent = Chats().Where(r => Belongs(r, owner)).Take(18).ToList();
-        if (recent.Count == 0)
-            return messages;
+        var mine = Chats(true).Where(r => Belongs(r, owner)).ToDictionary(r => r[0]);
         using (var db = new TipStore(ClientFiles.History))
         {
-            foreach (var row in recent)
+            var active = db.Query(@"SELECT t.thread_id,t.turn_id FROM thread_turns t
+                WHERE t.status='inProgress' AND NOT EXISTS(SELECT 1 FROM thread_turns n
+                    WHERE n.thread_id=t.thread_id AND n.rollout_ordinal>t.rollout_ordinal)
+                ORDER BY t.started_at DESC");
+            foreach (var turn in active)
             {
-                var turn = db.Query(
-                    "SELECT turn_id,status,started_at FROM thread_turns WHERE thread_id=? ORDER BY rollout_ordinal DESC LIMIT 1",
-                    row[0]
-                );
-                if (turn.Count == 0 || turn[0][1] != "inProgress")
-                    continue;
-                var q = Pending(db, row, turn[0][0]);
-                if (q == null)
-                    continue;
-                long ts;
-                var time = db.Query(
-                    "SELECT created_at_ms FROM thread_items WHERE thread_id=? AND item_id=? LIMIT 1",
-                    row[0],
-                    q.Key.Substring(row[0].Length + 1)
-                );
-                if (time.Count > 0 && long.TryParse(time[0][0], out ts) && ts >= since)
-                    messages.Add(q);
+                string[] row;
+                if(!mine.TryGetValue(turn[0],out row)) continue;
+                var q=Pending(db,row,turn[1]);
+                if(q==null) continue;
+                q.OwnerKey=owner;
+                messages.Add(q);
             }
         }
         if (Owner() != owner)
@@ -330,11 +304,10 @@ static class ChatData
         return db.Query(
             @"SELECT i.turn_id, t.status, i.created_at_ms FROM thread_items i
       LEFT JOIN thread_turns t ON t.thread_id=i.thread_id AND t.turn_id=i.turn_id
-      WHERE i.thread_id=? AND (
+      WHERE i.thread_id=? AND json_valid(i.item_json) AND (
         (i.item_type='agentMessage' AND json_extract(i.item_json,'$.delivery') IS NOT 'async'
         AND length(json_extract(i.item_json,'$.text'))>0)
-        OR (i.item_type='userMessage' AND json_extract(i.item_json,'$.content[0].type')='text'
-        AND length(json_extract(i.item_json,'$.content[0].text'))>0 AND substr(json_extract(i.item_json,'$.content[0].text'),1,1)<>'<'))
+        OR (i.item_type='userMessage' AND length(" + Transcript.UserParts + @")>0))
       ORDER BY i.rollout_ordinal DESC LIMIT 1",
             id
         );
@@ -344,7 +317,8 @@ static class ChatData
         string raw,
         bool allowLocal = false,
         bool clipped = false,
-        bool manual = false
+        bool manual = false,
+        string exactId = null
     )
     {
         if (String.IsNullOrWhiteSpace(raw))
@@ -366,6 +340,8 @@ static class ChatData
             matches = records
                 .Where(r => Normalize(r[1]).StartsWith(label, StringComparison.Ordinal))
                 .ToList();
+        if (manual && !String.IsNullOrEmpty(exactId))
+            matches = records.Where(r => r[0] == exactId).ToList();
         if (matches.Count == 0)
             return null;
         bool repeated = matches.Count > 1;
@@ -444,8 +420,8 @@ static class ChatData
                         turn[0]
                     );
                     var request = db.Query(
-                        @"SELECT substr(json_extract(item_json,'$.content[0].text'),1,540) FROM thread_items WHERE thread_id=? AND turn_id=? AND item_type='userMessage'
-           AND json_extract(item_json,'$.content[0].type')='text' AND substr(json_extract(item_json,'$.content[0].text'),1,1)<>'<' ORDER BY rollout_ordinal DESC LIMIT 4",
+                        @"SELECT substr(" + Transcript.UserParts + @",1,540) FROM thread_items WHERE thread_id=? AND turn_id=? AND item_type='userMessage'
+           AND json_valid(item_json) ORDER BY rollout_ordinal DESC LIMIT 4",
                         row[0],
                         turn[0]
                     );
@@ -485,7 +461,7 @@ static class ChatData
                 section
                 + (
                     answer != "" ? Ui.T("最近消息", "Latest message")
-                    : state == Ui.T("本机摘要", "Local summary") ? "聊天摘要"
+                    : state == Ui.T("本机摘要", "Local summary") ? Ui.T("聊天摘要", "Chat summary")
                     : Ui.T("你的请求", "Your request")
                 );
             if (repeated)

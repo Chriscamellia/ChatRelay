@@ -1,27 +1,33 @@
-# Privacy and reporting · 隐私和问题报告
+# Privacy and reporting · 隐私与报告
 
-ChatRelay is a local Windows companion. Its runtime has no telemetry service, account login, built-in updater or outbound chat API. Opening the desktop client and using the destination chat are separate actions subject to that client’s own policies.
+ChatRelay runs under your Windows account. It uses read-only local database connections. It can display private conversations on screen and can move selected text to another app at your request. Only use it on trusted devices and for content you are allowed to access and share.
 
-| Feature | Data used | Boundary |
-| --- | --- | --- |
-| Hover | Sidebar accessibility labels, small screen regions, local conversation index and history | Runs for a supported foreground window. Current account and workspace by default. |
-| Activity | Local history and up to the last 128 KiB of the matching session file | Displays short action labels and selected basenames. Raw commands, diffs and outputs are excluded from activity labels. |
-| Optional alerts | Current-scope questions and visible client regions | Does not approve, reply or grant input control. |
-| Optional live view | Visible content from an already open matching window | No additional chat is opened to make a preview. |
-| Handoff | Selected native copy command and clipboard, one pending transfer in memory | Can move the pointer and invoke paste after an explicit drag. Does not press Send. |
+| Area | Data and controls |
+| --- | --- |
+| Sidebar | Windows UI Automation and temporary screen crops can identify a row or an approval prompt. The app does not save those images. Optional live previews use an already-open matching window. |
+| History | Local thread metadata, messages, operation summaries and up to 128 KiB from the end of a matching session log can be read. Search uses local data. ChatRelay does not add references to client databases. |
+| Account boundaries | The default scope is the recognized current account and workspace. Other local history requires opt-in. Its proactive alerts require another opt-in. An intentionally staged item stays in memory across an account switch so you can drag it out. |
+| Transfer | Windows drag and drop offers Unicode text to the target you choose. The app may check a focused, editable composer for the inserted text. An unverifiable drop retains the item. Clear it before leaving the PC. A deep link keeps the source access requirements. |
+| Existing share links | Direct drops use the link you provide. A separate opt-in 60-second listener checks the clipboard sequence and verified foreground desktop client before inspecting a new short Unicode value for the official share prefix. It ignores the starting value, never writes to the clipboard and stops on one accepted link, timeout, cancellation or window close. It cannot validate online availability or the actual audience. |
+| Compatibility | Legacy import temporarily controls native menus and may move the pointer. That mode and paste compatibility can use the clipboard. Restoration is best effort. Clipboard managers, history and synchronization can retain text. |
+| Alerts | Local activity and, when visible, cropped approval areas may expose questions and filenames. Respond in the original app. ChatRelay never approves requests or submits messages. |
+| Network | A manual update check contacts the project's GitHub releases page. The optional local observer contacts only a configured loopback port, asks for loaded thread metadata and consumes available status events. Use a trusted service. No analytics or automatic upload of chats or diagnostics. |
+| Settings | Preferences persist in the current user's registry. Uninstalling can leave preferences and shortcuts you created yourself. Exported diagnostic reports are saved only on request. |
 
-The preview includes conversation text, and filenames can themselves be sensitive. Text filtering is incomplete. Keep previews off while screen sharing sensitive material. Cross-account preview is opt-in and can expose another account’s local messages to someone using the same Windows profile. Only enable it for authorized content on a trusted machine.
+## Before sharing
 
-A Markdown export is a copy. The destination receives the text if you share it. Review it for private data and instructions before sending. Native links preserve the original access rules. Clipboard sync, clipboard managers and Windows history can capture the original export, and restoring the previous clipboard is best effort.
+Review drafts, especially Markdown, for private data, secrets and embedded instructions. Redaction covers common patterns and can miss a secret or hide legitimate text. File names, titles and local history may themselves be sensitive. Enable privacy mode before screen sharing and clear pending transfers. Anyone with the same unlocked Windows session may see content you enable.
+
+Downloads include SHA-256 checksums. The public v0.4.0 binaries are unsigned. Use the project's release page or build locally. The optional signing path requires your own trusted signing identity and the Windows SDK.
 
 ## Report a problem
 
-Use invented data in public issues. Do not upload screenshots of private chats, account IDs, database files, session logs, tokens or clipboard contents. For a security issue, use **Report a vulnerability** in the GitHub Security tab if available. Otherwise ask the maintainer for a private channel without posting sensitive details.
+Use synthetic examples in public issues. Never attach private chat screenshots, names, IDs, database files, session logs, tokens or clipboard contents. For sensitive reports use **Report a vulnerability** in the GitHub Security tab when available. Otherwise request a private channel without publishing the details.
 
 ## 中文
 
-程序不内置遥测、账号登录、自动更新或对外发送聊天的接口。悬停预览会读取侧栏标题、局部画面和本机记录。运行进度还会尝试读取对应会话尾部最多 128 KiB，仅提取已知工具动作的摘要。正文和文件名本身仍可能包含隐私，过滤无法保证覆盖所有敏感信息。
+程序以当前 Windows 用户运行，只读访问本机聊天记录。识别标题、审批区域时可能临时读取局部画面，查看进度可能读取对应会话日志末尾最多 128 KiB。聊天、文件名和问题本身可能包含隐私。跨账号预览与主动提醒分别授权，请只在可信电脑上使用。
 
-跨账号本机预览、待处理提醒和实景预览需要分别开启。共用 Windows 登录的电脑不宜开启跨账号预览。提醒不会代为确认权限。拖入时会操作复制菜单并短暂使用剪贴板，拖出可执行粘贴，发送由你完成。剪贴板历史、同步或第三方剪贴板工具可能保留原文。分享前请检查内容和授权范围。
+中转内容暂存在内存中，主动切换账号后仍可拖出。拖出后可能检查目标输入框里是否出现对应文本。旧版菜单接收会操作鼠标，旧版菜单接收和兼容拖出都可能短暂使用剪贴板，恢复无法保证消除历史记录。离开电脑前请清空待传内容。共享屏幕前开启隐私模式。
 
-公开反馈只使用虚构资料。请勿上传真实聊天截图、账号标识、数据库、会话日志、令牌或剪贴板内容。安全问题请优先通过 GitHub Security 的私密报告入口提交；入口不可用时，请先向维护者索取私下联系渠道。
+可选的云端分享链接窗口只接受已有链接。手动开启的 60 秒接收会核对新增剪贴板内容的应用来源和链接格式，成功一次、关闭、取消或超时即停止。它不会主动公开聊天，也无法验证目标账号是否有权限。手动检查更新会连接 GitHub。可选本机事件只连接设置的回环端口。程序不会自动上传聊天或诊断报告，也不会替你批准权限或发送消息。脱敏只能覆盖常见格式，发送前请检查。请用虚构数据报告问题，敏感问题请通过私密渠道提交。

@@ -155,12 +155,12 @@ static class Ui
 
     public static bool IsEnglish(string code)
     {
-        return code == "en" || code != "zh" && CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "zh";
+        return Locale.Resolve(code)=="en";
     }
 
     public static string T(string zh, string en)
     {
-        return English ? en : zh;
+        return Locale.Get(zh,en,English);
     }
 
     public static string Font

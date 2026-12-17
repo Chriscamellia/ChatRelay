@@ -16,15 +16,27 @@ The first command builds `build\ChatRelay.exe` and runs isolated checks. The sec
 
 ```powershell
 .\scripts\Package.ps1 -MakeNsis (Get-Command makensis.exe).Source
+.\scripts\Test-Installer.ps1 -MakeNsis (Get-Command makensis.exe).Source
 ```
 
 NSIS 3.13 was used for the first release. Publish the setup file, portable ZIP and `SHA256SUMS.txt` from `dist`. The hashes cover both downloads and the executable inside the ZIP. Verify downloaded artifacts with `Get-FileHash -Algorithm SHA256`. Compiler metadata can differ between builds.
+
+The [Windows workflow](.github/workflows/windows.yml) pins the build actions and NSIS archive, compiles on Windows Server, runs the synthetic tests, then checks a sandboxed install, upgrade, shortcut and uninstall. It uploads build artifacts for review. A push does not publish a release.
+
+Additional Windows checks are optional. Run `build\ChatRelay.Tests.exe --menus` with English and Chinese OCR support. This tests generated menus at four scales and reports unrecognized and incorrect rows separately. On a dedicated hidden desktop run the test executable with `--desktop-lab light` and `--desktop-lab dark` to exercise the real forms and simulated drag handlers. Both use an isolated profile. Test builds omit the clipboard listener's system access. Use `--loopback PORT` only against a disposable compatible App Server you control.
+
+For a signed build provide `-SigningThumbprint` and optionally `-SignTool` to Package.ps1. Use a valid signing identity with a private key in the current user's certificate store and a signed Windows SDK tool. Signing includes a timestamp request. Never commit keys or signing credentials.
 
 ### Code map
 
 | Area | Files |
 | --- | --- |
-| Tray, transfer and clipboard lifecycle | `src/Relay.cs`, `src/MenuScan.cs` |
+| Background transfer and compatibility | `src/Relay.cs`, `src/RelayTransfers.cs`, `src/MenuScan.cs` |
+| Text handoff, matching and search | `src/Transcript.cs` |
+| Existing share URL receiver | `src/SharedLinks.cs`, `src/ShareCapture.cs` |
+| Activity, Inbox and pins | `src/Hub.cs`, `src/Watch.cs`, `src/TrayHub.cs`, `src/Pins.cs` |
+| Diagnostics and optional observer | `src/Diagnostics.cs`, `src/ServerPulse.cs` |
+| Five interface languages | `src/Locale.cs`, `src/ClientFiles.cs` |
 | Application, tray and preview icons | `src/Brand.cs`, `src/chat.ico`, `docs/brand/chatrelay.png` |
 | Sidebar hit testing and refresh | `src/TitleReader.cs`, `src/TipService.cs` |
 | Read-only store selection and matching | `src/ClientFiles.cs`, `src/TipData.cs` |
@@ -36,10 +48,10 @@ NSIS 3.13 was used for the first release. Publish the setup file, portable ZIP a
 
 - Run the checks on Windows. Test data is created beneath a unique temporary directory. A test build refuses to use a real profile as its default.
 - Reproduce title bugs with short, long, clipped and repeated **invented** names. Check rows in Pinned, Projects and Recent. Confirm that the app does not select or scroll a chat during hover.
-- Check both languages and themes. For changes to input handling, verify cancellation, a changed clipboard and a second drag replacing the first. Never send a message during a test.
+- Check all five interface languages and both themes. For changes to input handling, verify cancellation, a changed clipboard and a second drag replacing the first. Never send a message during a test.
 - When changing the icon, keep its transparent corners. Include 16, 20, 24, 32, 40, 48, 64, 128 and 256 px frames. The first three use brighter arrows to stay legible at tray size.
 - Review `git diff --cached` for private data. Do not commit local captures, profiles, logs or build outputs. State which versions and real-device scenarios you actually verified.
 
 ### 中文
 
-在 Windows x64 上运行上述命令即可构建、测试、生成虚构演示图和打包。安装程序额外依赖 NSIS 3。测试入口使用隔离的临时数据；不要提交本机聊天、数据库、会话日志、截图和编译输出。改动识别逻辑时请覆盖置顶、项目、最近、长标题及重名。改动拖放时请验证取消和连续拖入两条聊天。提交时写明实际验证环境与尚未覆盖的情况。
+在 Windows x64 上运行上述命令即可构建、测试、生成虚构演示图和打包。安装程序额外依赖 NSIS 3。测试入口使用隔离的临时数据。不要提交本机聊天、数据库、会话日志、截图和编译输出。改动识别逻辑时请覆盖置顶、项目、最近、长标题及重名。改动拖放时请验证取消和连续拖入两条聊天。提交时写明实际验证环境与尚未覆盖的情况。

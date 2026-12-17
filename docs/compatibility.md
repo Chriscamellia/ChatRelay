@@ -1,38 +1,40 @@
-# Compatibility and troubleshooting · 兼容性与排障
+# Compatibility and troubleshooting · 兼容性与排查
 
-[English home](../README.md) · [中文首页](../README.zh-CN.md)
+[English](../README.md) · [简体中文](../README.zh-CN.md) · [Privacy](../SECURITY.md)
 
-## Check the local environment · 检查本机环境
+Use a Windows x64 desktop with .NET Framework 4.8. Sidebar integration requires a supported ChatGPT or Codex desktop window, a signed-in local owner and compatible desktop records. Cloud-only chats, web tabs, terminal-only profiles and remote records that have never been stored locally can be unavailable.
 
-Right-click the tray icon and choose **Compatibility check**. The report lists the app version, thread index, history, active account scope and Windows OCR availability. It omits profile paths, conversation titles, identifiers and messages. A readable database does not guarantee that the client exposes every title or operation.
+使用 Windows x64 和 .NET Framework 4.8。侧栏功能需要兼容的桌面客户端窗口、可识别的本机登录身份和本机记录。纯网页、只有命令行的环境、未落盘的云端聊天可能无法预览。
 
-右键托盘图标，选择「兼容性检查」。结果包含程序版本、聊天目录、会话记录、账号范围和 OCR 的可用状态，不含路径、聊天标题、账号标识和消息。数据库可读时，仍有可能遇到客户端没有提供的标题或操作。
+## Check the tray first · 从托盘检查
 
-| Symptom · 现象 | What to try · 处理方式 |
+Right-click the blue-green arrows and open **Compatibility check**. Hover a sidebar row first to populate the layout measurements. The local report shows application and client versions when available, storage checks, OCR availability, sidebar width, scaling and aggregate outcomes. Export only if you choose to. A readable database can still lack a chat, an operation or a recent turn.
+
+先在侧栏悬停一下，再从托盘右键打开「兼容性检查」。报告列出可读取的版本、存储检查、OCR、侧栏宽度、缩放和本次运行的统计。导出由你决定。记录可读时也可能缺少某条聊天、某次操作或最近一轮。
+
+| Symptom · 现象 | What to check · 排查 |
 | --- | --- |
-| No panel at startup · 启动时没窗口 | Check the tray. The panel wakes when you drag a title to the right in the supported desktop client. 看蓝绿色双箭头托盘图标。向右拖动左侧聊天标题时才显示接收区。 |
-| One long title fails · 某个长标题没反应 | Keep the row visible, move off the menu dots and pause over the title. Try widening the sidebar if the visible prefix is ambiguous. 移开菜单，停在标题文字上。若多个标题前半段相同，可加宽侧栏。 |
-| Duplicate names · 多个聊天同名 | The preview uses the most recent matching turn with real text. Check the date and content. For a handoff, drag the intended row and inspect the draft. 核对时间和内容。拖动时选定原来的那一行，分享前检查正文。 |
-| Missing history after switching accounts · 切换账号后看不到记录 | The normal view checks the current account and workspace. Only enable other-account previews on a trusted PC for history you may access. 默认只看当前账号和工作区。仅在可信电脑上，为有权查看的记录开启跨账号预览。 |
-| Link will not open · 链接打不开 | Check the target account’s access. For authorized text sharing, export Markdown from the source instead. 检查目标账号权限。允许分享正文时，从原账号重新拖入 MD。 |
-| No progress or only completed steps · 进度不连续 | Records are local and can arrive late. Reopen the original chat for the authoritative status. 部分操作结束后才写入，完整状态以原聊天为准。 |
-| Copy menu missing · 找不到复制菜单 | Check that the client actually offers Copy and a deep-link or Markdown action. Match the Windows OCR language to the client. Menus in other languages may not be recognized. 确认原生菜单有对应选项，安装匹配的 OCR 语言包。 |
-| Drop cancelled · 拖出被取消 | Hold still while the native menu opens. Drop on the editable composer in the lower part of the same foreground window. Use View to toggle paste mode. 菜单打开时保持鼠标不动。在目标窗口下方可输入文字的位置松开，点预览可切换兼容拖出。 |
+| No panel · 启动没有窗口 | Drag a visible chat title right inside the desktop app. Start from the title, clear of the menu dots. 从桌面客户端可见的聊天标题向右拖，避开菜单按钮。 |
+| Pointer movement cancels the import · 一动鼠标就取消 | Check the version and leave **Transfer options → Legacy import** off. Release inside the chosen zone. In v0.4.0 the default import continues after release. 确认版本，关闭「中转选项 → 旧版菜单接收」，在指定区域松手后即可移开。 |
+| Wrong or clipped title · 标题截断或重名 | Confirm the source using the date, workspace and short ID. For previews a recent match may be used. Search and pin an exact result if needed. 核对日期、工作区和编号。预览可能使用最近的匹配记录，可用搜索精确选择并固定。 |
+| Missing preview · 预览空白 | Enable hover, disable privacy mode and pause over visible text. Try Search. Check the local index and history, then match the Windows OCR language to the desktop UI. 检查悬停开关、隐私模式、任务中心搜索、本机索引、消息记录与系统 OCR 语言。 |
+| Changed accounts · 切换账号 | Stage text in the source account before switching. Other-account preview and active alerts have separate opt-ins. 切换前先在原账号准备正文。本机跨账号预览和跨工作区提醒分别开启。 |
+| Link cannot open · 链接打不开 | Check the client’s deep-link handler and original access. If sharing is permitted, stage the text on the source account. 核对链接关联与原聊天权限，有权分享时可从原账号中转正文。 |
+| Drop was rejected or kept · 拖出后仍有中转条 | Check the destination first. Some rich editors hide their content from accessibility APIs. Retry only if the draft is missing. 先检查目标草稿。部分富文本输入框无法回读，成功后也可能保留中转条。 |
+| Share URL rejected · 云端链接没接住 | Use an existing ChatGPT Share URL with a standard UUID. A private chat address, tracking query or unrelated site is rejected. Arm the optional 60-second listener before copying in the desktop app. If the clipboard owner cannot be verified, drag the URL directly. 仅接收带标准 UUID 的官方分享链接。先开启 60 秒接收，再在桌面客户端复制。浏览器、无法验证来源的复制或附带参数的地址请改用直接拖入标准链接。 |
+| Missing alerts · 提醒不全 | Enable **Attention alerts**, check quiet hours and confirm the workspace scope. Requests visible only on screen may require the original window in front. 开启待处理提醒，核对免打扰和范围。只显示在画面上的请求需要原窗口可见。 |
+| Delayed progress · 进度延迟 | Activity reflects recorded events. Some actions become visible only after completion. Use the original chat for definitive status. 部分动作完成后才会写入，以原聊天为准。 |
 
-## How the preview finds the right chat · 定位原理
+## Data sources · 数据来源
 
-1. Identify the foreground packaged desktop process. Read the accessible name of the wide chat button in the row under the pointer. If the provider returns a whole group, hit-test its children by bounds. The helper does not click to inspect the row.
-2. If accessibility data is unavailable, use a narrow screen crop, Windows OCR and local title masks. A clipped prefix must identify a sufficiently distinct candidate. The fallback can miss a row.
-3. Resolve the title against the local index. Unnamed threads can use the client’s abbreviated first-message label. A title is not a guaranteed unique identifier. The latest matching conversation is a convenience rule.
-4. Load eight turns at a time. Refresh active history at roughly 420 ms intervals while visible. A bounded tail of the matching local session can identify a public tool request before the matching history entry is complete. A return record or an expired hint clears that live label. Command descriptions are best-effort classifications.
-5. Keep the current turn and relative scroll position when activity changes. On an account change, stop showing a preview from the prior scope.
+ChatRelay checks the visible row using Windows UI Automation and may OCR a small crop. It prefers an exposed thread ID. A missing or ambiguous source can require confirmation. The default importer reads compatible local records in the background. Text transfer omits attachments, internal records and tool output. Very large histories may require choosing fewer turns. The default outbound drag uses a Windows Unicode text object. A focused target that cannot confirm the text leaves the item available to retry.
 
-程序先读鼠标所在行的按钮标题。系统只返回整组时，按行边界定位。读不到时，才尝试局部 OCR 和本机字形匹配。无独立标题时会比对首条消息的短标题。标题无法保证唯一，因此同名时需要核对日期。每次读取八轮，运行中约每 420 毫秒检查一次；事件写入晚时不会凭空补进度。滚动查看旧消息时保留阅读位置。
+Optional **Legacy import** uses native Copy actions and can move the pointer. Keep it still during that operation. **Paste on drop** requires a focused editable destination and temporarily uses the clipboard. Both switches are off by default. Clipboard managers can retain content.
 
-## Release boundaries · 版本边界
+默认接收会读取侧栏辅助功能，必要时对局部画面进行文字识别。优先使用能取得的聊天编号，无法确定时提示确认。超大记录可选择较少轮次。拖出使用 Windows 文本拖放，未确认内容时保留待传项。旧版菜单接收需要等待菜单操作结束，兼容拖出需要目标输入框已有焦点。两者默认关闭，启用后请注意剪贴板历史。
 
-- The reference environment is Windows x64 with the packaged OpenAI.Codex app and local SQLite history. UI strings are English and Simplified Chinese. Menu OCR understands selected English and Chinese labels. Other builds, DPI settings and language packs require real-device verification.
-- Local data is resolved from an absolute local `CODEX_HOME` or the current Windows user’s `.codex` directory. A different database version may still be incompatible. Do not rename, edit or upload client databases to address a missing preview.
-- Uninstall via Windows Settings → Apps → ChatRelay after quitting the tray app. Preferences remain under `HKEY_CURRENT_USER\Software\ChatRelay`. Portable users can quit and remove the extracted files. ChatRelay does not manage the client’s chat files.
+## Optional local events · 可选本机事件
 
-验证环境为 Windows x64 和带本机 SQLite 历史的商店版桌面客户端。其他客户端版本、缩放比例和语言包还需实机验证。支持本地绝对路径 `CODEX_HOME`，默认使用当前 Windows 用户的 `.codex`。遇到兼容性问题请保留原数据库，不要改名、修改或上传。卸载前退出托盘程序，再到 Windows 设置的应用列表卸载。个人选项保留在当前用户的 ChatRelay 注册表项中。
+In **Quiet hours and activity**, choose a port only if you already operate a trusted, compatible [Codex App Server](https://learn.chatgpt.com/docs/app-server) on the same PC. ChatRelay connects to `ws://127.0.0.1` at that port and asks for loaded thread IDs and status metadata. It can use operation notifications delivered on that connection. A different server process may see none of the desktop app's sessions. The observer never starts a server, resumes a thread, sends a turn or grants approval. Turn it off to use local records alone.
+
+「免打扰与运行状态」中的本机端口只用于你已运行的可信本机服务。不同服务实例可能看不到桌面版正在执行的任务，连接成功也不代表所有操作都会出现。关闭后继续使用本机记录。

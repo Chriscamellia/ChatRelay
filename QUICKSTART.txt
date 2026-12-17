@@ -1,27 +1,46 @@
-ChatRelay   ·   Windows x64   ·   English / 简体中文
+﻿ChatRelay for Codex   ·   Windows x64   ·   0.4.0
+English / 简体中文 / 繁體中文 / 日本語 / 한국어
 
-1. Extract the ZIP, start ChatRelay.exe and open the Windows Codex desktop app.
-   ChatRelay stays in the notification area. Right-click the blue-green arrows for settings.
-2. Hover a sidebar chat. Move into the bubble to scroll through previous turns.
-3. Drag a chat title to the right. Drop it on Link or Markdown, then hold still.
-   The helper briefly operates the client's Copy menu and clipboard.
-4. To change accounts, wait for Markdown to be ready and keep ChatRelay running.
-   Switch accounts on the same PC and drag the panel into the new chat. Review before sending.
-   Press Esc to cancel. A deep link preserves the original access rules.
-5. If previews are missing, open Compatibility check in the tray menu.
-   To stop, choose Quit ChatRelay. No installation or administrator rights required.
+1. Start ChatRelay and the desktop client. Look for the blue-green arrows in the tray.
+2. Drag a sidebar title right and release over a format. You can move the pointer immediately.
+   Choose a deep link, the visible conversation in Markdown, the last turn, the last five turns,
+   a task brief or the latest turn's changed files. Confirm the source if prompted.
+3. For a different account, choose text while still signed in to the source. Wait for the
+   title to appear. Keep ChatRelay running, switch accounts, then drag the panel body into
+   the destination composer. Check the draft and send it yourself. Links still require access.
+4. A rejected or unverified drop stays available. Check the draft before dragging again.
+   Starting a different transfer replaces the first one. Clear the panel when finished.
+5. Hover to preview, scroll inside the bubble and pin previews to compare chats.
+   Right-click the tray icon for Activity, Inbox, Search, privacy, quiet hours and diagnostics.
 
-Other-account previews, alerts and live window view are optional and off by default.
-Markdown can contain private text. Clipboard history or sync may retain it.
+For an existing ChatGPT share URL, open Receive a shared link in the tray.
+Drag the link in, or manually start the 60-second listener before copying a new link
+in the ChatGPT desktop Share dialog. The listener stops after one link or on expiry.
+Check the audience first. Personal links can be viewed by anyone who has the URL.
+Business links are restricted to eligible members of their original workspace.
 
-1. 解压后运行 ChatRelay.exe，再打开 Windows 版 Codex 桌面客户端。
-   程序在系统托盘待命。右键蓝绿色双箭头可以更改语言和设置。
-2. 鼠标悬停左侧聊天标题，移入气泡后用滚轮翻看历史。
-3. 把标题向右拖到链接或 Markdown 区域。松开后先别移动鼠标。
-   程序会短暂操作客户端的复制菜单和剪贴板。
-4. 跨账号传正文时，等 Markdown 接收成功后，保持中转窗运行，再在本机切换账号。
-   把中转条拖到目标输入框，核对后自行发送。Esc 可以取消。
-   深度链接不改变访问权限。Markdown 会带走正文，剪贴板历史或同步可能保留它。
-5. 看不到预览时，右键托盘图标打开「兼容性检查」。退出时选择「退出中转窗」。
+Default transfers read local records and use Windows drag and drop. The legacy menu import
+moves the pointer. That mode and paste compatibility temporarily use the clipboard.
+Use only history you may access and share. Check text for sensitive details before sending.
+Other-account previews, alerts and the loopback observer are optional. A manual update check
+connects to GitHub. The public build is unsigned. For help, see the project guide below.
 
-跨账号预览、待处理提醒和自动实景默认关闭，可单独开启。无需安装或管理员权限。
+1. 启动 ChatRelay 和桌面客户端，在系统托盘找到蓝绿色双箭头。
+2. 从侧栏按住聊天标题向右拖，松在需要的区域。松手后鼠标可以随意移动。
+   可选深度链接、完整 Markdown 正文、最近一轮、最近五轮、任务与待办、修改文件。
+   如果出现同名提示，点中转窗确认来源。
+3. 跨账号接着聊时，先在原账号选正文或最近几轮。看到中转窗显示标题后，保持程序运行，
+   切换账号，把中转窗正文区域拖进目标输入框。核对草稿后自行发送。深度链接仍需原聊天访问权限。
+4. 未收到或无法确认写入时会保留内容。先看草稿再重试，避免重复。开始新的中转会替换旧内容。
+5. 悬停标题可预览，滚轮只翻气泡内容。点右上角固定可同时对照多个聊天。
+   右键托盘图标打开任务中心、消息中心、搜索、隐私设置、免打扰和兼容性检查。
+
+已有 ChatGPT 官方分享链接时，右键托盘选「接收云端分享链接」。
+可直接拖入链接，或先开启 60 秒接收，再在桌面客户端的「分享」里确认范围并复制链接。
+成功一次、关闭、取消或超时后停止。个人公开链接可由持有者查看，Business 链接限原工作区授权成员。
+
+默认通过本机记录后台接收，用 Windows 拖放传出。旧版菜单接收会移动鼠标，
+此模式和兼容拖出会暂用剪贴板。仅处理有权查看与分享的记录，分享前检查敏感内容。
+跨账号预览、提醒和本机运行服务均可选。手动检查更新会连接 GitHub。公开构建未签名。
+
+https://github.com/Chriscamellia/ChatRelay

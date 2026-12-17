@@ -1,0 +1,334 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+static class Preferences
+{
+    public static bool Flag(string name, bool fallback=false)
+    {
+#if RELAY_TESTS
+        return fallback;
+#else
+        try { return (int)Registry.GetValue(ClientFiles.Settings,name,fallback?1:0)!=0; }
+        catch { return fallback; }
+#endif
+    }
+    public static void Set(string name,bool value)
+    {
+#if !RELAY_TESTS
+        try {Registry.SetValue(ClientFiles.Settings,name,value?1:0,RegistryValueKind.DWord);} catch {}
+#endif
+    }
+    public static int Number(string name,int fallback)
+    {
+#if RELAY_TESTS
+        return fallback;
+#else
+        try { return (int)Registry.GetValue(ClientFiles.Settings,name,fallback); }
+        catch { return fallback; }
+#endif
+    }
+    public static void SetNumber(string name,int value)
+    {
+#if !RELAY_TESTS
+        try { Registry.SetValue(ClientFiles.Settings,name,value,RegistryValueKind.DWord); } catch {}
+#endif
+    }
+    public static bool Privacy = Flag("Privacy");
+}
+
+partial class Relay
+{
+    sealed class DragSource
+    {
+        internal string Owner="", Title="", ExactId="";
+        internal bool Reliable;
+    }
+
+    Task<DragSource> sourceRead;
+    ChatRef loaded;
+    List<ChatRef> choices;
+    int revision;
+    bool loading;
+    bool legacy=Preferences.Flag("LegacyMenu");
+    ShareKind kind=ShareKind.Markdown;
+    bool PermitLocal { get { return tips!=null && tips.PermitLocal; } }
+
+    // Accept the actual OLE drop coordinate when the client offers a drag.
+    // The polling path below also handles clients that just move sidebar rows.
+    // Never deserialize arbitrary drag objects or trust an external text payload.
+    bool CanTakeDrop(DragEventArgs e)
+    {
+        return !busy && !legacy && picking && fromSidebar && sourceRead!=null &&
+            (e.AllowedEffect & DragDropEffects.Copy)!=0 && Bounds.Contains(e.X,e.Y)
+            && host==Native.GetForegroundWindow() && !Native.Down(27);
+    }
+    protected override void OnDragEnter(DragEventArgs e) { OnDragOver(e); }
+    protected override void OnDragOver(DragEventArgs e)
+    {
+        e.Effect=CanTakeDrop(e)?DragDropEffects.Copy:DragDropEffects.None;
+    }
+    protected override void OnDragDrop(DragEventArgs e)
+    {
+        if(!CanTakeDrop(e)) { e.Effect=DragDropEffects.None;return; }
+        e.Effect=DragDropEffects.Copy;
+        var spot=Units(PointToClient(new Point(e.X,e.Y)));
+        var snapshot=sourceRead;
+        sourceRead=null;
+        fromSidebar=picking=dragTarget=pressed=false;
+        LoadTransfer(snapshot,null,DropKind(spot.X,spot.Y,link));
+    }
+
+    // Capture the original row at button-down. All continuations work from this
+    // snapshot. A pointer move cannot retarget an import after button-up.
+    async Task<DragSource> Snapshot(IntPtr window, Rectangle sidebar, Point origin, float dpi)
+    {
+        var source=new DragSource();
+        Bitmap frame=null;
+        try
+        {
+            var scope=Task.Run(()=>ChatData.Owner());
+            var reading=SidebarRow.Lookup(window,sidebar,origin,dpi);
+            var strip=Rectangle.Intersect(sidebar,new Rectangle(sidebar.Left+U(9),origin.Y-U(19),
+                Math.Max(1,sidebar.Width-U(38)),U(38)));
+            if(strip.Width>60 && strip.Height>10 && Native.GetForegroundWindow()==window)
+                frame=Grab(strip);
+            source.Owner=await scope;
+            var row=await reading;
+            if(row!=null && row.Contains(origin.Y))
+            {
+                source.Title=row.Name;
+                source.ExactId=row.ChatId;
+                source.Reliable=!row.Name.EndsWith("…") && !row.Name.EndsWith("...");
+            }
+            else if(frame!=null)
+            {
+                var text=(await TipVision.Read(frame)).Where(x=>Math.Abs(x.Y-frame.Height/2)<16*dpi)
+                    .OrderBy(x=>Math.Abs(x.Y-frame.Height/2)).ThenBy(x=>x.X).FirstOrDefault();
+                if(text!=null)
+                {
+                    source.Title=text.Text.TrimEnd(' ','·','•','…');
+                    // OCR may be clipped. Only exact, corroborated titles can
+                    // bypass the picker when UI Automation is unavailable.
+                    source.Reliable=source.Title.Length>=4 && text.Right<frame.Width-12*dpi &&
+                        tips!=null && tips.Corroborates(window,origin,source.Title);
+                }
+            }
+        }
+        catch { /* No chance of exporting a guessed source. Offer a picker. */ }
+        finally { if(frame!=null) frame.Dispose(); }
+        return source;
+    }
+
+    internal static ShareKind DropKind(int x,int y,bool preferLink)
+    {
+        if(y<=103) return (x>=194?!preferLink:preferLink)?ShareKind.Link:ShareKind.Markdown;
+        return x<75?ShareKind.Last:x<145?ShareKind.Five:x<215?ShareKind.Handoff:ShareKind.Files;
+    }
+
+    async void LoadTransfer(Task<DragSource> read,ChatRef selected,ShareKind mode)
+    {
+        int generation=++revision;
+        bool permit=PermitLocal;
+        busy=loading=true;
+        choices=null;
+        // A new source invalidates A immediately. A conversion of the same
+        // staged item only replaces it after successfully validating the scope.
+        if(selected==null || selected!=loaded || payload.Length==0)
+        {
+            shared=null;
+            payload=url=body=rowTitle="";
+            loaded=null;
+        }
+        fold=false;
+        Hint(Ui.T("正在后台接收…","Loading in background…"));
+        expandedUntil=session.ElapsedMilliseconds+12000;
+        if(active && Native.GetForegroundWindow()==host) Adjust();
+        try
+        {
+            if(selected==null)
+            {
+                if(read==null) throw new InvalidOperationException(Ui.T("请重新拖动聊天","Drag the chat again"));
+                var source=await read;
+                var index=await Task.Run(()=>Catalog.List(true,source.Owner));
+                var rows=index.Where(r=>permit || !r.Local).ToList();
+                var allHits=Catalog.Match(index,source.Title,source.ExactId);
+                var hits=allHits.Where(r=>permit || !r.Local).ToList();
+                if(generation!=revision || IsDisposed) return;
+                if(rows.Count==0)
+                    throw new InvalidOperationException(Ui.T("本机记录不可用，请检查登录","Check account and local history"));
+                if(allHits.Count!=1 || hits.Count!=1 || (String.IsNullOrEmpty(source.ExactId) &&
+                    (!source.Reliable || !String.Equals(hits[0].Title.Trim(),source.Title.Trim(),StringComparison.Ordinal))))
+                {
+                    Diagnostics.Choice();
+                    choices=hits.Count>0?hits:rows;
+                    kind=mode;
+                    Hint(hits.Count>1?Ui.T("同名聊天 · 点击选择来源","Same name · Choose source"):
+                        Ui.T("点击确认来源聊天","Click to confirm the source"));
+                    return;
+                }
+                selected=hits[0];
+            }
+            string text=await Task.Run(()=>Handoff.Create(selected,mode,permit));
+            if(generation!=revision || IsDisposed || (selected.Local && !PermitLocal)) return;
+            InstallTransfer(selected,mode,text);
+        }
+        catch(InvalidOperationException e)
+        {
+            Diagnostics.Failed();
+            if(generation==revision) Hint(Transcript.Abbreviate(e.Message,52));
+        }
+        catch(Exception)
+        {
+            Diagnostics.Failed();
+            if(generation==revision) Hint(Ui.T("本机读取失败 · 见兼容性检查","Cannot read history · See diagnostics"));
+        }
+        finally
+        {
+            if(generation==revision && !IsDisposed)
+            {
+                busy=loading=false;
+                pressed=Native.Down(1);
+                Reveal();
+            }
+        }
+    }
+
+    void InstallTransfer(ChatRef row,ShareKind mode,string text)
+    {
+        if(String.IsNullOrWhiteSpace(text)) return;
+        Diagnostics.Accepted();
+        loaded=row;
+        choices=null;
+        kind=mode;
+        url=mode==ShareKind.Link?text:"";
+        body=mode==ShareKind.Link?"":text;
+        SetMode(mode==ShareKind.Link);
+        rowTitle=Preferences.Privacy?Ui.T("已接收","Ready"):BubbleInfo.Clean(row.Title,72);
+        Hint(Handoff.Label(mode)+"  ·  "+rowTitle);
+    }
+
+    void ChooseSource()
+    {
+        if(choices==null || choices.Count==0) return;
+        try
+        {
+            if(choices[0].Owner!=ChatData.Owner() || (!PermitLocal && choices.Any(c=>c.Local)))
+            { Reset();return; }
+        }
+        catch { Reset();return; }
+        var popup=new ContextMenuStrip { ShowImageMargin=false };
+        var batch=choices;
+        foreach(var candidate in batch.Take(14))
+        {
+            var item=popup.Items.Add((Preferences.Privacy?Ui.T("聊天","Chat"):BubbleInfo.Clean(candidate.Title,44)).Replace("&","&&")+
+                "     "+candidate.Caption.Replace("&","&&"));
+            item.Click+=(s,e)=>{if(choices==batch && !busy) LoadTransfer(null,candidate,kind);};
+        }
+        popup.Items.Add(Ui.T("搜索全部聊天…","Search all chats…"),null,(s,e)=>OpenHub(2));
+        bgMenu=true;
+        popup.Closed+=(s,e)=>{bgMenu=false;BeginInvoke((MethodInvoker)(()=>popup.Dispose()));};
+        popup.Show(this,new Point(0,Height));
+    }
+
+    ToolStripMenuItem FlagItem(string name,string title,bool value,Action<bool> action)
+    {
+        var item=new ToolStripMenuItem(title){Checked=value,CheckOnClick=true};
+        item.Click+=(s,e)=>{Preferences.Set(name,item.Checked);action(item.Checked);};
+        return item;
+    }
+
+    void TransferMenu()
+    {
+        var options=new ToolStripMenuItem(Ui.T("中转选项","Transfer options"));
+        options.DropDownItems.Add(FlagItem("LegacyMenu",Ui.T("旧版菜单接收（会操作鼠标）","Legacy import (moves pointer)"),
+            legacy,x=>legacy=x));
+        options.DropDownItems.Add(FlagItem("PasteOnDrop",Ui.T("兼容拖出（自动粘贴）","Paste on drop"),
+            manualMode,x=>manualMode=x));
+        foreach(ShareKind value in Enum.GetValues(typeof(ShareKind)))
+        {
+            var option=options.DropDownItems.Add(Handoff.Label(value));
+            option.Click+=(s,e)=>{if(loaded!=null && !busy) LoadTransfer(null,loaded,value);};
+            options.DropDownOpening+=(s,e)=>option.Enabled=loaded!=null && !busy;
+        }
+        menu.Items.Add(options);
+    }
+
+    // Some rich editors accept an OLE drop before inserting it. Only clear
+    // content automatically on positive evidence from the focused composer.
+    internal static bool ContainsDrop(string draft,string text)
+    {
+        return !String.IsNullOrWhiteSpace(text) && !String.IsNullOrEmpty(draft) &&
+            draft.Replace("\r","").Contains(text.Replace("\r",""));
+    }
+
+    async Task<bool> DropVisible(IntPtr target,Point point,string text)
+    {
+        if(target==IntPtr.Zero || !Native.IsChat(target)) return false;
+        foreach(int delay in new[]{40,110,210})
+        {
+            await Task.Delay(delay);
+            if(IsDisposed || payload!=text || Native.GetForegroundWindow()!=target ||
+               Native.GetAncestor(Native.WindowFromPoint(point),2)!=target) return false;
+            var check=Task.Run(()=>ContainsDrop(Composer.Read(target,point),text));
+            if(await Task.WhenAny(check,Task.Delay(240))!=check) return false;
+            if(await check) return true;
+        }
+        return false;
+    }
+
+    internal static bool Inserted(string before,string after,string text)
+    {
+        if(before==null || after==null || String.IsNullOrWhiteSpace(text)) return false;
+        before=before.Replace("\r","");
+        after=after.Replace("\r","");
+        text=text.Replace("\r","");
+        if(after.Length!=before.Length+text.Length) return false;
+        int at=0;
+        while(at<=before.Length)
+        {
+            at=after.IndexOf(text,at,StringComparison.Ordinal);
+            if(at<0) return false;
+            if(after.Remove(at,text.Length)==before) return true;
+            at++;
+        }
+        return false;
+    }
+}
+
+static class Composer
+{
+    // Only read a focused editable control belonging to the drop target. Never
+    // guess using the pointer shape, click another window, or submit anything.
+    public static string Read(IntPtr host,Point p)
+    {
+        try
+        {
+            if(host==IntPtr.Zero || host!=Native.GetForegroundWindow()) return null;
+            var e=System.Windows.Automation.AutomationElement.FocusedElement;
+            if(e==null) return null;
+            var c=e.Current;
+            if(c.IsPassword || !c.IsEnabled || c.IsOffscreen || !c.HasKeyboardFocus ||
+               !c.BoundingRectangle.Contains(p.X,p.Y) || c.ProcessId!=Native.Pid(host)) return null;
+            object pattern;
+            if(e.TryGetCurrentPattern(System.Windows.Automation.ValuePattern.Pattern,out pattern))
+            {
+                var value=((System.Windows.Automation.ValuePattern)pattern).Current;
+                if(!value.IsReadOnly) return value.Value;
+            }
+            if(e.TryGetCurrentPattern(System.Windows.Automation.TextPattern.Pattern,out pattern))
+            {
+                var range=((System.Windows.Automation.TextPattern)pattern).DocumentRange;
+                object readOnly=range.GetAttributeValue(System.Windows.Automation.TextPattern.IsReadOnlyAttribute);
+                if(readOnly is bool && !(bool)readOnly) return range.GetText(1048576);
+            }
+        }
+        catch {}
+        return null;
+    }
+}

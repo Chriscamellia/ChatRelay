@@ -1,11 +1,42 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
-param([string]$MakeNsis, [switch]$PortableOnly)
+param(
+    [string]$MakeNsis,
+    [switch]$PortableOnly,
+    [ValidatePattern('^[A-Fa-f0-9]{40}$')][string]$SigningThumbprint,
+    [string]$SignTool
+)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 & (Join-Path $PSScriptRoot 'Build.ps1') -Test
 $exe = Join-Path $root 'build\ChatRelay.exe'
+$signOptions = @()
+$nsisFlags = @()
+if ($SigningThumbprint) {
+    $cert = Get-Item -LiteralPath "Cert:\CurrentUser\My\$SigningThumbprint" -ErrorAction Stop
+    if (-not $cert.HasPrivateKey -or $cert.NotAfter -le (Get-Date) -or
+        $cert.EnhancedKeyUsageList.ObjectId.Value -notcontains '1.3.6.1.5.5.7.3.3') {
+        throw 'A current user code signing identity with a private key is required.'
+    }
+    if (-not $SignTool) { $SignTool = (Get-Command signtool.exe -CommandType Application).Source }
+    $SignTool = (Get-Item -LiteralPath $SignTool).FullName
+    if ($SignTool -match '[&|<>^%!$]' -or (Get-AuthenticodeSignature -LiteralPath $SignTool).Status -ne 'Valid') {
+        throw 'Use a signed Windows SDK SignTool in a simple path.'
+    }
+    $signOptions = @('sign','/sha1',$SigningThumbprint,'/fd','SHA256','/tr','http://timestamp.digicert.com','/td','SHA256')
+    $nsisFlags += '/DSIGN_CMD="' + $SignTool + '" ' + ($signOptions -join ' ')
+}
+function Set-ChatRelaySignature([string]$Path) {
+    if (-not $SigningThumbprint) { return }
+    & $SignTool @signOptions $Path
+    if ($LASTEXITCODE -ne 0) { throw 'Signing failed.' }
+    $result = Get-AuthenticodeSignature -LiteralPath $Path
+    if ($result.Status -ne 'Valid' -or $result.SignerCertificate.Thumbprint -ne $SigningThumbprint) {
+        throw 'Authenticode verification failed.'
+    }
+}
+Set-ChatRelaySignature $exe
 $output = Join-Path $root 'dist'
 if (-not (Test-Path -LiteralPath $output)) {
     [void](New-Item -ItemType Directory -Path $output)
@@ -61,8 +92,9 @@ if (-not $PortableOnly) {
     if ((Test-Path -LiteralPath $setup) -and ((Get-Item -LiteralPath $setup).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Installer output cannot be a symlink.'
     }
-    & $MakeNsis '/V2' '/WX' '/INPUTCHARSET' 'UTF8' (Join-Path $PSScriptRoot 'Setup.nsi')
+    & $MakeNsis '/V2' '/WX' '/INPUTCHARSET' 'UTF8' @nsisFlags (Join-Path $PSScriptRoot 'Setup.nsi')
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Setup build failed.' }
+    Set-ChatRelaySignature $setup
     $published += $setup
 }
 $hashes = foreach ($file in $published) {

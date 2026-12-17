@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 
-static class Suite
+static partial class Suite
 {
     static int checks;
 
@@ -248,9 +248,18 @@ static class Suite
         {
             Native.SetProcessDpiAwarenessContext(new IntPtr(-4));
             Application.EnableVisualStyles();
+            if(args.Length==2 && args[0]=="--desktop-lab") return DesktopLab(args[1]=="dark");
+            if(args.Length==2 && args[0]=="--loopback") return ServerCheck(args[1]);
+            if(args.Length==1 && args[0]=="--menus") return Menus();
             Icons();
             Transfers();
             Commands();
+            const string submenu="复制工作目录复制为markdown";
+            Expect(MenuScan.LinkLabel("复制深度钅连接",submenu),"OCR split glyph inside Copy");
+            Expect(!MenuScan.LinkLabel("复制深度钅妾","复制为markdown"),"never guess a partial label");
+            Expect(!MenuScan.LinkLabel("复制工作目录",submenu),"reject directory action");
+            Expect(!MenuScan.LinkLabel("复制深度",submenu),"reject cropped action");
+            UpgradeChecks();
             Compatibility();
             string directory;
             using (var profile = new Profile())

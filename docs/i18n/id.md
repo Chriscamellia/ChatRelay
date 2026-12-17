@@ -8,18 +8,15 @@ Arahkan penunjuk ke judul percakapan di bilah sisi Codex untuk membaca pesan tan
 
 [Pemasang Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [ZIP portabel](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-Gunakan aplikasi desktop Codex untuk Windows dengan riwayat lokal, .NET Framework 4.8, dan OCR Windows yang sesuai dengan bahasa menu. Antarmuka tersedia dalam bahasa Inggris dan Mandarin sederhana. Paket ini belum ditandatangani secara digital.
+### Transfer di latar belakang pada v0.4.0
 
-### Cara menggunakan
+1. Pasang aplikasi atau ekstrak ZIP dan jalankan `ChatRelay.exe`. Sebelum memperbarui, selesaikan transfer dan tutup versi lama dari baki sistem.
+2. Seret judul obrolan ke kanan. Pilih tautan, Markdown, satu atau lima putaran terakhir, ringkasan tugas, atau berkas yang diubah. Setelah dilepas, tetikus bisa langsung digerakkan. Jika judul sama, periksa tanggal dan ruang kerja.
+3. Untuk melanjutkan dengan akun lain, siapkan teks di akun asal. Setelah judul muncul, biarkan aplikasi berjalan, beralih akun di PC yang sama, lalu seret panel ke kotak pesan. Periksa draf dan kirim sendiri. Tautan tetap memerlukan izin untuk membuka obrolan asal.
+4. Gulir di dalam pratinjau atau sematkan beberapa obrolan. Buka tugas, notifikasi, dan pencarian dari baki sistem. Pratinjau dan notifikasi untuk akun lokal lain harus diaktifkan secara terpisah.
 
-1. Jalankan pemasang atau ekstrak ZIP lalu buka `ChatRelay.exe`. Ikon dua panah biru kehijauan akan muncul di area notifikasi.
-2. Arahkan penunjuk ke dalam pratinjau lalu gulir untuk melihat pesan sebelumnya. Posisi daftar percakapan tidak berubah.
-3. Jika pratinjau tidak muncul, klik kanan ikon dan pilih **Compatibility check**.
+Memerlukan Windows x64, .NET Framework 4.8, dan riwayat lokal yang kompatibel. Antarmuka tersedia dalam bahasa Inggris, Mandarin sederhana dan tradisional, Jepang, serta Korea. Berkas rilis belum ditandatangani. Menu salin lama dan mode tempel kompatibilitas memakai papan klip. Bagikan hanya materi yang diizinkan.
 
-### Melanjutkan percakapan di akun lain
-
-Seret judul percakapan ke kanan dan lepaskan di **MD**. Tunggu hingga ekspor selesai. Biarkan ChatRelay berjalan dan ganti akun dalam sesi Windows yang sama. Seret panel ke kolom pesan di akun tujuan. Periksa draf sebelum mengirimnya sendiri.
-
-**Link** membawa tautan dengan izin akses semula. Markdown membawa teks tanpa lampiran. Aplikasi memakai menu salin dan papan klip sebentar. Riwayat dan sinkronisasi papan klip dapat menyimpan teks itu. Bagikan hanya informasi yang boleh Anda teruskan.
+Seret tautan berbagi ChatGPT yang sudah ada ke jendela penerima dari baki sistem. Anda dapat mengaktifkan penerimaan selama 60 detik untuk satu tautan baru yang disalin di aplikasi desktop. Periksa siapa yang dapat melihatnya.
 
 [Kompatibilitas dan pemecahan masalah](../compatibility.md) · [MIT](../../LICENSE)
