@@ -8,6 +8,6 @@ using System.Runtime.Versioning;
 [assembly: AssemblyProduct("ChatRelay")]
 [assembly: AssemblyDescription("Local chat previews and thread handoff for Windows")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 ChatRelay contributors")]
-[assembly: AssemblyVersion("0.5.1.0")]
-[assembly: AssemblyFileVersion("0.5.1.0")]
+[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyFileVersion("0.6.0.0")]
 [assembly: ComVisible(false)]

@@ -252,7 +252,7 @@ sealed class Hub : Form
             }
             else
             {
-                var tasks=await Task.Run(()=>TaskIndex.Read(scope,local,false),token);
+                var tasks=await Task.Run(()=>TaskIndex.Read(scope,local,false,false,n==0),token);
                 token.ThrowIfCancellationRequested();
                 if(n==0)
                     foreach(var entry in tasks)

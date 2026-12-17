@@ -286,30 +286,35 @@ sealed partial class TipCard : Form
 
     public void Present(Point loc)
     {
-        using (var bmp = Render())
+        using (var bmp = Render()) PresentLayer(this,bmp,loc,true);
+    }
+
+    // Per-pixel alpha on a non-activating window. Only the bitmap changes
+    // during animation. Avoid reordering other topmost apps on each frame.
+    internal static void PresentLayer(Form target,Bitmap bmp,Point loc,bool raise)
+    {
+        IntPtr dc=CreateCompatibleDC(IntPtr.Zero), bitmap=IntPtr.Zero, old=IntPtr.Zero;
+        try
         {
-            IntPtr dc = CreateCompatibleDC(IntPtr.Zero),
-                bitmap = bmp.GetHbitmap(Color.FromArgb(0)),
-                old = SelectObject(dc, bitmap);
-            try
+            bitmap=bmp.GetHbitmap(Color.FromArgb(0));
+            old=SelectObject(dc,bitmap);
+            Point zero=Point.Empty;
+            Size dim=bmp.Size;
+            var blend=new Blend {alpha=255,format=1};
+            if(!UpdateLayeredWindow(target.Handle,IntPtr.Zero,ref loc,ref dim,dc,ref zero,0,ref blend,2))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            if(!target.Visible)
             {
-                Point zero = Point.Empty;
-                Size dim = bmp.Size;
-                var blend = new Blend { alpha = 255, format = 1 };
-                if (
-                    !UpdateLayeredWindow(Handle, IntPtr.Zero, ref loc, ref dim, dc, ref zero, 0, ref blend, 2)
-                )
-                    throw new Win32Exception(Marshal.GetLastWin32Error());
-                if (!Visible)
-                    Show();
-                Native.SetWindowPos(Handle, new IntPtr(-1), loc.X, loc.Y, Width, Height, 0x0050);
+                target.Show();
+                raise=true;
             }
-            finally
-            {
-                SelectObject(dc, old);
-                DeleteObject(bitmap);
-                DeleteDC(dc);
-            }
+            if(raise) Native.SetWindowPos(target.Handle,new IntPtr(-1),loc.X,loc.Y,dim.Width,dim.Height,0x0050);
+        }
+        finally
+        {
+            if(old!=IntPtr.Zero) SelectObject(dc,old);
+            if(bitmap!=IntPtr.Zero) DeleteObject(bitmap);
+            DeleteDC(dc);
         }
     }
 

@@ -8,7 +8,7 @@
 </p>
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>Updated to v0.5.1</strong></a> · Auto link for local and cloud chats · Cross-account handoff · <a href="CHANGELOG.md">What's new</a></p>
+<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>Updated to v0.6.0</strong></a> · Desktop kittens · Auto link · Cross-account handoff · <a href="CHANGELOG.md">What's new</a></p>
 
 <p align="center"><img src="docs/preview-en.png" width="760" alt="A sidebar preview shows the current file, recent activity and earlier turns"></p>
 
@@ -21,6 +21,17 @@ ChatRelay is a Windows tray companion for the Codex desktop app. Keep typing in 
 3. Right-click the blue-green arrows in the Windows tray for **Activity**, **Inbox** and **Search local chats**. Match the system theme or select light or [dark mode](docs/dark-en.png).
 
 Upgrading from an older version? Finish any pending transfer, quit the old tray app and run the new installer. The public build is unsigned. Verify [SHA-256 checksums](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt) or [build from source](CONTRIBUTING.md).
+
+## See progress while working in other apps
+
+<p align="center"><img src="docs/desktop-en.png" width="720" alt="Cream kitten lists two running tasks. Apricot bonnet shows the selected task editing a file. Both chats are examples."></p>
+
+Desktop status is **off by default**. Right-click the tray icon, open **Desktop status (background)** and choose **Apricot bonnet**, **Cream kitten** or **Compact strip**. Keep the desktop client running. The indicator appears when you switch to another app and hides when you return to Codex or ChatGPT. No Blender installation is needed.
+
+- **Inspect a task.** Enable **List running tasks from allowed previews**. Hover over the kitten or click it to see task names. Select a row to follow its status, elapsed time and latest operation. **All tasks** takes you back. The selection tracks a specific chat and turn across changes in order.
+- **Follow the spinner.** ChatRelay checks the processing indicator on individual sidebar rows and ignores group headings. If the sidebar is unavailable, live server signals and the last 15 minutes of turn activity help estimate progress. Reopening a chat does not extend this period. Records can lag and long silent jobs may drop out.
+- **Move or dismiss.** Drag the kitten to remember a position. Click **Activity** for the full list or right-click to turn the overlay off. Use **Reset desktop position** to bring it back into view.
+- **Choose the scope.** The list and automatic details are off by default. Enable **Include other accounts on this PC** only for authorized local history. This expands the list when enabled. **Alerts from other local workspaces** controls proactive notifications separately. **Show titles, activity and questions** can expose filenames and question text over other apps. Use Privacy mode before sharing your screen.
 
 ## Continue a chat across accounts
 

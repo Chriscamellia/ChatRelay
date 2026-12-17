@@ -121,6 +121,7 @@ static class Demo
         string name = Ui.English ? "en" : "zh";
         using (var panel = Relay.DemoPanel())
             panel.Save(Path.Combine(directory, "handoff-" + name + ".png"), ImageFormat.Png);
+        DeskExamples.Save(directory,name);
         using (var wait = Relay.DemoPanel(true))
             wait.Save(Path.Combine(directory, "auto-share-" + name + ".png"),ImageFormat.Png);
         using (var card = new TipCard())

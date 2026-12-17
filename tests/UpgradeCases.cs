@@ -25,6 +25,7 @@ static partial class Suite
         SharedLinks();
         AutoLinks();
         ReleaseCases();
+        DeskChecks();
         using(var p=new Profile()) Handoffs(p);
         using(var p=new Profile()) Pages(p);
         using(var p=new Profile()) Alerts(p);

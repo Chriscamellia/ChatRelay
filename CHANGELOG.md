@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0](https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.6.0) · 2026-12-17
+
+**Desktop status is optional and off by default.** Follow Codex in the background with two original plush kittens or a compact status strip.
+
+- See a typing pose for active work, a raised paw for questions and short notices for completed or failed turns. Hover to expand, drag to move, click for Activity and right-click to hide.
+- Keep titles, operations and questions hidden until you choose to show them. Privacy mode and quiet hours suppress the overlay. The optional list follows the local preview scope. Proactive alerts for other workspaces still require a separate opt-in.
+- Click a task to follow its status and latest operation in place. Match the sidebar spinner on chat rows, skip group icons and filter abandoned turns even if the conversation has just been reopened.
+- Includes 18 transparent Blender renders and the modeling script. The executable carries all poses and needs no runtime renderer.
+- Added Windows checks for artwork cropping, secondary monitors, skin selection, non-activation, task transitions and privacy. Auto link and the v0.5.1 update fix are included.
+
+**已升级到 v0.6.0。** 托盘新增「桌面提醒（后台）」。切到其他应用时，杏桃绒帽、奶油花猫或极简状态条可以显示正在进行和需要你处理的任务。提醒与详情默认关闭。悬停展开，拖动换位置，单击看任务，右键关闭。
+
+开启任务列表后，可点一条聊天看状态、用时和最近操作。优先识别聊天标题旁的转圈，跳过分组图标。仅重新打开旧聊天不会让已经停下的任务重新计入。列表按允许预览的范围展示，跨工作区的主动消息提醒仍需单独开启。
+
 ## [0.5.1](https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.5.1) · 2026-12-17
 
 **Auto link and a fix for Check for updates.** This is the first public installer with the automatic handoff described below. The v0.5.0 source tag records the local test build.

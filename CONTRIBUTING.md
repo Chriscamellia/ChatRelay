@@ -33,6 +33,8 @@ For a signed build provide `-SigningThumbprint` and optionally `-SignTool` to Pa
 | --- | --- |
 | Background transfer and compatibility | `src/Relay.cs`, `src/RelayTransfers.cs`, `src/MenuScan.cs` |
 | Text handoff, matching and search | `src/Transcript.cs` |
+| Opt-in desktop status | `src/DeskCompanion.cs`, `src/DeskStatus.cs`, `src/DeskWindow.cs`, `src/DeskArt.cs` |
+| Original kitten models and renders | [Art notes](art/README.md), `art/kitten.py`, `src/kitten` |
 | Sidebar identification and automatic wait | `src/SidebarRouting.cs`, `src/AutoLink.cs`, `tests/AutoLinkCases.cs` |
 | Existing share URL receiver | `src/SharedLinks.cs`, `src/ShareCapture.cs` |
 | Activity, Inbox and pins | `src/Hub.cs`, `src/Watch.cs`, `src/TrayHub.cs`, `src/Pins.cs` |

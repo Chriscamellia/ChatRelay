@@ -38,6 +38,15 @@ $files = @(Get-ChildItem -LiteralPath $source -Filter '*.cs' -File | Sort-Object
 $common = @('/nologo', '/utf8output', '/platform:x64', '/codepage:65001', '/optimize+', '/warn:4', '/warnaserror+')
 $common += @($refs | ForEach-Object { "/reference:$_" })
 $common += "/win32icon:$(Join-Path $source 'chat.ico')"
+# Keep both original skins embedded. The installed app needs neither
+# Blender nor a loose directory of images next to the executable.
+foreach ($skin in 'bonnet','pastry') {
+    foreach ($pose in 'rest','awake','work','tap','blink','ask','wave','done','oops') {
+        $sprite = Join-Path $source "kitten\$skin\$pose.png"
+        if (-not (Test-Path -LiteralPath $sprite -PathType Leaf)) { throw "Missing $skin / $pose" }
+        $common += "/resource:$sprite,ChatRelay.Kitten.$skin.$pose.png"
+    }
+}
 $exe = Join-Path $output 'ChatRelay.exe'
 & $compiler @common '/target:winexe' '/main:Relay' "/out:$exe" @files
 if ($LASTEXITCODE -ne 0) { throw 'ChatRelay compilation failed.' }

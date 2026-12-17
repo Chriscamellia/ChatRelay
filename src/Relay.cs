@@ -636,7 +636,8 @@ partial class Relay : Form
         ShareMenu();
         TransferMenu();
         menu.Items.Add(new ToolStripSeparator());
-        tips = new TipService(menu, () => busy || picking || previewing || moving || bgMenu || dropCandidate);
+        tips = new TipService(menu, () => busy || picking || previewing || moving || bgMenu || dropCandidate,
+            () => OpenHub(0));
         BuildHubMenu();
         var language = new ToolStripMenuItem("Language / 语言");
         foreach (var value in new[] { "auto", "zh", "zh-TW", "en", "ja", "ko" })
@@ -1412,6 +1413,7 @@ partial class Relay : Form
     void PaintPanel(Graphics g)
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         g.ScaleTransform(scale, scale);
         float w = fold ? 139 : 290,
             h = fold ? 38 : picking && !legacy ? 144 : 105;

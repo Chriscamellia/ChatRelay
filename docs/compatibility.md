@@ -15,6 +15,8 @@ Right-click the blue-green arrows and open **Compatibility check**. Hover a side
 | Symptom · 现象 | What to check · 排查 |
 | --- | --- |
 | No panel · 启动没有窗口 | Drag a visible chat title right inside the desktop app. Start from the title, clear of the menu dots. 从桌面客户端可见的聊天标题向右拖，避开菜单按钮。 |
+| No desktop kitten · 桌面上看不到小猫 | Enable **Desktop status (background)** from the tray, leave the client running and switch to another app. Check Privacy mode, quiet hours, presentation mode and the position reset. 从托盘开启「桌面提醒（后台）」后切到其他应用，保持客户端运行。核对隐私模式、免打扰和演示状态，必要时点「重置桌面位置」。 |
+| The kitten is resting · 小猫一直在休息 | Enable **List running tasks from allowed previews** and check your local preview scope. Only a chat row spinner counts. If a row is unavailable, a live server signal or turn activity within 15 minutes can count. Long silent jobs can be missed. Open Activity to verify. 打开「列出运行任务（含已允许的本机预览）」。旧账号还需要允许本机预览。分组图标不计数。聊天行不可见时，参考运行服务信号或本轮最近 15 分钟的活动。长时间无更新的任务可能暂时不显示。 |
 | Cannot check GitHub · 检查更新失败 | Upgrade to v0.5.1 or later. Retry after checking the system time, network and Windows proxy. The app checks github.com and falls back to api.github.com. It never disables certificate checks. 旧版可从[发布页](https://github.com/Chriscamellia/ChatRelay/releases/latest)升级到 v0.5.1 或更高版本。检查系统时间、网络和系统代理后再试。程序不会跳过证书验证。 |
 | Pointer movement cancels the import · 一动鼠标就取消 | Check the version and leave **Transfer options → Legacy import** off. Release inside the chosen zone. The default import continues after release. 确认版本，关闭「中转选项 → 旧版菜单接收」，在指定区域松手后即可移开。 |
 | Wrong or clipped title · 标题截断或重名 | Confirm the source using the date, workspace and short ID. For previews a recent match may be used. Search and pin an exact result if needed. 核对日期、工作区和编号。预览可能使用最近的匹配记录，可用搜索精确选择并固定。 |

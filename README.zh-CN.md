@@ -8,7 +8,7 @@
 </p>
 <p align="center"><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>已升级到 v0.5.1</strong></a> · 本地与云端自动识别 · 跨账号拖动 · <a href="CHANGELOG.md">更新记录</a></p>
+<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>已升级到 v0.6.0</strong></a> · 毛绒小猫桌面提醒 · 自动链接 · 跨账号拖动 · <a href="CHANGELOG.md">更新记录</a></p>
 
 <p align="center"><img src="docs/preview-zh.png" width="760" alt="悬停聊天时查看正在修改的文件和最近操作"></p>
 
@@ -21,6 +21,17 @@ ChatRelay 是 Windows 版 Codex 桌面客户端的独立托盘助手。在当前
 3. 从系统托盘右键点击蓝绿色双箭头，打开任务中心、消息中心或搜索。外观能跟随系统，也能单独选浅色或[深色](docs/dark-zh.png)。
 
 从旧版升级时，先处理好中转条里的内容，再从托盘退出旧版，运行新版安装程序。现有聊天与客户端登录保持原样。公开构建未签名，可核对 [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)。
+
+## 切到其他软件时看进度
+
+<p align="center"><img src="docs/desktop-zh.png" width="720" alt="奶油花猫显示两条正在运行的示例任务，杏桃绒帽显示其中一条的状态和正在编辑的文件。"></p>
+
+桌面提醒**默认关闭**。右键托盘里的双箭头，在 **桌面提醒（后台）** 选择「杏桃绒帽」「奶油花猫」或「极简状态条」。保持客户端运行，切到别的应用时出现，回到 Codex 或 ChatGPT 时收起。无需安装 Blender。
+
+- **查正在跑的任务**　打开「列出运行任务（含已允许的本机预览）」。悬停或点一下小猫就能看到标题。点某一行看用时、当前状态和最近操作，点「返回列表」换一条。列表按聊天和轮次跟踪，顺序变化时仍保留原选择。
+- **识别转圈**　优先读取左侧聊天行的「处理中」标记，跳过「最近」等分组图标。侧栏收起或窗口最小化时，参考运行服务信号及本轮最近 15 分钟的活动。只打开旧聊天不会重置计时。记录可能延迟，长时间无记录的任务可能暂时不显示。
+- **控制位置**　按住小猫拖动可记住位置。点「任务中心」看完整列表，右键关闭提醒。找不到时，从托盘选择「重置桌面位置」。
+- **选择展示范围**　列表和自动详情默认关闭。确认有权访问后，开启「悬停时预览其他账号的本机聊天」可让列表包含旧账号的本机任务。「其他工作区也提醒」单独控制跨工作区的主动通知。开启「显示标题、操作和问题摘要」可能在其他应用上方显示文件名和提问。共享屏幕前请开启隐私模式。
 
 ## 跨账号接着聊
 

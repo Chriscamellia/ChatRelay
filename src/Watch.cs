@@ -9,12 +9,24 @@ sealed class TaskEntry
     public ChatRef Row;
     public BubbleInfo Pending;
     public string Activity="";
+    // null means that this exact row was not exposed by the sidebar.
+    internal bool? Spinner;
+    internal bool Stale,ServerActive;
+    internal string Key {get {return Row.Id+"#"+Row.Turn;}}
+    internal bool Running
+    {
+        get
+        {
+            if(Spinner.HasValue) return Spinner.Value;
+            return Row.State=="inProgress" && Pending==null && (ServerActive || !Stale);
+        }
+    }
     public string Category
     {
         get
         {
+            if(Running) return "running";
             if(Pending!=null) return "waiting";
-            if(Row.State=="inProgress") return "running";
             if(Row.State=="failed" || Row.State=="error") return "failed";
             if(Row.State=="completed") return "done";
             return "paused";
@@ -54,7 +66,8 @@ sealed class TaskEntry
 static class TaskIndex
 {
     // Use one scoped snapshot for the tray, waiting list, and notification state.
-    internal static List<TaskEntry> Read(string owner,bool includeOther,bool currentOnly)
+    internal static List<TaskEntry> Read(string owner,bool includeOther,bool currentOnly,bool desktopActivity=false,
+        bool sidebar=false,string selected="")
     {
         var result=new List<TaskEntry>();
         var rows=Catalog.List(includeOther,owner).ToDictionary(r=>r.Id);
@@ -75,6 +88,9 @@ static class TaskIndex
                 var entry=new TaskEntry {Row=row};
                 if(row.State=="inProgress" && (!row.Local || includeOther))
                 {
+                    // Opening an old chat updates threads.updated_at and may touch
+                    // the rollout file. Neither is evidence of work on a turn.
+                    entry.Stale=IsStale(db,row,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                     entry.Pending=ChatData.Pending(db,new[]{row.Id,row.Title},row.Turn);
                     if(entry.Pending!=null)
                     {
@@ -82,27 +98,58 @@ static class TaskIndex
                         if(row.Local) entry.Pending.Title=Ui.T("本机记录  ·  ","Local  ·  ")+entry.Pending.Title;
                     }
                     var remote=ServerPulse.Peek(row.Id);
+                    entry.ServerActive=remote!=null && remote.State=="active" && remote.Waiting=="";
+                    if(remote!=null && remote.State!="" && remote.State!="active") entry.Stale=true;
                     if(remote!=null && remote.Waiting!="" && entry.Pending==null)
                         entry.Pending=new BubbleInfo { ChatId=row.Id,OwnerKey=owner,State=remote.Waiting,
                             Title=BubbleInfo.Clean(row.Title,80),Text=Ui.T("请到原聊天核对请求","Review the request in the chat"),
                             Key=row.Id+"#server-"+row.Turn+"-"+remote.Waiting,Source="App Server",Alert=true };
-                    if(!currentOnly)
-                    {
-                        var feed=ActivityFeed.Read(db,row.Id,row.Turn,row.Started,null,true);
-                        entry.Activity=feed.Summary;
-                    }
+
                 }
                 result.Add(entry);
                 rows.Remove(row.Id);
             }
         }
-        if(!currentOnly) result.AddRange(rows.Values.Select(r=>new TaskEntry{Row=r}));
+        if(!currentOnly || sidebar) result.AddRange(rows.Values.Select(r=>new TaskEntry{Row=r}));
+        if(sidebar) SidebarActivity.Match(result,SidebarActivity.Sample());
+        if(currentOnly && sidebar) result.RemoveAll(e=>e.Row.Turn=="" && !e.Running);
+        foreach(var entry in result)
+            if(entry.Stale && !entry.ServerActive && entry.Spinner!=true && entry.Pending==null)
+                entry.Row.State="paused";
+        if(!currentOnly || desktopActivity || selected!="")
+        {
+            var candidates=result.Where(e=>e.Row.State=="inProgress" && (includeOther || !e.Row.Local))
+                .OrderByDescending(e=>e.Row.Updated);
+            // A selection is a thread/turn pair. Never substitute the top
+            // task when the user was inspecting a different one.
+            var want=currentOnly?(selected!=""?candidates.Where(e=>e.Key==selected && e.Running):
+                candidates.Where(e=>e.Running).Take(1)):candidates;
+            using(var db=new TipStore(ClientFiles.History))
+                foreach(var e in want)
+                    e.Activity=ActivityFeed.Read(db,e.Row.Id,e.Row.Turn,e.Row.Started,null,true).Summary;
+        }
         if(ChatData.Owner()!=owner) result.Clear();
         return result.OrderBy(t=>t.Rank).ThenByDescending(t=>t.Row.Updated).ToList();
     }
 
-    internal static bool OpenClientExists()
+    internal static bool IsStale(TipStore db,ChatRef row,long now)
     {
+        const int quietSeconds=15*60;
+        long started;
+        if(long.TryParse(row.Started,out started) && started>0 && started>=now-quietSeconds && started<=now+60)
+            return false;
+        var last=db.Query(@"SELECT max(t) FROM (
+            SELECT max(coalesce(created_at_ms,0),coalesce(started_at_ms,0),coalesce(completed_at_ms,0)) AS t
+            FROM thread_items WHERE thread_id=? AND turn_id=? ORDER BY rollout_ordinal DESC LIMIT 12)",row.Id,row.Turn);
+        long ms;
+        return last.Count==0 || !long.TryParse(last[0][0],out ms) ||
+            ms/1000<now-quietSeconds || ms/1000>now+60;
+    }
+
+    internal static bool OpenClientExists(bool includeHidden=false)
+    {
+        int session;
+        using(var self=Process.GetCurrentProcess()) session=self.SessionId;
         foreach(var app in new[]{"Codex","ChatGPT"})
         {
             bool found=false;
@@ -110,7 +157,7 @@ static class TaskIndex
                 using(p)
                     try
                     {
-                        if(!found && p.MainWindowHandle!=IntPtr.Zero && ClientFiles.IsDesktopClient(p.ProcessName,p.MainModule.FileName))
+                        if(!found && p.SessionId==session && (includeHidden || p.MainWindowHandle!=IntPtr.Zero) && ClientFiles.IsDesktopClient(p.ProcessName,p.MainModule.FileName))
                             found=true;
                     }
                     catch {}

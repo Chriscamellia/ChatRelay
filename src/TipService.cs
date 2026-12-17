@@ -33,6 +33,7 @@ sealed class TipService : IDisposable
     internal event Action<BubbleInfo> PinRequested;
     internal event Action LocalAccessChanged;
     internal string Theme { get {return theme;} }
+    readonly DeskCompanion desktop;
     bool polling;
     string showingKey="";
     readonly Func<bool> blocked;
@@ -80,7 +81,7 @@ sealed class TipService : IDisposable
         return (int)(value * dpi);
     }
 
-    public TipService(ContextMenuStrip menu, Func<bool> isBlocked)
+    public TipService(ContextMenuStrip menu, Func<bool> isBlocked,Action openTasks)
     {
         blocked = isBlocked;
         card.PinAction=msg=>{var pin=PinRequested; if(pin!=null)pin(msg);};
@@ -102,7 +103,8 @@ sealed class TipService : IDisposable
         menu.Items.Add(local);
         menu.Items.Add(alerts);
         menu.Items.Add(crossAlerts);
-        menu.Opened+=(s,e)=>crossAlerts.Enabled=alerts.Checked && local.Checked && alerts.Enabled;
+        desktop=new DeskCompanion(menu,openTasks,()=>{nextBackground=nextInbox=0;});
+        menu.Opened+=(s,e)=>crossAlerts.Enabled=(alerts.Checked || desktop.Enabled) && local.Checked && alerts.Enabled;
         var style = new ToolStripMenuItem(Ui.T("气泡外观", "Appearance"));
         try
         {
@@ -158,6 +160,7 @@ sealed class TipService : IDisposable
             }
             catch { }
             Cancel();
+            if(item==local || item==crossAlerts || item==alerts) desktop.Reset();
             if(item==local && LocalAccessChanged!=null) LocalAccessChanged();
             Inbox.Clear();
             nextBackground=nextInbox=0;
@@ -488,8 +491,11 @@ sealed class TipService : IDisposable
                 if (!Native.IsChat(w))
                 {
                     clock.Interval = 320;
+                    if(w==IntPtr.Zero) desktop.Hide();
                     return;
                 }
+                desktop.Hide();
+                nextBackground=0;
                 clock.Interval = 65;
                 nextScan = t + 900;
                 nextInbox = t + 600;
@@ -497,9 +503,9 @@ sealed class TipService : IDisposable
             }
             if (clock.Interval == 320 || w == IntPtr.Zero)
             {
-                if(alerts.Checked && !polling && t>=nextBackground)
+                if((alerts.Checked || desktop.Enabled) && !polling && t>=nextBackground)
                 {
-                    nextBackground=t+4200;
+                    nextBackground=t+(desktop.Enabled?(desktop.Selected!=""?1050:1800):4200);
                     Poll(IntPtr.Zero);
                 }
                 return;
@@ -855,6 +861,7 @@ sealed class TipService : IDisposable
 
     public void ResetPreview()
     {
+        desktop.Reset();
         Cancel();
         previousFrame=previousList=0;
         nextInbox=nextBackground=0;
@@ -870,13 +877,21 @@ sealed class TipService : IDisposable
     async void Poll(IntPtr w)
     {
         polling=true;
+        bool background=w==IntPtr.Zero;
         try
         {
-            if(w==IntPtr.Zero && !await Task.Run(()=>TaskIndex.OpenClientExists())) return;
+            bool enabled=desktop.Enabled;
+            if(background && !await Task.Run(()=>TaskIndex.OpenClientExists(enabled)))
+            {
+                if(!disposed) desktop.Reset();
+                return;
+            }
+            if(disposed || !alerts.Checked && !desktop.Enabled) return;
             var owner=await Task.Run(()=>ChatData.Owner());
-            if(disposed || !alerts.Checked) return;
+            if(disposed || !alerts.Checked && !desktop.Enabled) return;
             if(owner!=scope)
             {
+                desktop.Reset();
                 Inbox.Clear();
                 ServerPulse.Reset();
                 fallback=new TitleReader();
@@ -885,15 +900,44 @@ sealed class TipService : IDisposable
                 if(InboxChanged!=null) InboxChanged(0);
             }
             if(scope=="") return;
-            bool include=PermitLocal && crossAlerts.Checked;
-            var snapshot=await Task.Run(()=>TaskIndex.Read(owner,include,true));
-            if(disposed || !alerts.Checked || scope!=owner || await Task.Run(()=>ChatData.Owner())!=owner) return;
-            if(disposed || include!=(PermitLocal && crossAlerts.Checked)) return;
-            Inbox.Reconcile(owner,snapshot,Preferences.Flag("CompletionAlerts",true),include);
-            if(alertView && !Inbox.History.Any(n=>n.Key==showingKey)) Cancel();
-            if(InboxChanged!=null) InboxChanged(Inbox.Count);
+            bool include=(alerts.Checked || desktop.Enabled) && PermitLocal && crossAlerts.Checked;
+            // Listing visible tasks on explicit request never turns on
+            // other-account inbox notifications or question previews.
+            bool list=desktop.ListTasks;
+            bool localList=list && PermitLocal;
+            bool activity=background && desktop.Details;
+            string selected=background && list?desktop.Selected:"";
+            var snapshot=await Task.Run(()=>TaskIndex.Read(owner,include || localList,true,activity,
+                enabled && background,selected));
+            if(disposed) return;
+            if(scope!=owner || await Task.Run(()=>ChatData.Owner())!=owner)
+            {
+                if(!disposed) desktop.Reset();
+                return;
+            }
+            if(disposed || include!=((alerts.Checked || desktop.Enabled) && PermitLocal && crossAlerts.Checked) ||
+                enabled!=desktop.Enabled || list!=desktop.ListTasks || localList!=(list && PermitLocal) ||
+                activity!=(background && desktop.Details)) return;
+            if(background && selected!=desktop.Selected) {nextBackground=0;return;}
+            if(alerts.Checked)
+            {
+                Inbox.Reconcile(owner,snapshot,Preferences.Flag("CompletionAlerts",true),include);
+                if(alertView && !Inbox.History.Any(n=>n.Key==showingKey)) Cancel();
+                if(InboxChanged!=null) InboxChanged(Inbox.Count);
+            }
+            if(desktop.Enabled)
+            {
+                bool display=background && clock.Interval==320 && host!=IntPtr.Zero &&
+                    Native.GetForegroundWindow()==host && !blocked();
+                desktop.Publish(owner,snapshot,display,elapsed.ElapsedMilliseconds,theme,include,localList);
+            }
         }
-        catch { /* On a locked store retain unpresented questions for the next poll. */ }
+        catch
+        {
+            // Keep unpresented questions in the tray. A stale account or
+            // unreadable history must not leave any desktop details visible.
+            if(!disposed) desktop.Hide();
+        }
         finally { polling=false; }
     }
 
@@ -1047,6 +1091,7 @@ sealed class TipService : IDisposable
         clock.Stop();
         clock.Dispose();
         card.Dispose();
+        desktop.Dispose();
         Inbox.Clear();
     }
 }
