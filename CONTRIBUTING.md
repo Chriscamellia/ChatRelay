@@ -19,7 +19,7 @@ The first command builds `build\MewRelay.exe` and runs isolated checks. The seco
 .\scripts\Test-Installer.ps1 -MakeNsis (Get-Command makensis.exe).Source
 ```
 
-NSIS 3.13 was used for the first release. Publish the setup file, portable ZIP and `SHA256SUMS.txt` from `dist`. The hashes cover both downloads and the executable inside the ZIP. Verify downloaded artifacts with `Get-FileHash -Algorithm SHA256`. Compiler metadata can differ between builds.
+This optional branch uses NSIS 3.13. Publish only the installer and SHA256SUMS.txt as a prerelease. Keep the standard release as latest. The ZIP is for local testing and the checksums cover the installer and its installed executable. The launch entry only affects the process tree started from Codex (MewRelay).
 
 The [Windows workflow](.github/workflows/windows.yml) pins the build actions and NSIS archive, compiles on Windows Server, runs the synthetic tests, then checks a sandboxed install, upgrade, shortcut and uninstall. It uploads build artifacts for review. A push does not publish a release. Setup tests include migration of a synthetic ChatRelay profile and preserve unrelated shortcuts. Keep the legacy settings key and DPAPI purpose stable to avoid orphaning user data.
 
@@ -35,6 +35,7 @@ For a signed build provide `-SigningThumbprint` and optionally `-SignTool` to Pa
 | Matching and local search | `src/Transcript.cs`, `src/QuickFind.cs` |
 | Multi-item shelf and delivery | `src/RelayDraft.cs`, `src/Shelf.cs`, `src/Library.cs`, `src/Review.cs`, `src/RelayShelf.cs`, `src/ShelfWindow.cs` |
 | Explicit Codex input | `src/TipActions.cs`, `src/InlineReply.cs`, `src/InlineComposer.cs`, `src/DispatchReceipt.cs`, `src/Questions.cs`, `src/PromptDispatch.cs`, `src/CodexPipe.cs` |
+| Optional background replies | `src/LinkedCodex.cs`, `src/DesktopSession.cs`, `src/DesktopChannel.cs`, `src/DesktopDeliveryService.cs`, `src/DesktopQuestions.cs`, `tests/LinkedCases.cs` |
 | Turn state, files and activity signals | `src/TurnEvidence.cs`, `src/Trace.cs`, `tests/TurnCases.cs` |
 | Release checks and upgrades | `src/ReleaseCheck.cs`, `src/Upgrade.cs`, `tests/UpdateCases.cs`, `scripts/Test-Installer.ps1` |
 | Control center and shortcuts | `src/ControlCenter.cs`, `src/Features.cs`, `src/Commands.cs`, `src/SystemCommands.cs`, `src/TrayControls.cs`, `tests/ControlChecks.cs` |

@@ -2,7 +2,7 @@ name: Windows build and regression checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, optional/background-replies]
   pull_request:
   workflow_dispatch:
 
@@ -33,10 +33,9 @@ jobs:
           ./scripts/Test-Installer.ps1 -MakeNsis (Join-Path $env:RUNNER_TEMP 'nsis-3.13\makensis.exe')
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: MewRelay-Windows-x64
+          name: MewRelay-Background-Windows-x64
           if-no-files-found: error
           retention-days: 7
           path: |
-            dist/MewRelay-Setup-x64.exe
-            dist/MewRelay-windows-x64.zip
+            dist/MewRelay-Background-Setup-x64.exe
             dist/SHA256SUMS.txt

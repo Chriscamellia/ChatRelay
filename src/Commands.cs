@@ -134,6 +134,12 @@ partial class Relay
             T("鼠标停在左侧聊天标题上就能看内容，滚轮可翻看历史。","Point at a chat title to read it. Scroll inside the preview for history."),
             "悬浮 气泡 小窗 滚轮 预览 历史 hover bubble preview",()=>tips.HoverEnabled,on=>tips.SetOption("HoverEnabled",on));
         f.Shortcut=true; Require(f,PrivateReason,"privacy");
+        f=set.Add(Section.Preview,"linked",T("用喵传启动 Codex","Start Codex with MewRelay"),
+            T("后台直发，最小化或切换聊天也能回复。","Reply while minimized or viewing another chat."),
+            "运行 后台 最小化 直接发送 联动 启动 连接 切换 background launch linked minimized",LinkedCodex.Open);
+        f.Detail=LinkedCodex.Description;
+        f.Count=()=>DesktopChannel.Ready?T("已连接","Connected"):T("启动","Start");
+        f.Shortcut=true;
         f=set.Add(Section.Preview,"reply",T("找聊天并回复","Find a chat to reply"),
             T("选中聊天，点「固定预览」后写提示词或回答问题。Ctrl + Enter 发送。","Pick a chat, then Pin preview to write or answer questions. Ctrl + Enter sends."),
             "prompt 发送 等我回复 选项 答题 回答问题 输入 AI 写提示词 send reply",OpenQuick);

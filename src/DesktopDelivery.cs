@@ -59,7 +59,7 @@ sealed class DesktopDelivery
                         foreach(var h in SceneSource.Windows(p.MainWindowHandle)) windows.Add(h);
                     }
         if(minimized && windows.Count==0)
-            throw new InvalidOperationException(T("请先还原 Codex 窗口，再点发送。","Restore Codex before sending."));
+            throw new InvalidOperationException(T("后台未连接。下次请用喵传启动 Codex，或先还原窗口。","Start Codex with MewRelay, or restore the window."));
         if(windows.Count>1)
             throw new InvalidOperationException(T("有多个 Codex 窗口，无法确认目标。请在原聊天发送。","Multiple Codex windows. Send in the original chat."));
         return windows.Count==1 && !Native.IsIconic(windows.First())?windows.First():IntPtr.Zero;
@@ -67,7 +67,7 @@ sealed class DesktopDelivery
 
     static InvalidOperationException Unavailable()
     {
-        return new InvalidOperationException(T("请在原窗口显示这条聊天","Show this chat in Codex"));
+        return new InvalidOperationException(T("后台未连接。下次请用喵传启动 Codex，或显示原聊天。","Start Codex with MewRelay, or show this chat."));
     }
     static IEnumerable<AutomationElement> Nodes(AutomationElement parent,ControlType kind)
     {

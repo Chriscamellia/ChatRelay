@@ -234,6 +234,12 @@ static class Upgrade
     {
         if(version==null || version<=new Version(Diagnostics.Version.ToString(3)) || item.IsDisposed) return;
         if(!Installed()) {Browser();return;}
+        if(LinkedCodex.SessionInUse)
+        {
+            MessageBox.Show(Ui.T("后台连接使用中。请保存工作、完全退出 Codex，再安装更新。",
+                "Background connection in use. Save your work and quit Codex before updating."),"MewRelay");
+            return;
+        }
         if(MessageBox.Show(Ui.T("发现新版，下载并校验安装包？","Download and verify the new installer?")+
             "\n\nMewRelay  v"+version+"\nGitHub  ·  Chriscamellia/MewRelay-for-Codex","MewRelay",MessageBoxButtons.YesNo,
             MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
@@ -297,7 +303,7 @@ partial class Relay
     }
     internal bool CanUpdate
     {
-        get {return Ready && !PromptDispatch.Busy && !loading && waiting==null && String.IsNullOrEmpty(payload) && shelf.Count==0 &&
+        get {return Ready && !LinkedCodex.SessionInUse && !PromptDispatch.Busy && !loading && waiting==null && String.IsNullOrEmpty(payload) && shelf.Count==0 &&
             !editors.Values.Any(x=>!x.IsDisposed) && !IsDisposed;}
     }
 }

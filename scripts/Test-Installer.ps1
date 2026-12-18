@@ -24,17 +24,20 @@ $nsis = $nsis.Replace('$SMPROGRAMS\ChatRelay.lnk', "$lab\oldmenu.lnk")
 $nsis = $nsis.Replace('$SMSTARTUP\ChatRelay.lnk', "$lab\oldstartup.lnk")
 $nsis = $nsis.Replace('$DESKTOP\ChatRelay.lnk', "$lab\olddesktop.lnk")
 $nsis = $nsis.Replace('Local\ChatRelay.SingleInstance.v1', "Local\$name")
+$nsis = $nsis.Replace('Local\MewRelay.LinkedDesktop.v1', "Local\$name-linked")
+$nsis = $nsis.Replace('$SMPROGRAMS\Codex (MewRelay).lnk', "$lab\linked-menu.lnk")
+$nsis = $nsis.Replace('$DESKTOP\Codex (MewRelay).lnk', "$lab\linked-desktop.lnk")
 $nsis = $nsis.Replace('$LOCALAPPDATA\Programs\MewRelay', "$lab\app")
 $nsis = $nsis.Replace('$SMPROGRAMS\MewRelay for Codex.lnk', "$lab\menu.lnk")
 $nsis = $nsis.Replace('$SMSTARTUP\MewRelay for Codex.lnk', "$lab\startup.lnk")
 $nsis = $nsis.Replace('$DESKTOP\MewRelay for Codex.lnk', "$lab\desktop.lnk")
-$nsis = $nsis.Replace('..\dist\MewRelay-Setup-x64.exe', $setup)
+$nsis = $nsis.Replace('..\dist\MewRelay-Background-Setup-x64.exe', $setup)
 # Substitute only the final launch. No real tray or desktop process starts.
 $nsis = $nsis.Replace('Exec ''"$INSTDIR\MewRelay.exe" --updated=$EXEFILE''',
     'WriteRegStr HKCU "${APPKEY}" "Restart" "$EXEFILE"')
 if ($nsis -match '(?im)^\s*Exec\b' -or -not $nsis.Contains('"Restart"')) { throw 'Unexpected restart target' }
 $nsis = $nsis.Replace('..\', ($root + '\'))
-if ($nsis -match '\$(LOCALAPPDATA|SMPROGRAMS|SMSTARTUP|DESKTOP)|CurrentVersion\\Uninstall|ChatRelay\.SingleInstance' -or
+if ($nsis -match '\$(LOCALAPPDATA|SMPROGRAMS|SMSTARTUP|DESKTOP)|CurrentVersion\\Uninstall|ChatRelay\.SingleInstance|MewRelay\.LinkedDesktop' -or
     -not $nsis.Contains('OutFile "' + $setup + '"') -or -not $nsis.Contains("Software\$name")) {
     throw 'Installer paths were not fully isolated.'
 }
@@ -53,8 +56,14 @@ $mutex = [Threading.Mutex]::new($true, "Local\$name")
 try { Invoke-MewRelayLabProcess $setup @('/S') 4 }
 finally { $mutex.ReleaseMutex(); $mutex.Dispose() }
 if (Test-Path -LiteralPath "$lab\app") { throw 'Failed busy guard' }
+$bridge = [Threading.Mutex]::new($true, "Local\$name-linked")
+try { Invoke-MewRelayLabProcess $setup @('/S') 4 }
+finally { $bridge.ReleaseMutex(); $bridge.Dispose() }
+if (Test-Path -LiteralPath "$lab\app") { throw 'Failed linked desktop guard' }
 Invoke-MewRelayLabProcess $setup @('/S')
-if (Test-Path -LiteralPath "$lab\desktop.lnk") { throw 'Unexpected desktop link' }
+if ((Test-Path -LiteralPath "$lab\desktop.lnk") -or -not (Test-Path -LiteralPath "$lab\linked-desktop.lnk")) {
+    throw 'The optional edition must create just the launcher by default'
+}
 if ((Get-FileHash -LiteralPath "$lab\app\MewRelay.exe").Hash -ne (Get-FileHash -LiteralPath "$root\build\MewRelay.exe").Hash) {
     throw 'Installed file mismatch'
 }
@@ -70,18 +79,21 @@ try {
 if (-not $auto.WaitForExit(30000) -or $auto.ExitCode -ne 0 -or
     (Get-ItemProperty -LiteralPath $reg).Restart -ne 'MewRelay-Lab-x64.exe') { throw 'Update restart failed' }
 $wsh = New-Object -ComObject WScript.Shell
-foreach ($which in 'desktop','startup','menu') {
+foreach ($which in 'desktop','startup','menu','linked-desktop','linked-menu') {
     $file = "$lab\$which.lnk"
     if (-not (Test-Path -LiteralPath $file) -or $wsh.CreateShortcut($file).TargetPath -ne "$lab\app\MewRelay.exe") {
         throw "Invalid $which shortcut"
     }
 }
+foreach ($which in 'linked-desktop','linked-menu') {
+    if ($wsh.CreateShortcut("$lab\$which.lnk").Arguments -ne '--linked-codex') { throw "Wrong launcher arguments for $which" }
+}
 if ($wsh.CreateShortcut("$lab\startup.lnk").Arguments -ne '--background') { throw 'Login must start in the background' }
 if ((Get-ItemProperty -LiteralPath $reg).DisplayName -ne 'MewRelay for Codex') { throw 'Display name mismatch' }
-if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '1.1.1') { throw 'Version mismatch' }
+if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '1.2.0') { throw 'Version mismatch' }
 Invoke-MewRelayLabProcess "$lab\app\Uninstall.exe" @('/S', "_?=$lab\app")
 if (Test-Path -LiteralPath $reg) { throw 'Registry entry still present' }
-foreach ($f in 'menu.lnk','desktop.lnk','startup.lnk','app\MewRelay.exe','app\LICENSE','app\QUICKSTART.txt') {
+foreach ($f in 'linked-desktop.lnk','linked-menu.lnk','menu.lnk','desktop.lnk','startup.lnk','app\MewRelay.exe','app\LICENSE','app\QUICKSTART.txt') {
     if (Test-Path -LiteralPath (Join-Path $lab $f)) { throw "Unexpected remaining file $f" }
 }
 # _?= keeps the executing uninstaller in this private test directory.
@@ -103,9 +115,9 @@ foreach ($f in 'LICENSE','QUICKSTART.txt','ChatRelay.exe','Uninstall.exe','my-no
 foreach ($pair in @(@('DisplayName','ChatRelay'),@('InstallLocation',"$lab\old"),@('DisplayIcon',"$lab\old\ChatRelay.exe"))) {
     [void](New-ItemProperty -LiteralPath $legacy -Name $pair[0] -Value $pair[1] -PropertyType String)
 }
-foreach ($link in 'oldmenu','olddesktop','oldstartup') {
+foreach ($link in 'oldmenu','olddesktop','oldstartup','linked-desktop') {
     $shortcut = $wsh.CreateShortcut("$lab\$link.lnk")
-    $shortcut.TargetPath = if ($link -eq 'oldmenu') { "$lab\old\my-notes.txt" } else { "$lab\old\ChatRelay.exe" }
+    $shortcut.TargetPath = if ($link -in 'oldmenu','linked-desktop') { "$lab\old\my-notes.txt" } else { "$lab\old\ChatRelay.exe" }
     $shortcut.Save()
 }
 Invoke-MewRelayLabProcess $setup @('/S')
@@ -119,6 +131,10 @@ if ((Test-Path -LiteralPath $legacy) -or !(Test-Path -LiteralPath "$lab\oldmenu.
     !(Test-Path -LiteralPath "$lab\old\my-notes.txt")) { throw 'Unsafe legacy cleanup' }
 Invoke-MewRelayLabProcess "$lab\app\Uninstall.exe" @('/S', "_?=$lab\app")
 if (Test-Path -LiteralPath $reg) { throw 'Migration uninstall entry remains' }
+if ($wsh.CreateShortcut("$lab\linked-desktop.lnk").TargetPath -ne "$lab\old\my-notes.txt") {
+    throw 'Unrelated Codex shortcut changed'
+}
+[IO.File]::Delete("$lab\linked-desktop.lnk")
 [IO.File]::Delete("$lab\oldmenu.lnk")
 [IO.File]::Delete("$lab\old\my-notes.txt")
 [IO.Directory]::Delete("$lab\old", $false)

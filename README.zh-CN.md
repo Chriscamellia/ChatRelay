@@ -1,14 +1,14 @@
 <p align="center"><img src="docs/brand/mewrelay.png" width="112" alt="MewRelay"></p>
 <h1 align="center">MewRelay for Codex</h1>
-<p align="center"><strong>喵传</strong> · 悬停看进度，两次拖动跨账号传正文</p>
+<p align="center"><strong>可选后台回复版</strong> · 让 Codex 在后台运行，直接在气泡里回复</p>
 <p align="center">
-  <a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest/download/MewRelay-Setup-x64.exe"><img height="36" src="docs/brand/setup-zh.svg" alt="下载 Windows x64 安装程序"></a>
-  <a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest/download/MewRelay-windows-x64.zip"><img height="36" src="docs/brand/portable-zh.svg" alt="下载免安装 ZIP"></a>
-  <a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest"><img height="36" src="docs/brand/latest-zh.svg" alt="版本说明和校验文件"></a>
+  <a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/download/v1.2.0-background.1/MewRelay-Background-Setup-x64.exe"><img height="36" src="docs/brand/setup-zh.svg" alt="安装后台回复版 Windows x64"></a>
+  <a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v1.2.0-background.1"><img height="36" src="docs/brand/latest-zh.svg" alt="辅助版发布记录与校验值"></a>
+
 </p>
 <p align="center"><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest"><strong>已更新到 v1.1.1</strong></a> · <a href="#从-chatrelay-升级">旧版升级办法</a> · 桌面小猫 · 气泡内直接回复 · <a href="CHANGELOG.md">更新记录</a></p>
+<p align="center"><strong>后台版 v1.2.0 · 自选安装</strong> · <a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest">普通版 v1.1.1</a> · <a href="SECURITY.md">本机转发和隐私</a></p>
 
 <p align="center"><img src="docs/preview-zh.png" width="740" alt="悬停聊天预览，查看本轮操作、文件和历史消息"></p>
 
@@ -34,8 +34,8 @@
 
 ## 安装后第一次用
 
-1. 运行 [Windows x64 安装程序](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest/download/MewRelay-Setup-x64.exe)。可选桌面快捷方式和登录时启动。使用[免安装版](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest/download/MewRelay-windows-x64.zip)时，解压后运行 `MewRelay.exe`。同一时间只开一个版本。
-2. 在客户端的「置顶」「项目」「最近」里悬停聊天标题，把鼠标移入气泡，用滚轮上下看历史。点右上角固定后，可以拖动标题栏、调整大小，切到其他软件也能看进度。[深色示例](docs/dark-zh.png) · [气泡内输入示例](docs/prompt-zh.png)
+1. 保存草稿，退出喵传托盘程序，运行 [后台回复版安装包](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/download/v1.2.0-background.1/MewRelay-Background-Setup-x64.exe)。它会原位更新喵传，不改变 Codex 的普通启动方式。后台回复版在 GitHub 单独提供，普通版不会主动升级到它。
+2. 完全退出 Codex，再打开 **Codex (MewRelay)**。在客户端的「置顶」「项目」「最近」里悬停聊天标题，把鼠标移入气泡，用滚轮上下看历史。点右上角固定后，可以拖动标题栏、调整大小，切到其他软件也能看进度。[深色示例](docs/dark-zh.png) · [气泡内输入示例](docs/prompt-zh.png)
 3. 在「常用功能」打开「暂存架」「快速搜索」「任务中心」或「消息中心」。可在「通用设置」启用 **Ctrl + Alt + 空格**，查聊天、历史回答、代码块、文件名和收藏。需要按工作区、项目和日期筛选时用「搜索本机聊天」。[快速搜索示例](docs/quick-zh.png)
 
 ## 在气泡里发送提示词和回答问题
@@ -48,7 +48,12 @@
 
 <p align="center"><img src="docs/prompt-zh.png" width="360" alt="跨账号发送气泡，绿色箭头直接发送，另有排到下轮按钮"></p>
 
-空闲聊天可开始新一轮。对于 Codex 桌面端正在处理的聊天，请让对应页面在一个未最小化的窗口里打开。喵传会核对账号、聊天编号、标题和当前问题，再操作原窗口的发送控件。遇到草稿冲突、控件不可用或只有排队按钮时，气泡会保留内容并说明原因。收到「未确认」提示时请先检查原聊天，喵传不会自动重发。权限、键鼠控制等请求仍在原客户端处理。
+**想在 Codex 最小化、或正在看另一个聊天时回复？** 装好可选的后台回复版后，等当前任务结束，从系统托盘完全退出 Codex。接着双击 **Codex (MewRelay)**，或点击喵传管理台首页的「用喵传启动 Codex」。管理台显示「已连接」就可以把 Codex 最小化。
+
+- 有固定气泡时，直接在里面写提示词或回答问题。没有固定气泡时，用「快速搜索」找到聊天并固定预览，或点击小猫任务列表里的聊天。
+- 喵传核对当前登录、聊天编号、轮次和题目。后台发送不切换页面、不填写原窗口的输入框，也不用剪贴板。未确认收到时草稿会保留，请核对后再试。
+- 要恢复普通模式，完全退出 Codex，再用它原来的图标启动。普通模式下，桌面端正在处理的聊天仍需在未最小化的窗口中显示才能使用原生控件。
+- 权限、键鼠控制、密码等敏感请求仍在 Codex 里处理。后台连接只在本机转发消息，模型请求仍由 Codex 通过当前登录发出。详见[隐私说明](SECURITY.md)。
 
 **换号后继续本机聊天**　打开「功能管理台 → 隐私与账号」，开启「跨账号预览」。需要经常从气泡回复时，再开启「跨账号直接发送」，以后点发送即可，无需每条确认。此项默认关闭，关闭跨账号预览时也会关闭。换号后重新打开气泡，发送使用当前登录，Codex 可能将原聊天历史用于模型请求。只继续你有权使用的记录。
 
@@ -89,12 +94,12 @@
 仓库地址和安装包已经改名，ChatRelay 0.x 和 1.0.0 的旧更新入口可能找不到新版。
 
 1. 完成中转和由旧版启动的任务，保存要保留的草稿或收藏，右键托盘退出 ChatRelay。
-2. 用原来的 Windows 用户运行 [MewRelay-Setup-x64.exe](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest/download/MewRelay-Setup-x64.exe)，无需先卸载。安装程序会识别原来的标准安装位置，迁移快捷方式，沿用设置和加密收藏。
-3. 免安装版请解压新 ZIP，把快捷方式指向 `MewRelay.exe`。以后在「通用设置」里点「检查更新」。
+2. 用原来的 Windows 用户运行 [MewRelay-Background-Setup-x64.exe](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/download/v1.2.0-background.1/MewRelay-Background-Setup-x64.exe)，无需先卸载。安装程序会识别原来的标准安装位置，迁移快捷方式，沿用设置和加密收藏。
+3. 从桌面、开始菜单或喵传管理台打开 **Codex (MewRelay)**。要恢复普通模式，完全退出 Codex 后从原图标启动。
 
 ## 更新和使用范围
 
-- 安装版点「检查更新」，确认后下载并校验，安装前再确认一次。免安装版打开发布页。公开版没有 Windows 数字签名，可核对 [SHA-256](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest/download/SHA256SUMS.txt)。
+- 这是单独分发的可选版本。「检查更新」仍查询 GitHub 普通正式版。安装包未签名，可核对 [SHA-256](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/download/v1.2.0-background.1/SHA256SUMS.txt)。升级或卸载前请先结束任务，完全退出 Codex 和喵传。
 - 需要 Windows x64、.NET Framework 4.8 和兼容的桌面客户端。本地识别优先使用辅助功能和聊天记录，必要时只识别局部画面。「旧版菜单接收」可能移动指针，「拖不进去时自动粘贴」会使用剪贴板。「实景」仅适用于已打开的匹配窗口。
 - 本机记录可能延迟，重要状态请回到原聊天确认。截图使用虚构示例。项目代码和原创小猫资源以 MIT 许可证发布。
 

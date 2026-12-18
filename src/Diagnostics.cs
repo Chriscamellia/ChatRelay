@@ -90,9 +90,8 @@ static class Diagnostics
             }
             else
             {
-                string label=check.Latest==local?Ui.T("已是最新版本","Up to date"):
-                    Ui.T("本机版本较新","Local version is newer");
-                MessageBox.Show(label+"  ·  v"+local+(check.Latest==local?"":"\nGitHub  ·  v"+check.Latest),"MewRelay");
+                MessageBox.Show(Ui.T("本机 · 可选后台版","Installed · Background edition")+"  v"+local+
+                    "\n"+Ui.T("GitHub · 普通版","GitHub · Standard edition")+"  v"+check.Latest,"MewRelay");
             }
         }
         catch { if(!item.IsDisposed) MessageBox.Show(Ui.T("暂时无法连接 GitHub，请稍后重试。","Cannot check GitHub right now. Try again later."),"MewRelay"); }

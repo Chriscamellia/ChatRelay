@@ -44,7 +44,7 @@ if (-not (Test-Path -LiteralPath $output)) {
 if ((Get-Item -LiteralPath $output).Attributes -band [IO.FileAttributes]::ReparsePoint) {
     throw 'Package output cannot be a junction or symlink.'
 }
-$archive = Join-Path $output 'MewRelay-windows-x64.zip'
+$archive = Join-Path $output 'MewRelay-Background-windows-x64.zip'
 $checksum = Join-Path $output 'SHA256SUMS.txt'
 # A fixed allowlist keeps local profiles, build logs and test fixtures out of releases.
 $contents = @($exe, (Join-Path $root 'LICENSE'), (Join-Path $root 'QUICKSTART.txt'))
@@ -88,14 +88,15 @@ if (-not $PortableOnly) {
     if (-not (Test-Path -LiteralPath $MakeNsis -PathType Leaf)) {
         throw 'NSIS 3 is required for setup. Pass -MakeNsis with the path to makensis.exe or -PortableOnly for a ZIP.'
     }
-    $setup = Join-Path $output 'MewRelay-Setup-x64.exe'
+    $setup = Join-Path $output 'MewRelay-Background-Setup-x64.exe'
     if ((Test-Path -LiteralPath $setup) -and ((Get-Item -LiteralPath $setup).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Installer output cannot be a symlink.'
     }
     & $MakeNsis '/V2' '/WX' '/INPUTCHARSET' 'UTF8' @nsisFlags (Join-Path $PSScriptRoot 'Setup.nsi')
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Setup build failed.' }
     Set-MewRelaySignature $setup
-    $published += $setup
+    # Only this one-click installer appears in the optional release.
+    $published = @($setup, $exe)
 }
 $hashes = foreach ($file in $published) {
     (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($file)

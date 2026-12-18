@@ -135,7 +135,7 @@ sealed class CodexPipe : IDisposable
 
     internal async Task Connect(string owner)
     {
-        var hello=await Call("initialize",new {clientInfo=new{name="mewrelay",title="MewRelay",version="1.1.1"},
+        var hello=await Call("initialize",new {clientInfo=new{name="mewrelay",title="MewRelay",version="1.2.0"},
             capabilities=new{experimentalApi=true}});
         if(!String.Equals(Path.GetFullPath(Wire.Get(hello,"codexHome")).TrimEnd('\\'),
             Path.GetFullPath(ClientFiles.Home).TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))

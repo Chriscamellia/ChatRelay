@@ -308,6 +308,7 @@ static partial class Suite
                 }
             }
             Expect(!Directory.Exists(directory), "isolated fixture removed");
+            System.Threading.Tasks.Task.Run((Action)LinkedCases).GetAwaiter().GetResult();
             Console.WriteLine("PASS  " + checks + " checks, synthetic profile only");
             return 0;
         }

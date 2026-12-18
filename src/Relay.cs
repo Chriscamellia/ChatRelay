@@ -1900,6 +1900,11 @@ partial class Relay : Form
     [STAThread]
     static void Main(string[] args)
     {
+        if (LinkedCodex.LaunchedByDesktop)
+        {
+            Environment.ExitCode = LinkedCodex.Serve(args);
+            return;
+        }
         Native.SetProcessDpiAwarenessContext(new IntPtr(-4));
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
@@ -1910,9 +1915,11 @@ partial class Relay : Form
         using (var one = new Mutex(true, @"Local\ChatRelay.SingleInstance.v1", out first))
         {
             bool launch = args.Length == 1 && args[0] == "--open-client";
+            bool linked = args.Length == 1 && args[0] == LinkedCodex.Argument;
             if (!first)
             {
-                if (launch) OpenClient();
+                if (linked) LinkedCodex.Open();
+                else if (launch) OpenClient();
                 else if(WantsControls(args)) RequestControls(channel);
                 return;
             }
@@ -1921,7 +1928,9 @@ partial class Relay : Form
                 var h = f.Handle;
                 f.Listen(channel);
                 if(args.Length==1) Upgrade.CleanRestart(args[0]);
-                if (launch)
+                if (linked)
+                    f.BeginInvoke((MethodInvoker)LinkedCodex.Open);
+                else if (launch)
                     f.BeginInvoke((MethodInvoker)OpenClient);
                 else if(WantsControls(args)) f.BeginInvoke((MethodInvoker)f.ShowControls);
                 Application.Run();

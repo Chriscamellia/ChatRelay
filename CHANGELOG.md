@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0-background.1 · 2026-12-18 · Optional Windows download
+
+- Use **Codex (MewRelay)** to send from a pinned preview or the kitten while Codex is minimized or showing a different chat. The original shortcut keeps ordinary behavior.
+- Submit to the current turn, explicitly queue a later prompt, or return a selection and a typed answer together. The local connection checks the account, thread, turn and original question. It preserves unconfirmed drafts and does not retry automatically.
+- The installer updates MewRelay in place. It leaves existing Codex settings untouched. The control center shows connection status. Finish your work and quit both applications before updating or uninstalling.
+- The optional launch forwards desktop communication locally to the registered Codex package. Handle permission requests and secret inputs in Codex. Standard v1.1.1 stays the default download.
+
 ## 1.1.1 · 2026-12-18
 
 - Send now and Queue next are separate actions. A question never waits behind its own turn. MewRelay checks the active desktop page and exact question before submitting to the native controls. Unconfirmed delivery keeps the draft and never retries on its own.

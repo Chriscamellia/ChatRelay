@@ -78,6 +78,12 @@ static class ControlArt
                 case "local":case "other":
                     g.DrawEllipse(p,4,4,7,7);g.DrawArc(p,1.5f,14,12,11,181,178);
                     g.DrawArc(p,11.5f,4,7,7,280,160);g.DrawArc(p,11,14,11,10,275,83);break;
+                case "linked":
+                    g.DrawRectangle(p,2,3,20,14);
+                    line(new float[]{8,21,16,21});
+                    g.DrawLine(p,12,17,12,21);
+                    line(new float[]{8,11,11,13,16,7});
+                    break;
                 case "desktop":case "style":case "scene":case "position":
                     box(2.5f,3.5f,19,13);g.DrawLine(p,12,17,12,20);g.DrawLine(p,8,20.5f,16,20.5f);break;
                 case "Shortcuts":case "key":

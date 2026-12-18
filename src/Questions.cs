@@ -116,10 +116,10 @@ sealed class PromptTarget
     {return permitted && !Preferences.Privacy && Preferences.Flag("LocalSend");}
     internal bool Running {get{return Row.State=="inProgress";}}
     internal string Name {get{return BubbleInfo.Clean(Row.Title,120)+"  ·  "+Row.Id.Substring(Row.Id.Length-6);}}
-    internal static PromptTarget Resolve(string owner,string id,bool permit)
+    internal static PromptTarget Resolve(string owner,string id,bool permit,bool includeDirect=true)
     {
         Guid parsed;
-        if(Preferences.Privacy || String.IsNullOrEmpty(owner) || !Guid.TryParseExact(id,"D",out parsed) ||
+        if((includeDirect?Preferences.Privacy:Preferences.Flag("Privacy")) || String.IsNullOrEmpty(owner) || !Guid.TryParseExact(id,"D",out parsed) ||
             parsed==Guid.Empty || owner!=ChatData.Owner()) return null;
         var row=Catalog.List(permit,owner).SingleOrDefault(r=>r.Id==id);
         if(row==null) return null;
@@ -130,7 +130,7 @@ sealed class PromptTarget
             if(latest.Count==0) return null;
             row.Turn=latest[0][0];
             row.State=latest[0][1];
-            var request=PromptDispatch.Pending(row);
+            var request=includeDirect?PromptDispatch.Pending(row):null;
             return new PromptTarget {Row=row,Question=request!=null?request.Copy():
                 (row.State=="inProgress" || row.State=="completed" && ChatQuestion.LastIsQuestion(db,id,row.Turn)
                     ?ChatQuestion.Current(db,id,row.Turn):null)};

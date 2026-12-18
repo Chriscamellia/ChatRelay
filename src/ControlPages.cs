@@ -54,6 +54,7 @@ sealed partial class ControlCenter
             if(Preferences.Privacy)
                 Heading(T("隐私模式已开启，关闭后可继续预览和中转。","Privacy mode is on. Turn it off to preview or transfer chats."));
             Tiles();
+            Row(model["linked"]);
             Heading(T("常用开关","Frequent settings"));
             foreach(string key in new[]{"hover","desktop","alerts","local"}) Row(model[key]);
             if(app.HasTransfer && !Preferences.Privacy) Row(model["reveal"]);

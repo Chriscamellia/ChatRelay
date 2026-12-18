@@ -1,12 +1,15 @@
-﻿MewRelay for Codex   ·   Windows x64   ·   1.1.1
+﻿MewRelay for Codex   ·   Background replies / 可选后台回复版   ·   Windows x64   ·   1.2.0
 English / 简体中文 / 繁體中文 / 日本語 / 한국어
 
 Moving from ChatRelay? Finish transfers and save drafts before quitting the old tray app.
-Run MewRelay-Setup-x64.exe without uninstalling. Settings and encrypted favorites stay in your profile.
+Run MewRelay-Background-Setup-x64.exe to update MewRelay in place. Settings and encrypted favorites stay in your profile.
 For the portable ZIP, extract it and point your shortcuts to MewRelay.exe.
 
 Switch accounts. Keep the context.
-1. Start MewRelay and open the desktop client. Click the blue-green tray icon for controls. Right-click for your six shortcuts.
+1. Finish your tasks and quit Codex fully from the tray. Open Codex (MewRelay) from Start or the desktop.
+   You can also choose Start Codex with MewRelay in the control center. Look for Connected, then minimize or switch chats.
+   This optional launch relays desktop communication locally. Codex still handles model requests.
+   For ordinary mode, quit Codex and launch it with its original shortcut.
 2. Drag first, then switch. Drop a local chat onto MD, wait for its title and switch accounts while MewRelay stays open.
    Or switch first. Enable "Cross-account previews" for authorized local history, then use Quick search to find and drag the old conversation.
 3. Drop text into a composer. Check the draft before sending. Deep links still require access to the original.
@@ -15,7 +18,8 @@ Switch accounts. Keep the context.
    Check the sharing audience in the original client. Never copy a different share link while reception is active.
 5. Hover over a chat. Scroll inside the bubble. Pin it, select messages or open Files.
    The arrow or Ctrl + Enter sends now. Queue next is a separate choice for prompts. Answers never wait behind their own turn.
-   Keep an active desktop chat visible. Check missing receipts before retrying. To skip repeated confirmation, opt in to
+   Use a pin or the kitten even with Codex minimized. Ordinary launches need a visible editor for active desktop turns.
+   Check missing receipts before retrying. To skip repeated confirmation, opt in to
    Cross-account sending under Privacy & accounts. Codex may use the original history with the current login.
    Confirm permissions and input control in the original app. Review sensitive text and your organization's rules.
 6. Desktop status starts off. Choose a kitten or strip in Desktop & alerts. Enable Show tasks on click, switch apps and select a title to preview it.
@@ -24,11 +28,13 @@ Switch accounts. Keep the context.
    Legacy import and paste compatibility can use the clipboard. Check for updates verifies GitHub checksums before installation.
 
 从 ChatRelay 升级时先完成中转、保存草稿，从托盘退出旧版。
-直接运行 MewRelay-Setup-x64.exe，无需先卸载。设置和加密收藏继续沿用。
+运行 MewRelay-Background-Setup-x64.exe 原位更新喵传。设置和加密收藏继续沿用。
 免安装版请解压新 ZIP，把快捷方式指向 MewRelay.exe。
 
 换账号，工作不断档
-1. 运行 MewRelay 和客户端，单击托盘蓝绿图标打开功能管理台，右键使用最多六个快捷项。
+1. 等手头任务完成后，从系统托盘完全退出 Codex。双击桌面或开始菜单的 Codex (MewRelay)。
+   也可在喵传管理台首页点「用喵传启动 Codex」。看到「已连接」，就能最小化窗口或切换聊天。
+   这个入口在本机转发桌面通信，模型请求仍由 Codex 处理。要恢复普通模式，请完全退出后用原图标启动。
 2. 先拖再换号。在 A 账号把聊天拖到 MD，核对标题后再切到 B 账号，保持中转窗运行。
    先换号再拖也行。在 B 账号开启「跨账号预览」，用「快速搜索」找到并拖出你有权使用的本机记录。
 3. 拖入目标输入框，核对后自行发送。深度链接不会增加访问权限。暂存架按 Ctrl 多选，可排序合并。
@@ -37,7 +43,8 @@ Switch accounts. Keep the context.
    在原窗口先核对分享范围，接收期间不要复制其他链接。
 5. 悬停时在气泡里滚动、固定、选片段或查看文件。点击「写提示词」「回答问题」可编辑文字。
    点箭头或按 Ctrl + Enter 直接发送。普通提示词可另选「排到下轮」。回答问题不会自动排队。
-   桌面端正在运行的聊天请保留原页面。回执不明时先核对原聊天。权限和键鼠请求请在原窗口处理。
+   已连接时，可在固定气泡和小猫预览里直接回复。普通启动时才需要显示对应原页面。
+   回执不明时先核对原聊天。权限、口令和键鼠请求请在原窗口处理。
    切换账号后重新打开预览。「隐私与账号 → 跨账号直接发送」可免去逐条确认，Codex 可能用当前账号处理原聊天历史。
 6. 桌面提醒默认关闭。在「小猫与提醒」选小猫或状态条，打开「点击小猫查看运行任务」。切到其他软件后点任务预览。
    还可以开启「有新任务时展开列表」。在「通用设置」可打开快速搜索快捷键 Ctrl + Alt + 空格。
@@ -45,18 +52,21 @@ Switch accounts. Keep the context.
    旧版接收和兼容粘贴会使用剪贴板。检查更新会先核对 GitHub 校验值，安装前再次确认。
 
 繁體中文
+完全結束 Codex 後，從 Codex (MewRelay) 啟動。看到「已連接」後，可在最小化或檢視其他聊天時回覆。原捷徑保留一般模式。
 從 ChatRelay 升級時，先儲存草稿並結束舊版，再執行新安裝程式。按一下系統匣圖示開啟管理台，按右鍵使用快捷項目。
 有權使用的本機聊天可先拖入 MD 再換帳號，也可以換好帳號後開啟其他帳號的本機預覽，再從快速搜尋拖出。
 雲端聊天優先拖曳選取的文字。分享連結接收須手動開啟。送出或 Ctrl + Enter 會真的將回覆提交給 Codex。
 排隊不代表已執行。權限請回原視窗核對。暫存架每項保留 30 分鐘。
 
 日本語
+Codex を完全に終了し、Codex (MewRelay) から起動します。接続後は最小化中や他の会話を見ながらでも返信できます。元のショートカットで通常起動できます。
 ChatRelay の下書きを保存し、旧版を終了してから新しいインストーラーを実行します。トレイのアイコンをクリックすると設定、右クリックでショートカットを開けます。
 許可されたローカル履歴は、切り替え前に MD へドラッグするか、切り替え後に別アカウントのローカル表示を有効にして検索できます。
 クラウドでは選択した文章を渡せます。共有リンクの受信は手動です。送信または Ctrl + Enter で実際に Codex に送ります。
 キューへの登録後は元のチャットで実行状況を確認してください。権限の確認も元の画面で行います。棚の保存期間は 30 分です。
 
 한국어
+Codex를 완전히 종료한 후 Codex (MewRelay)로 시작하세요. 연결되면 최소화하거나 다른 대화를 보면서 답할 수 있습니다. 일반 모드는 원래 바로 가기를 사용하세요.
 ChatRelay 초안을 저장하고 기존 앱을 종료한 뒤 새 설치 프로그램을 실행하세요. 트레이 아이콘을 클릭하면 설정, 오른쪽 클릭하면 바로가기가 열립니다.
 허용된 로컬 대화는 계정을 바꾸기 전에 MD로 끌거나, 바꾼 후 다른 계정의 로컬 미리보기를 켜고 검색해서 끌 수 있습니다.
 클라우드에서는 선택한 텍스트를 옮길 수 있습니다. 공유 링크 수신은 수동입니다. 전송 또는 Ctrl + Enter를 누르면 Codex에 실제 제출됩니다.

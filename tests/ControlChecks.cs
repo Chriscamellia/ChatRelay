@@ -47,6 +47,8 @@ partial class Relay
             check(m.Order==FeatureSet.Defaults && m.Size==6,"default quick entries");
             check(m.Search("换号").Any(x=>x.Id=="local") && m.Search("小猫").Any(x=>x.Id=="desktop") &&
                 m.Search("开会").First().Id=="privacy","natural-language aliases");
+            check(m.Search("后台 最小化").Any(x=>x.Id=="linked") && m.Search("background launch").First().Id=="linked",
+                "the optional background launcher is easy to find");
             check(m.Search("ＰＲＯＭＰＴ").First().Id=="reply" && m.Search("Ctrl  空格").First().Id=="key" &&
                 !m.Search("  ").Any() && !m.Search("zzzz-no-hits").Any(),"search does not require an exact label");
             foreach(var f in m.All)
@@ -133,7 +135,7 @@ partial class Relay
                 using(var form=new ControlCenter(r,1))
                 {
                     form.FormBorderStyle=FormBorderStyle.None;
-                    form.ClientSize=new Size(956,672);
+                    form.ClientSize=new Size(956,750);
                     form.ShowInTaskbar=false;
                     form.Show();
                     form.Examples(lang);

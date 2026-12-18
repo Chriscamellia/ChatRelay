@@ -26,7 +26,7 @@ sealed class InlineComposer : UserControl
     int index;
     PromptTarget target;
     string message="";
-    bool loading,initializing,sending,checking,offerQueue,asMessage,ready,dark,receiptLocked,wasQueued,review;
+    bool loading,initializing,sending,checking,offerQueue,asMessage,ready,dark,receiptLocked,wasQueued,review,linkReady;
     string lastSubmitted="";
     bool CanQueue {get{return ready && !receiptLocked && !Asking && target!=null &&
         (target.Question==null || target.Question.RequestId==null) && (offerQueue || target.Running);}}
@@ -388,7 +388,10 @@ sealed class InlineComposer : UserControl
             desktop?T("发到本轮","Send now"):T("发送给 Codex","Send to Codex");
         send.AccessibleName=send.Text;
         send.Forward=more;
-        hint.SetToolTip(send,send.Text+"  ·  Ctrl + Enter"+(desktop?T("\n仅在对应原聊天中发送，不自动排队","\nUse the matching open chat. No automatic queue."):""));
+        bool linked=linkReady=DesktopChannel.Ready;
+        hint.SetToolTip(send,send.Text+"  ·  Ctrl + Enter"+(linked?
+            T("\n后台已连接，无需打开对应聊天","\nConnected. No need to open this chat."):
+            desktop?T("\n要后台回复，请用喵传启动 Codex","\nFor background replies, start Codex with MewRelay."):""));
         send.Enabled=!String.IsNullOrWhiteSpace(prompt.Text);
         queue.Enabled=CanQueue && send.Enabled;
         send.Invalidate();
@@ -398,6 +401,9 @@ sealed class InlineComposer : UserControl
         if(asMessage && target.Question!=null) info=CanQueue?T("↑ 直接发","↑ Send now"):T("普通消息","New message");
         if(target.Row.Local) info=PromptTarget.LocalSend(app.MayReadLocal)?
             (CanQueue && target.Question!=null?T("↑ 直接发","↑ Send now"):CanQueue?T("本机 · ↑ 直接发送","Local · ↑ Send now"):T("本机 · 当前账号发送","Local · Current login")):T("跨账号 · 需确认","Confirm account");
+        if(linked && !more && (!target.Row.Local || PromptTarget.LocalSend(app.MayReadLocal)))
+            info=Asking?T("后台 · 发送回答","Reply in background"):target.Row.Local?
+                T("后台 · 当前账号","Current login"):T("后台已连接","Connected");
         if(review) info=T("未确认 · 编辑前请核对","Unconfirmed · Check");
         Info(info,review || target.Row.Local && !PromptTarget.LocalSend(app.MayReadLocal));
     }
@@ -516,6 +522,7 @@ sealed class InlineComposer : UserControl
                 }
             }
             if(IsDisposed || receiptLocked || !ready || !Visible || snap==null) return;
+            if(!review && DesktopChannel.Ready!=linkReady) UpdateSend();
             if(!HasInput && !offerQueue && !review)
             {
                 var latest=await Task.Run(()=>PromptTarget.Resolve(owner,id,permit));
@@ -611,7 +618,7 @@ sealed class InlineComposer : UserControl
             if(IsDisposed || Preferences.Privacy) return;
             if(result==PromptDispatch.Result.Queued || result==PromptDispatch.Result.Unknown || result==PromptDispatch.Result.Desktop)
                 AwaitReceipt(receipt,result==PromptDispatch.Result.Queued);
-            else Accepted(result==PromptDispatch.Result.Started?T("已开始新一轮","Turn started"):
+            else Accepted(answer?T("已交回答案","Answers returned"):result==PromptDispatch.Result.Started?T("已开始新一轮","Turn started"):
                 result==PromptDispatch.Result.Steered?T("本轮已接收","Message received"):T("已交回答案","Answers returned"));
         }
         catch(Exception ex)
