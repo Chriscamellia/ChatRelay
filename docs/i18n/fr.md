@@ -10,6 +10,10 @@ Survolez le titre d’une conversation dans la barre latérale de Codex. La bull
 
 ChatRelay devient MewRelay for Codex. Enregistrez vos brouillons, quittez l’ancienne version et lancez `MewRelay-Setup-x64.exe`. Les réglages et les favoris chiffrés sont conservés. Cliquez sur l’icône de la zone de notification pour ouvrir le panneau de contrôle. Un clic droit affiche jusqu’à six raccourcis. Le chaton et le centre d’activité ont accès aux mêmes conversations locales autorisées. Après un changement de compte, cliquez sur le titre pour suivre la tâche.
 
+### [Version facultative · Répondre en arrière-plan](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v1.2.0-background.1)
+
+Envoyez un message depuis l’aperçu quand Codex est réduit ou affiche une autre discussion. Le programme met à jour MewRelay. Quittez complètement Codex, puis ouvrez **Codex (MewRelay)** pour activer le relais local. Le raccourci habituel reste disponible.
+
 ### v1.1.1 · Changer de compte et répondre depuis l’aperçu
 
 1. Installez MewRelay ou décompressez le ZIP et lancez `MewRelay.exe`. Avant une mise à jour, terminez le transfert en cours et quittez l’ancienne version depuis la zone de notification.
