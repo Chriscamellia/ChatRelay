@@ -10,7 +10,7 @@ Arahkan penunjuk ke judul percakapan di bilah sisi Codex untuk membaca pesan tan
 
 ChatRelay kini bernama MewRelay for Codex. Simpan draf, tutup aplikasi lama, lalu jalankan `MewRelay-Setup-x64.exe` untuk mempertahankan pengaturan dan favorit terenkripsi. Klik ikon di baki sistem untuk membuka pengaturan, atau klik kanan untuk mengakses hingga enam pintasan. Daftar tugas kucing menggunakan akses riwayat lokal yang sama dengan pusat aktivitas. Setelah berganti akun, klik judul tugas untuk melihat perkembangannya.
 
-### v1.1.0 · Berpindah akun dan membalas dari pratinjau
+### v1.1.1 · Berpindah akun dan membalas dari pratinjau
 
 1. Pasang aplikasi atau ekstrak ZIP dan jalankan `MewRelay.exe`. Sebelum memperbarui, selesaikan transfer dan tutup versi lama dari baki sistem.
 2. Seret judul obrolan ke kanan. Pilih tautan, Markdown, satu atau lima putaran terakhir, ringkasan tugas, atau berkas yang diubah. Setelah dilepas, tetikus bisa langsung digerakkan. Jika judul sama, periksa tanggal dan ruang kerja.

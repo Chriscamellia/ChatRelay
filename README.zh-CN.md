@@ -8,7 +8,7 @@
 </p>
 <p align="center"><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest"><strong>已更新到 v1.1.0</strong></a> · <a href="#从-chatrelay-升级">旧版升级办法</a> · 桌面小猫 · 气泡内直接回复 · <a href="CHANGELOG.md">更新记录</a></p>
+<p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest"><strong>已更新到 v1.1.1</strong></a> · <a href="#从-chatrelay-升级">旧版升级办法</a> · 桌面小猫 · 气泡内直接回复 · <a href="CHANGELOG.md">更新记录</a></p>
 
 <p align="center"><img src="docs/preview-zh.png" width="740" alt="悬停聊天预览，查看本轮操作、文件和历史消息"></p>
 
@@ -44,9 +44,13 @@
 
 在悬停、固定预览或小猫任务预览里点「写提示词」或「回答问题」。输入框在气泡底部展开，上方保留原对话。核对标题，悬停状态文字可看聊天编号末尾。点圆角选项，或者自己输入。多题用左右箭头切换，选项只填到编辑框，答完再统一提交。
 
-**点发送或按 Ctrl + Enter 会真实提交给 Codex。** 单按 Enter 换行。空闲聊天可以开始新一轮，由 MewRelay 启动的任务可以在本轮继续。桌面客户端占用的任务可能进入 Codex 队列。「已排队」只说明队列已接收，执行情况请在原聊天核对。未拿到可靠回执时不会自动重发。权限、键鼠控制等敏感请求仍由你在原客户端确认。
+**普通提示词可以直接发送，也可以排队。** 点绿色箭头或按 Ctrl + Enter 直接发，单按 Enter 换行。希望等这一轮结束再处理时，点「排到下轮」。点选项只填入答案，确认后点箭头提交。回答问题不会自动排到下一轮。
 
-直接发送需要受支持的 Windows Codex 桌面组件，且当前登录核对一致。向其他工作区的本机记录提交前，会单独询问是否允许当前登录使用它的历史。
+<p align="center"><img src="docs/prompt-zh.png" width="360" alt="跨账号发送气泡，绿色箭头直接发送，另有排到下轮按钮"></p>
+
+空闲聊天可开始新一轮。对于 Codex 桌面端正在处理的聊天，请让对应页面在一个未最小化的窗口里打开。喵传会核对账号、聊天编号、标题和当前问题，再操作原窗口的发送控件。遇到草稿冲突、控件不可用或只有排队按钮时，气泡会保留内容并说明原因。收到「未确认」提示时请先检查原聊天，喵传不会自动重发。权限、键鼠控制等请求仍在原客户端处理。
+
+**换号后继续本机聊天**　打开「功能管理台 → 隐私与账号」，开启「跨账号预览」。需要经常从气泡回复时，再开启「跨账号直接发送」，以后点发送即可，无需每条确认。此项默认关闭，关闭跨账号预览时也会关闭。换号后重新打开气泡，发送使用当前登录，Codex 可能将原聊天历史用于模型请求。只继续你有权使用的记录。
 
 ## 切到其他软件，小猫帮你看进度
 

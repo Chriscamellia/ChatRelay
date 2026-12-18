@@ -21,9 +21,7 @@ partial class Relay
         if(!Ready) return;
         if(desk==null || desk.IsDisposed) desk=new ShelfWindow(this,Dark);
         desk.Reload(select,favorites);
-        if(!desk.Visible) desk.Show();
-        if(desk.WindowState==FormWindowState.Minimized) desk.WindowState=FormWindowState.Normal;
-        desk.Activate();
+        ShowRequestedTool(desk);
     }
 
     void ShelfChanged(ShelfItem select=null)

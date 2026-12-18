@@ -112,7 +112,9 @@ sealed class PromptTarget
 {
     internal ChatRef Row;
     internal ChatQuestion Question;
-    internal bool Queued {get{return Row.State=="inProgress";}}
+    internal static bool LocalSend(bool permitted)
+    {return permitted && !Preferences.Privacy && Preferences.Flag("LocalSend");}
+    internal bool Running {get{return Row.State=="inProgress";}}
     internal string Name {get{return BubbleInfo.Clean(Row.Title,120)+"  ·  "+Row.Id.Substring(Row.Id.Length-6);}}
     internal static PromptTarget Resolve(string owner,string id,bool permit)
     {

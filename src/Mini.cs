@@ -30,6 +30,7 @@ sealed class MiniHistory
             State;
         public long Ord;
         public int Number;
+        public bool LimitReached;
         public List<Message> Items = new List<Message>();
     }
 
@@ -59,6 +60,7 @@ sealed class MiniHistory
             Id = turn[0],
             Start=turn[3],
             State = turn[1],
+            LimitReached=turn[1]=="failed" && TurnEvidence.LimitReached(db,chat,turn[0]),
             Ord = long.Parse(turn[2]),
             Stamp = "",
         };
@@ -577,6 +579,7 @@ sealed partial class TipCard
             asking ? Ui.T("等你回复", "Your turn")
             : history.Running ? Ui.T("进行中", "Running")
             : TurnEvidence.Paused(history.Turns.Last().State) ? Ui.T("已暂停", "Paused")
+            : history.Turns.Last().LimitReached ? Ui.T("额度已用尽","Usage limit")
             : history.Turns.Last().State == "failed" ? Ui.T("未完成", "Failed")
             : Ui.T("聊天预览", "Preview");
         var highlight=dark?Color.FromArgb(102,234,203):Color.FromArgb(0,113,100);

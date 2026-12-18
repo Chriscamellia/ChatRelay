@@ -20,9 +20,6 @@ sealed class SceneSource
     static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
 
     [DllImport("user32.dll")]
-    public static extern bool IsWindowVisible(IntPtr hwnd);
-
-    [DllImport("user32.dll")]
     static extern bool IsHungAppWindow(IntPtr hwnd);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -54,7 +51,7 @@ sealed class SceneSource
 
     public static bool IsAppWindow(IntPtr w, int id)
     {
-        if (w == IntPtr.Zero || Native.Pid(w) != id || !IsWindowVisible(w))
+        if (w == IntPtr.Zero || Native.Pid(w) != id || !Native.IsWindowVisible(w))
             return false;
         var cls = new StringBuilder(90);
         GetClassName(w, cls, cls.Capacity);

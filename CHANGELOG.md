@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.1 · 2026-12-18
+
+- Send now and Queue next are separate actions. A question never waits behind its own turn. MewRelay checks the active desktop page and exact question before submitting to the native controls. Unconfirmed delivery keeps the draft and never retries on its own.
+- Added optional cross-account sending alongside local previews. The active login is always checked. Access changes invalidate existing editors. Quota failures and a newly running retry have distinct status labels.
+- Fixed long question wrapping and a Windows Traditional Chinese label conversion issue.
+- Fixed the control center staying hidden after a background launch. A click on the tray icon, the tray menu or the desktop shortcut now checks whether Windows actually displayed the window. Restoring a hidden or minimized manager keeps its page and settings.
+- Kept the first open request during startup and recovered windows left on a disconnected display. The same visibility check covers Quick search, Shelf, Activity and file changes. Passive previews and the kitten keep their existing focus behavior.
+- If you cannot open the 1.1.0 updater, finish transfers, save drafts, quit MewRelay from the tray and run the [latest installer](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest/download/MewRelay-Setup-x64.exe). Existing settings are retained.
+
+**中文**　气泡里点箭头或按 Ctrl + Enter 直接发送，普通提示词可另选「排到下轮」。问答不再自动排队，未确认时保留草稿。支持在「隐私与账号」单独开启跨账号直接发送。改善长问题显示，区分额度用尽和重新运行。
+
+修复从后台启动后管理台点不开的问题。托盘左键、右键「功能管理台」和桌面快捷方式都能恢复窗口。旧版打不开时，请先完成中转并保存草稿，右键托盘退出 MewRelay，直接运行新版安装程序，无需先卸载。
+
 ## 1.1.0 · MewRelay for Codex (喵传) · 2026-12-18
 
 ChatRelay is now **MewRelay for Codex**. [Upgrading from ChatRelay](README.md#upgrading-from-chatrelay) · [旧版升级办法](README.zh-CN.md#从-chatrelay-升级)

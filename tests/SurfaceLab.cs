@@ -110,11 +110,53 @@ partial class Relay
                     Require(preview.Editing && preview.Location==start && field.Text==target.Question.Rows[0].Value,"reopen keeps draft");
                     buttons.Single(b=>b.Text=="›").PerformClick();
                     field.Text=pick("为底部预留安全距离。","Leave room for the bottom inset.");
-                    Require(target.Question.Rows[1].Value==field.Text && buttons.Any(b=>b.Text==pick("加入 Codex 队列","Queue in Codex") && b.Enabled),
-                        "free answer enables explicit queue for a desktop-owned turn");
+                    Require(target.Question.Rows[1].Value==field.Text && buttons.Any(b=>b.Text==pick("发送回答","Send answers") && b.Enabled) &&
+                        !buttons.Any(b=>b.Visible && b.Text==pick("排到下轮","Queue next")),
+                        "answers go to the current question with no deferred queue");
                     buttons.Single(b=>b.Text=="‹").PerformClick();
                     Require(field.Text==target.Question.Rows[0].Options[0] && !PromptDispatch.Busy,"page navigation preserves the whole draft");
+                    target.Question=new ChatQuestion{Chat=p.Id,Turn=target.Row.Turn,Item="call_detailed"};
+                    var longQuestion=new Choice{Title=pick(
+                        "演示版已经发布。修复会先在本机验证，下一版会替换下载页面的默认安装包。是否也要把修复同步到公开发布页，并保留上个版本的安装说明？",
+                        "The demo is live. After local verification, should we also publish the update and keep the installation notes for the previous version?")};
+                    longQuestion.Options.Add(pick("验证后同步发布","Publish after testing"));
+                    longQuestion.Options.Add(pick("仅更新本机","Local update only"));
+                    target.Question.Rows.Add(longQuestion);
+                    prompt.BindTarget(target);
+                    var titleBox=prompt.Controls.OfType<TextBox>().Single(c=>c.ReadOnly);
+                    Require(titleBox.ScrollBars==ScrollBars.Vertical ||
+                        (titleBox.GetLineFromCharIndex(titleBox.TextLength-1)+1)*titleBox.Font.Height<=titleBox.Height,
+                        "the last native question line is visible or scrollable");
+                    Snapshot(preview,dark,"long-question");
                     target.Question=null;
+                    prompt.BindTarget(target);
+                    field.Text=pick("再检查一下这个步骤。","Check this step again.");
+                    Require(buttons.Any(b=>b.Enabled && b.Text==pick("发到本轮","Send now")) &&
+                        buttons.Any(b=>b.Enabled && b.Visible && b.Text==pick("排到下轮","Queue next")),
+                        "separate immediate and deferred delivery for prompts");
+                    bool wasLocal=target.Row.Local;
+                    var originalSettings=Preferences.TestSettings;
+                    var originalTips=panel.tips;
+                    Preferences.TestSettings=new System.Collections.Generic.Dictionary<string,object>();
+                    Preferences.Set("LocalPreview",true);
+                    Preferences.Set("LocalSend",true);
+                    panel.tips=new TipService(()=>true,()=>{});
+                    target.Row.Local=true;
+                    prompt.BindTarget(target);
+                    Require(PromptTarget.LocalSend(panel.MayReadLocal) &&
+                        prompt.Controls.OfType<Label>().Any(b=>b.Text==pick("本机 · ↑ 直接发送","Local · ↑ Send now")),
+                        "opted-in cross-account prompts use both delivery actions without reconfirming");
+                    Snapshot(preview,dark,"now-or-queue");
+                    prompt.Failure(pick("Codex 当前只提供排队。要直接发送，请在 Codex 设置 → 常规 → 后续消息处理方式选「引导」。",
+                        "Queue mode is on. For direct sending, choose Steer in Codex Settings → General → Follow-up behavior."));
+                    Snapshot(preview,dark,"queue-only");
+                    Require(field.Enabled && field.TextLength!=0 && !field.ReadOnly &&
+                        buttons.Any(b=>b.Enabled && b.Visible && b.Text==pick("排到下轮","Queue next")),
+                        "queue-only desktop explanation preserves draft and explicit queue action");
+                    target.Row.Local=wasLocal;
+                    panel.tips.Dispose();
+                    panel.tips=originalTips;
+                    Preferences.TestSettings=originalSettings;
                     target.Row.State="completed";
                     prompt.BindTarget(target);
                     field.Text=pick("把刚才的两个筛选项也加到平板布局里，再检查一遍。","Add both filters to the tablet layout and check the result.");
@@ -157,6 +199,15 @@ partial class Relay
                                 "delayed receipt unlocks the next prompt without duplicate transmission");
                         }
                         finally {p.Execute(Profile.History,"DELETE FROM thread_items WHERE item_id='item62'");}
+                        box.Text=pick("保留我的输入","Keep my text");
+                        string held=box.Text;
+                        var unconfirmed=new DispatchReceipt();
+                        unconfirmed.Begin(new ChatRef{Id=p.Id,Owner=owner},"missing-id");
+                        inline.AwaitReceipt(unconfirmed,false);
+                        unconfirmed.SimulateDelay();
+                        for(int i=0;box.ReadOnly && i<80;i++) await Task.Delay(40);
+                        Require(!box.ReadOnly && box.Text==held && box.Enabled && !PromptDispatch.Busy,
+                            "missing receipt restores editing with no automatic retry");
                         hover.Dismiss();
                         Require(panel.editors.Count==0 && !hover.Editing,"dismissed hover releases drafts");
                     }

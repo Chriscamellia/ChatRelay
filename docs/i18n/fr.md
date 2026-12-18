@@ -10,7 +10,7 @@ Survolez le titre d’une conversation dans la barre latérale de Codex. La bull
 
 ChatRelay devient MewRelay for Codex. Enregistrez vos brouillons, quittez l’ancienne version et lancez `MewRelay-Setup-x64.exe`. Les réglages et les favoris chiffrés sont conservés. Cliquez sur l’icône de la zone de notification pour ouvrir le panneau de contrôle. Un clic droit affiche jusqu’à six raccourcis. Le chaton et le centre d’activité ont accès aux mêmes conversations locales autorisées. Après un changement de compte, cliquez sur le titre pour suivre la tâche.
 
-### v1.1.0 · Changer de compte et répondre depuis l’aperçu
+### v1.1.1 · Changer de compte et répondre depuis l’aperçu
 
 1. Installez MewRelay ou décompressez le ZIP et lancez `MewRelay.exe`. Avant une mise à jour, terminez le transfert en cours et quittez l’ancienne version depuis la zone de notification.
 2. Faites glisser le titre vers la droite. Choisissez un lien, le texte Markdown, le dernier échange, les cinq derniers, un résumé de la tâche ou les fichiers modifiés. Vous pouvez déplacer la souris dès que vous relâchez le bouton. Si deux titres coïncident, vérifiez la date et l’espace de travail.

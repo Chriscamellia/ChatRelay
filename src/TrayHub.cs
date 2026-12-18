@@ -10,18 +10,10 @@ partial class Relay
     {
         if(busy || previewing || Preferences.Privacy) return;
         if(hub==null || hub.IsDisposed)
-        {
             hub=new Hub(()=>PermitLocal,tips.Inbox,(r,k)=>LoadTransfer(null,r,k),
                 message=>pins.Add(message),TipCard.DarkMode(tips.Theme));
-            hub.SelectTab(page);
-            hub.Show();
-        }
-        else
-        {
-            hub.WindowState=FormWindowState.Normal;
-            hub.SelectTab(page);
-            hub.Activate();
-        }
+        hub.SelectTab(page);
+        ShowRequestedTool(hub);
     }
     internal void FollowingChanged()
     {

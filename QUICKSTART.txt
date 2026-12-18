@@ -1,4 +1,4 @@
-﻿MewRelay for Codex   ·   Windows x64   ·   1.1.0
+﻿MewRelay for Codex   ·   Windows x64   ·   1.1.1
 English / 简体中文 / 繁體中文 / 日本語 / 한국어
 
 Moving from ChatRelay? Finish transfers and save drafts before quitting the old tray app.
@@ -14,7 +14,9 @@ Switch accounts. Keep the context.
 4. For a cloud chat, drag selected text or use the selected-text panel in a compatible window. Link · 60s is optional.
    Check the sharing audience in the original client. Never copy a different share link while reception is active.
 5. Hover over a chat. Scroll inside the bubble. Pin it, select messages or open Files.
-   Prompt and Answer submit to Codex only when you press Send or Ctrl + Enter. Verify the target. Queued items may wait.
+   The arrow or Ctrl + Enter sends now. Queue next is a separate choice for prompts. Answers never wait behind their own turn.
+   Keep an active desktop chat visible. Check missing receipts before retrying. To skip repeated confirmation, opt in to
+   Cross-account sending under Privacy & accounts. Codex may use the original history with the current login.
    Confirm permissions and input control in the original app. Review sensitive text and your organization's rules.
 6. Desktop status starts off. Choose a kitten or strip in Desktop & alerts. Enable Show tasks on click, switch apps and select a title to preview it.
    Show new tasks briefly reveals the list. Enable Ctrl + Alt + Space in General for quick search. Use Privacy mode before screen sharing.
@@ -34,7 +36,9 @@ Switch accounts. Keep the context.
 4. 云端优先拖入选定的文字，或在支持的窗口用「私密选文」。点「链接 60 秒」才会等待新复制的分享链接。
    在原窗口先核对分享范围，接收期间不要复制其他链接。
 5. 悬停时在气泡里滚动、固定、选片段或查看文件。点击「写提示词」「回答问题」可编辑文字。
-   点发送或 Ctrl + Enter 会真实提交到 Codex。已排队的消息可能尚未执行。权限和键鼠请求请在原窗口处理。
+   点箭头或按 Ctrl + Enter 直接发送。普通提示词可另选「排到下轮」。回答问题不会自动排队。
+   桌面端正在运行的聊天请保留原页面。回执不明时先核对原聊天。权限和键鼠请求请在原窗口处理。
+   切换账号后重新打开预览。「隐私与账号 → 跨账号直接发送」可免去逐条确认，Codex 可能用当前账号处理原聊天历史。
 6. 桌面提醒默认关闭。在「小猫与提醒」选小猫或状态条，打开「点击小猫查看运行任务」。切到其他软件后点任务预览。
    还可以开启「有新任务时展开列表」。在「通用设置」可打开快速搜索快捷键 Ctrl + Alt + 空格。
 7. 暂存架每项保留 30 分钟，收藏由当前 Windows 用户加密保存。共享屏幕前建议开隐私模式。

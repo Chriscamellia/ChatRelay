@@ -311,8 +311,8 @@ partial class Relay
     void OpenQuick()
     {
         if(!Ready) return;
-        if(finder==null || finder.IsDisposed) {finder=new QuickWindow(this);finder.Show();}
-        else {finder.WindowState=FormWindowState.Normal;finder.Activate();}
+        if(finder==null || finder.IsDisposed) finder=new QuickWindow(this);
+        ShowRequestedTool(finder);
     }
     void ClearKey()
     {

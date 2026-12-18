@@ -6,6 +6,17 @@ using System.Text.RegularExpressions;
 // "final_answer" while a turn is still running or being interrupted.
 static class TurnEvidence
 {
+    internal static bool LimitReached(TipStore db,string chat,string turn)
+    {
+        try
+        {
+            return db.Query(@"SELECT 1 FROM thread_turns WHERE thread_id=? AND turn_id=?
+                AND status='failed' AND json_valid(error_json) AND
+                json_extract(error_json,'$.codexErrorInfo')='usageLimitExceeded' LIMIT 1",
+                chat,turn).Count==1;
+        }
+        catch(System.IO.IOException) {return false;} // Older history stores have no error_json.
+    }
     internal static bool Paused(string status)
     {
         return status=="interrupted" || status=="paused" || status=="cancelled" || status=="canceled"

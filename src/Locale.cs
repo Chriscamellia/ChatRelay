@@ -33,7 +33,7 @@ static class Locale
                 string value;
                 if(traditional.TryGetValue(zh,out value)) return value;
                 var buffer=new StringBuilder(zh.Length*3+16);
-                if(LCMapStringEx("zh-CN",0x04000000,zh,zh.Length,buffer,buffer.Capacity,
+                if(LCMapStringEx("zh-CN",0x04000000,zh,-1,buffer,buffer.Capacity,
                     IntPtr.Zero,IntPtr.Zero,IntPtr.Zero)>0)
                     return traditional[zh]=buffer.ToString();
                 return zh;
@@ -260,6 +260,33 @@ static class Locale
         { "Drag selected text. Files and private links are excluded.", new[]{ "選択したテキストをドラッグしてください。ファイルや非公開リンクは対象外です。", "선택한 텍스트를 끌어오세요. 파일과 비공개 링크는 제외됩니다." } },
         { "Check the selection and try again.", new[]{ "選択内容を確認し、もう一度お試しください。", "선택 내용을 확인하고 다시 시도하세요." } },
         { "Hide previews and desktop status. Pause transfers, clear the shelf and drafts. Keep favorites.", new[]{ "プレビューとデスクトップ表示を隠し、転送を止め、棚と下書きを消去します。お気に入りは残ります。", "미리 보기와 데스크톱 상태를 숨기고 전달을 일시 중지하며 선반과 초안을 지웁니다. 즐겨찾기는 유지됩니다." } },
+        { "Answer all in Codex", new[]{ "複数の質問は Codex で回答してください", "여러 질문은 Codex에서 답하세요" } },
+        { "Answers cannot be queued", new[]{ "回答は送信予約できません", "답변은 대기열에 추가할 수 없습니다" } },
+        { "Cannot verify chat", new[]{ "チャットを確認できません", "채팅을 확인할 수 없습니다" } },
+        { "Check draft in Codex", new[]{ "Codex の下書きを確認してください", "Codex에서 초안을 확인하세요" } },
+        { "Codex has a draft", new[]{ "Codex に下書きがあります", "Codex에 초안이 있습니다" } },
+        { "Cross-account sending", new[]{ "アカウントを切り替えて送信", "계정 간 바로 전송" } },
+        { "Continue local chats with the current login on Send, without asking each time. Codex may use the original history.", new[]{ "送信時に毎回確認せず、現在のアカウントでローカルの会話を続けます。Codex は元の履歴を使用できます。", "매번 확인하지 않고 현재 계정으로 로컬 대화를 계속합니다. Codex가 이전 기록을 사용할 수 있습니다." } },
+        { "Different choice in Codex", new[]{ "Codex では別の回答が選択されています", "Codex에서 다른 항목을 선택했습니다" } },
+        { "Duplicate title · Use Codex", new[]{ "同じ名前のため Codex で送信してください", "같은 이름이 있습니다. Codex에서 전송하세요" } },
+        { "Leave the submission alone and start a new message", new[]{ "送信した内容を残して新しいメッセージを書く", "기존 제출을 유지하고 새 메시지 작성" } },
+        { "Local · Current login", new[]{ "ローカル · 現在のアカウント", "로컬 · 현재 계정" } },
+        { "Queue next", new[]{ "次のターン", "다음 차례" } },
+        { "Queue for the next turn", new[]{ "次のターンに送信予約", "다음 차례에 전송" } },
+        { "Queued · Next turn", new[]{ "予約済み · 次のターン", "대기 중 · 다음 차례" } },
+        { "Refresh to review first", new[]{ "先に更新して確認してください", "먼저 새로 고침하세요" } },
+        { "Send now", new[]{ "今すぐ送信", "바로 보내기" } },
+        { "Show this chat in Codex", new[]{ "この会話を Codex で開いてください", "Codex에서 이 대화를 여세요" } },
+        { "Unconfirmed · Check", new[]{ "未確認 · 要確認", "미확인 · 확인 필요" } },
+        { "Unconfirmed · Draft kept", new[]{ "未確認 · 下書き保存中", "미확인 · 초안 유지" } },
+        { "Usage limit", new[]{ "利用上限", "사용 한도 도달" } },
+        { "\nUse the matching open chat. No automatic queue.", new[]{ "\n対象の会話を開いてください。自動予約はしません。", "\n해당 대화를 여세요. 자동으로 대기열에 추가하지 않습니다." } },
+        { "↑ Send now", new[]{ "↑ 今すぐ送信", "↑ 바로 보내기" } },
+        { "Restore Codex before sending.", new[]{ "送信する前に Codex のウィンドウを戻してください。", "전송하기 전에 Codex 창을 복원하세요." } },
+        { "Multiple Codex windows. Send in the original chat.", new[]{ "複数の Codex ウィンドウがあります。元の会話で送信してください。", "Codex 창이 여러 개 열려 있습니다. 원래 대화에서 보내세요." } },
+        { "Queue mode is on. For direct sending, choose Steer in Codex Settings → General → Follow-up behavior.", new[]{ "すぐに送信するには Codex の設定 → 一般でフォローアップの動作を「Steer」にしてください。", "바로 보내려면 Codex 설정 → 일반에서 후속 메시지 동작을 Steer로 변경하세요." } },
+        { "Local · ↑ Send now", new[]{ "ローカル · ↑ 今すぐ", "로컬 · ↑ 바로 보내기" } },
+        { "Not sent · Draft kept", new[]{ "未送信 · 下書き保存中", "미전송 · 초안 유지" } },
         { "Cross-account previews", new[]{ "アカウント間のプレビュー", "계정 간 미리 보기" } },
         { "Search and drag text from authorized local chats after switching accounts.", new[]{ "アカウントを切り替えた後も、許可したローカルチャットを検索して本文をドラッグできます。", "계정을 전환한 후에도 허용한 로컬 채팅을 검색하고 텍스트를 끌어 놓을 수 있습니다." } },
         { "Other workspace alerts", new[]{ "他のワークスペースの通知", "다른 워크스페이스 알림" } },

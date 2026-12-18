@@ -248,6 +248,7 @@ static partial class Suite
         {
             Native.SetProcessDpiAwarenessContext(new IntPtr(-4));
             Application.EnableVisualStyles();
+            if(args.Length==2 && args[0]=="--desktop-lab" && args[1]=="launch") return Relay.LaunchLab();
             if(args.Length==2 && args[0]=="--desktop-lab") return DesktopLab(args[1]=="dark");
             if(args.Length==2 && args[0]=="--loopback") return ServerCheck(args[1]);
             if(args.Length==1 && args[0]=="--menus") return Menus();
@@ -256,6 +257,7 @@ static partial class Suite
             Transfers();
             ThreadDrops();
             DeviceCases();
+            DeliveryCases();
             Commands();
             const string submenu="复制工作目录复制为markdown";
             Expect(MenuScan.LinkLabel("复制深度钅连接",submenu),"OCR split glyph inside Copy");

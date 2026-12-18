@@ -54,6 +54,12 @@ partial class Relay
             T("只读这台电脑上你有权查看的旧聊天。换号后可以搜索并拖出正文。","Search and drag text from authorized local chats after switching accounts."),
             "账号 帐号 旧账号 换号 跨号 跨账号 其他账号 历史 本机记录 本地聊天 工作区 team business switch account workspace",()=>PermitLocal,ConfigureLocal);
         Require(f,PrivateReason,"privacy");
+        f=set.Toggle(Section.Privacy,"localSend",T("跨账号直接发送","Cross-account sending"),
+            T("点发送时，用当前登录继续本机旧聊天，不再逐条询问。Codex 可能使用原聊天历史。",
+              "Continue local chats with the current login on Send, without asking each time. Codex may use the original history."),
+            "跨账号 发送 跨号 换号 直接回复 免确认 旧对话 答题 local send cross account",
+            ()=>PermitLocal && Preferences.Flag("LocalSend"),on=>Preferences.Set("LocalSend",on));
+        Require(f,()=>!PermitLocal?T("先开启跨账号预览","Enable cross-account previews first"):PrivateReason(),"local");
         f=set.Toggle(Section.Privacy,"other",T("其他工作区也提醒","Other workspace alerts"),
             T("允许已开启的提醒显示本机其他工作区的任务。","Include tasks from other local workspaces in active alerts."),
             "跨工作区 跨账号 通知 其他账户 其他账号 cross alerts",()=>tips.OtherAlerts,

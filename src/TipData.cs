@@ -416,6 +416,7 @@ static class ChatData
                     state =
                         working ? Ui.T("进行中", "Running")
                         : turn[1] == "completed" ? Ui.T("最近回复", "Latest reply")
+                        : turn[1]=="failed" && TurnEvidence.LimitReached(db,row[0],turn[0]) ? Ui.T("额度已用尽","Usage limit")
                         : turn[1] == "failed" ? Ui.T("未完成", "Failed")
                         : Ui.T("已暂停", "Paused");
                     var last = db.Query(

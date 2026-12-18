@@ -8,7 +8,7 @@
 </p>
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest"><strong>v1.1.0</strong></a> · <a href="#upgrading-from-chatrelay">Upgrade from ChatRelay</a> · Desktop kittens · Inline replies · <a href="CHANGELOG.md">Release notes</a></p>
+<p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest"><strong>v1.1.1</strong></a> · <a href="#upgrading-from-chatrelay">Upgrade from ChatRelay</a> · Desktop kittens · Inline replies · <a href="CHANGELOG.md">Release notes</a></p>
 
 <p align="center"><img src="docs/preview-en.png" width="740" alt="Preview of a second Codex chat with its latest file activity and navigation between turns"></p>
 
@@ -44,9 +44,13 @@ A deep link identifies the original chat. It does not grant access or import his
 
 Choose **Prompt** or **Answer** in a hover, pinned or kitten preview. The editor opens at the bottom of that same preview. Check the title and hover over the status line for the short ID. Select an option or type your own answer. Use the arrows for multiple questions. Choosing an option only fills the editor.
 
-**Send** or **Ctrl + Enter** submits real text to Codex. Enter inserts a line break. An idle thread can start a new turn. A turn managed by MewRelay can accept follow-up text. A busy desktop thread can queue a message. **Queued** means the queue acknowledged it. Check execution in the original chat. An uncertain receipt never triggers an automatic retry. Confirm system access, keyboard or mouse control and other permissions in Codex.
+**Send now** with the green arrow or Ctrl + Enter. Enter adds a line break. To wait until the current turn finishes, choose **Queue next** for a regular prompt. Answers go to the current question. MewRelay never queues an answer automatically.
 
-This feature requires a supported Windows Codex package and matching active login. A different local workspace needs separate confirmation. Dragging an item to another app always leaves sending up to you.
+<p align="center"><img src="docs/prompt-en.png" width="360" alt="A local chat with separate Send now and Queue next controls"></p>
+
+An idle chat can start a new turn. For work already running in the desktop client, keep that chat open in one visible, non-minimized window. MewRelay checks the login, chat ID, title and question before using the matching native controls. If a draft conflicts, the controls are unavailable or Codex only offers Queue, the preview keeps your draft and explains why. Check unconfirmed delivery in the original chat before retrying. Confirm permissions in Codex.
+
+**Continuing after an account switch** requires a supported Windows Codex package. In **Control center → Privacy & accounts**, enable **Cross-account previews**. Optionally enable **Cross-account sending** to skip repeated confirmation when you press Send. This is off by default and resets when local previews are disabled. Reopen the preview after switching accounts. Codex can use the original history under the current login. Only use conversations you have permission to continue.
 
 ## Keep an eye on work in the background
 

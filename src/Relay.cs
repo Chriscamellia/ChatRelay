@@ -57,6 +57,9 @@ static class Native
     public static extern bool IsIconic(IntPtr h);
 
     [DllImport("user32.dll")]
+    public static extern bool IsWindowVisible(IntPtr h);
+
+    [DllImport("user32.dll")]
     public static extern bool SetProcessDpiAwarenessContext(IntPtr c);
 
     [DllImport("user32.dll")]
@@ -633,7 +636,7 @@ partial class Relay : Form
         link=Preferences.Text("Format","link")!="md";
         SetupControls();
         ServerPulse.Configure(Preferences.Number("ServerPort",0));
-        tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left) ShowControls();};
+        tray.MouseClick+=TrayClicked;
         tray.Visible = true;
         try
         {
@@ -1901,19 +1904,22 @@ partial class Relay : Form
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         bool first;
+        // Create the signal before advertising the singleton. A second
+        // launch can arrive while the resident form is still initializing.
+        using (var channel = ControlRequests())
         using (var one = new Mutex(true, @"Local\ChatRelay.SingleInstance.v1", out first))
         {
             bool launch = args.Length == 1 && args[0] == "--open-client";
             if (!first)
             {
                 if (launch) OpenClient();
-                else if(WantsControls(args)) RequestControls();
+                else if(WantsControls(args)) RequestControls(channel);
                 return;
             }
             using (var f = new Relay())
             {
                 var h = f.Handle;
-                f.Listen();
+                f.Listen(channel);
                 if(args.Length==1) Upgrade.CleanRestart(args[0]);
                 if (launch)
                     f.BeginInvoke((MethodInvoker)OpenClient);

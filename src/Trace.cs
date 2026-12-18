@@ -208,7 +208,7 @@ partial class Relay
     {
         CloseTrace();
         trace=new TraceWindow(this,row,turn,anchor);
-        trace.Show();
+        ShowRequestedTool(trace);
     }
     void CloseTrace(){if(trace!=null && !trace.IsDisposed) trace.Close();}
 }

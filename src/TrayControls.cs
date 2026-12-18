@@ -7,8 +7,12 @@ using System.Windows.Forms;
 partial class Relay
 {
     ControlCenter controls;
+#if RELAY_TESTS
+    // A desktop lab must never wake the installed copy on the user's desktop.
+    static readonly string ShowName=@"Local\MewRelay.Tests.Controls."+Guid.NewGuid().ToString("N");
+#else
     const string ShowName=@"Local\MewRelay.ShowControls.v1";
-    EventWaitHandle requested;
+#endif
     RegisteredWaitHandle listener;
 
     internal static bool WantsControls(string[] args)
@@ -16,26 +20,24 @@ partial class Relay
         return args.Length==0 || (args.Length==1 && args[0]=="--controls");
     }
 
-    static void RequestControls()
+    static EventWaitHandle ControlRequests()
     {
-        try {using(var ev=EventWaitHandle.OpenExisting(ShowName)) ev.Set();}
-        catch(WaitHandleCannotBeOpenedException) {}
-        catch(UnauthorizedAccessException) {}
+        try {return new EventWaitHandle(false,EventResetMode.AutoReset,ShowName);}
+        catch(WaitHandleCannotBeOpenedException) {return null;}
+        catch(UnauthorizedAccessException) {return null;}
     }
-
-    void Listen()
+    static void RequestControls(EventWaitHandle channel)
     {
-        try
+        if(channel!=null) channel.Set();
+    }
+    void Listen(EventWaitHandle channel)
+    {
+        if(channel==null) return;
+        listener=ThreadPool.RegisterWaitForSingleObject(channel,(o,t)=>
         {
-            requested=new EventWaitHandle(false,EventResetMode.AutoReset,ShowName);
-            listener=ThreadPool.RegisterWaitForSingleObject(requested,(o,t)=>
-            {
-                try {if(!IsDisposed && IsHandleCreated) BeginInvoke((MethodInvoker)ShowControls);}
-                catch(InvalidOperationException) {}
-            },null,-1,false);
-        }
-        catch(WaitHandleCannotBeOpenedException) {}
-        catch(UnauthorizedAccessException) {}
+            try {if(!IsDisposed && IsHandleCreated) BeginInvoke((MethodInvoker)ShowControls);}
+            catch(InvalidOperationException) {}
+        },null,-1,false);
     }
     void SetupControls()
     {
@@ -57,23 +59,51 @@ partial class Relay
     void DisposeControls()
     {
         if(listener!=null) listener.Unregister(null);
-        if(requested!=null) requested.Dispose();
         if(controls!=null && !controls.IsDisposed) controls.Close();
+    }
+    void TrayClicked(object sender,MouseEventArgs e)
+    {
+        if(e.Button==MouseButtons.Left) ShowControls();
     }
     void ShowControls()
     {
         if(IsDisposed || Disposing || dismiss) return;
-        if(controls==null || controls.IsDisposed)
+        if(controls==null || controls.IsDisposed) controls=new ControlCenter(this);
+        else controls.RefreshState();
+        ShowRequestedTool(controls);
+    }
+
+    // For explicit user actions only. A process started with SW_HIDE may
+    // report Form.Visible even though Windows hid its first top-level form.
+    // Check the HWND too, including on the initial request. Never use this
+    // activation path for passive previews, the kitten or the relay strip.
+    static void ShowRequestedTool(Form tool)
+    {
+        if(tool.IsDisposed || tool.Disposing) return;
+        if(!tool.Visible) tool.Show();
+        if(tool.IsDisposed || !tool.IsHandleCreated) return;
+        if(tool.WindowState==FormWindowState.Minimized || Native.IsIconic(tool.Handle))
+            tool.WindowState=FormWindowState.Normal;
+        if(tool.WindowState==FormWindowState.Normal)
         {
-            controls=new ControlCenter(this);
-            controls.Show();
+            var title=Native.Rect(tool.Handle);
+            title.Height=Math.Min(title.Height,SystemInformation.CaptionHeight);
+            if(!Screen.AllScreens.Any(s=>Rectangle.Intersect(s.WorkingArea,title).Width>=80 &&
+                Rectangle.Intersect(s.WorkingArea,title).Height>=Math.Min(12,title.Height)))
+            {
+                var work=Screen.FromPoint(Cursor.Position).WorkingArea;
+                var size=new Size(Math.Min(tool.Width,work.Width),Math.Min(tool.Height,work.Height));
+                tool.Bounds=new Rectangle(work.Left+(work.Width-size.Width)/2,
+                    work.Top+(work.Height-size.Height)/2,size.Width,size.Height);
+            }
         }
-        else
+        if(!Native.IsWindowVisible(tool.Handle))
         {
-            if(controls.WindowState==FormWindowState.Minimized) controls.WindowState=FormWindowState.Normal;
-            controls.RefreshState();
-            controls.Activate();
+            const uint showInPlace=0x0040 | 0x0010 | 0x0004 | 0x0002 | 0x0001;
+            Native.SetWindowPos(tool.Handle,IntPtr.Zero,0,0,0,0,showInPlace);
         }
+        tool.BringToFront();
+        tool.Activate();
     }
     internal bool InvokeFeature(Feature f,int choice=-1)
     {

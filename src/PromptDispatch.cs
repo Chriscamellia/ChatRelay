@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 // hovering, previewing, typing or selecting an option. Only Submit calls it.
 static partial class PromptDispatch
 {
-    internal enum Result { Started,Steered,Queued,Replied,Unknown }
+    internal enum Result { Started,Steered,Queued,Replied,Desktop,Unknown }
     sealed class Session
     {
         internal string Chat,Owner,Turn="";
@@ -26,6 +26,8 @@ static partial class PromptDispatch
                 if(method=="turn/started")
                 {
                     Turn=Wire.Get(p,"turn","id");
+                    Request=null;
+                    Ended=false;
                     Status="running";
                 }
                 if(method=="item/tool/requestUserInput")
@@ -40,7 +42,16 @@ static partial class PromptDispatch
                     Status=Wire.Get(p,"turn","status");
                     Request=null;
                     Ended=true;
-                    Task.Run(async()=>{await Task.Delay(1800);Stop();});
+                    string finished=Turn;
+                    Task.Run(async()=>{
+                        await Task.Delay(1800);
+                        lock(this)
+                        {
+                            // A queued follow-up may already be running on this pipe.
+                            if(!Ended || Turn!=finished) return;
+                            Stop();
+                        }
+                    });
                 }
                 else if(id!=null)
                 {
@@ -106,6 +117,7 @@ static partial class PromptDispatch
             throw new InvalidOperationException(Ui.T("内容为空或超过 65,536 个字符","Empty message or over 65,536 characters"));
         if(!answer && text.TrimStart().StartsWith("<send_user_message_question_reply>",StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(Ui.T("请用问题旁的回答按钮","Use the Answer button"));
+        if(queueOnly && answer) throw new InvalidOperationException(Ui.T("回答不能排队，请发送到当前问题","Answers cannot be queued"));
         if(answer && (target==null || target.Question==null || text!=target.Question.Answer())) throw Changed();
         return Task.Run(()=>Send(target,text,answer,localAllowed,queueOnly,receipt));
     }
@@ -123,8 +135,7 @@ static partial class PromptDispatch
         try
         {
             var existing=Active(row);
-            if(existing!=null && queueOnly) throw Changed();
-            if(existing!=null)
+            if(existing!=null && !queueOnly)
             {
                 await existing.Pipe.Verify(row.Owner);
                 if(answer && target.Question.Answer()!=text) throw Changed();
@@ -146,22 +157,27 @@ static partial class PromptDispatch
                 return Wire.Get(result,"turnId")==row.Turn?Result.Steered:Result.Unknown;
             }
             if(answer && target.Question.RequestId!=null) throw Changed();
+            if(queueOnly && target.Question!=null && target.Question.RequestId!=null) throw Changed();
             pipe=new CodexPipe();
             await pipe.Connect(row.Owner);
             var read=await pipe.Call("thread/read",new {threadId=row.Id,includeTurns=false});
             if(Wire.Get(read,"thread","id")!=row.Id) throw Changed();
-            // A running desktop turn is owned by a different process.
-            // Enqueue to the exact UUID. Do not start a competing turn,
-            // fake a tool response or report queued text as execution.
-            if(target.Queued || queueOnly)
+            // Queueing does not steer another app-server's active turn. A
+            // question waiting for the user must never be deferred behind it.
+            if(target.Running || queueOnly)
             {
                 var incoming=await pipe.Call("thread/queue/list",new{threadId=row.Id,limit=60});
                 if(Wire.Duplicate(incoming,text))
                     throw new InvalidOperationException(Ui.T("相同消息已在队列里，请在原聊天核对","Already queued. Check the original chat."));
                 await pipe.Verify(row.Owner);
                 Validate(target,permit,answer);
+                if(!queueOnly)
+                {
+                    DesktopDelivery.Submit(target,text,answer,permit,receipt??new DispatchReceipt());
+                    return Result.Desktop;
+                }
                 crossed=true;
-                var answerReceipt=await pipe.Call("thread/queue/add",new{threadId=row.Id,
+                var answerReceipt=await (existing!=null?existing.Pipe:pipe).Call("thread/queue/add",new{threadId=row.Id,
                     clientUserMessageId=clientId,input=TextParts(text)});
                 return Wire.QueueReceipt(answerReceipt,clientId,text)?Result.Queued:Result.Unknown;
             }
@@ -175,7 +191,22 @@ static partial class PromptDispatch
             if(!sessions.TryAdd(row.Id,owned)) throw Changed();
             pipe.Event=owned.Handle;
             pipe.End=owned.Stop;
-            var joined=await pipe.Call("thread/resume",new{threadId=row.Id,excludeTurns=true});
+            object joined;
+            bool desktop=false;
+            try {joined=await pipe.Call("thread/resume",new{threadId=row.Id,excludeTurns=true});}
+            catch(CodexRejected ex)
+            {
+                if(!ex.Occupied) throw;
+                desktop=true;
+                joined=null;
+            }
+            if(desktop)
+            {
+                await pipe.Verify(row.Owner);
+                Validate(target,permit,answer);
+                DesktopDelivery.Submit(target,text,answer,permit,receipt??new DispatchReceipt());
+                return Result.Desktop;
+            }
             if(Wire.Get(joined,"thread","id")!=row.Id || Wire.Get(joined,"thread","status","type")!="idle" ||
                 Object.Equals(Wire.Field(joined,"thread","canAcceptDirectInput"),false)) throw Changed();
             await pipe.Verify(row.Owner);

@@ -52,6 +52,7 @@ partial class Relay
             "Preview other accounts' local chats? Only enable this with permission. Cross-workspace alerts stay separate."))) return;
         if(!on && HasDrafts && !Confirm(T("关闭跨账号预览可能关闭其他工作区的草稿。继续吗？",
             "Disabling cross-account previews may close drafts from other workspaces. Continue?"))) return;
+        if(!on) Preferences.Set("LocalSend",false);
         tips.SetOption("LocalPreview",on);
     }
     void ChangeTransfer(int index)
