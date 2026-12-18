@@ -1,4 +1,4 @@
-# ChatRelay kittens
+# MewRelay kittens
 
 Two original, warm-toned desk companions share a pose rig, a small notebook and an enamel star. **Apricot bonnet** has a smooth cream face and a long plush rim. **Cream kitten** has a short, two-tone pile over the face.
 

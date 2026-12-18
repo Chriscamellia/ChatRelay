@@ -58,13 +58,13 @@ sealed class Hub : Form
         bold=new Font(Ui.FontFamily,D(14),FontStyle.Bold,GraphicsUnit.Pixel);
         Font=normal; ForeColor=ink;
         Icon=Brand.Load(SystemInformation.IconSize.Width);
-        Text="ChatRelay  ·  "+T("任务中心","Activity");
+        Text="MewRelay  ·  "+T("任务中心","Activity");
         StartPosition=FormStartPosition.CenterScreen;
         MinimumSize=new Size(D(628),D(460));
         ClientSize=new Size(D(740),D(615));
         var work=Screen.FromPoint(Cursor.Position).WorkingArea;
         if(Height>work.Height) Height=work.Height;
-        title.Font=heading;title.Text="ChatRelay";title.ForeColor=ink;
+        title.Font=heading;title.Text="MewRelay";title.ForeColor=ink;
         DoubleBuffered=true;
         Paint+=(s,e)=>Brand.Draw(e.Graphics,D(19),D(16),D(31),scale);
         title.TextAlign=ContentAlignment.MiddleLeft;

@@ -65,6 +65,10 @@ static partial class Suite
             ask.Rows[0].Value="green";
             Expect(ask.Rows[0].Options.Count==2 && json.Serialize(ask.NativeAnswer()).Contains("green"),
                 "supported Codex input request");
+            var copy=ask.Copy();
+            Expect(copy.Same(ask) && copy.Rows[0].Value=="","each editor starts without someone else's answers");
+            copy.Rows[0].Options.Add("blue");
+            Expect(!copy.Same(ask) && ask.Rows[0].Options.Count==2,"a new set of options invalidates the old answer");
             var secret=json.DeserializeObject(json.Serialize(query).Replace("false","true"));
             Expect(ChatQuestion.FromRequest(secret,16)==null,"secret fields stay out of the preview editor");
         }

@@ -103,6 +103,7 @@ sealed class PinBoard : IDisposable
         catch { Conceal(); }
     }
 #if RELAY_TESTS
+    internal void ExerciseDrag() {list.Single().ExerciseDrag();}
     internal bool SimulateForeground(bool inClient)
     {
         check=0;
@@ -130,6 +131,7 @@ sealed partial class TipCard
     internal string Scope {get{return info==null?"":info.OwnerKey;}}
     bool movingPin,resizingPin;
     Point pointerDown,startLocation;
+    Timer tracking;
     Size startSize;
 
     bool Grip(PointF point)
@@ -143,31 +145,70 @@ sealed partial class TipCard
         resizingPin=Grip(p);
         movingPin=p.Y<TopBar && p.X<MiniWidth-42 && (ListAction==null || p.X>=58);
         if(!movingPin && !resizingPin) return false;
-        pointerDown=Cursor.Position;
-        startLocation=Location;
+        pointerDown=PointToScreen(e.Location);
+        ignoreClick=true;
+        candidate=null;
+        if(tracking==null)
+        {
+            tracking=new Timer{Interval=16};
+            tracking.Tick+=TrackPin;
+        }
+        tracking.Start();
+        startLocation=Native.Rect(Handle).Location;
         startSize=Size;
         Capture=true;
         return true;
     }
+    // A non-activating layered window may lose capture as the pointer
+    // leaves it. Track only the drag begun inside this header or grip.
+    void TrackPin(object sender,EventArgs e)
+    {
+        if(IsDisposed || !Visible || !Native.Down(SystemInformation.MouseButtonsSwapped?2:1) ||
+            Native.Down(27) || Preferences.Privacy) { StopPin(); return; }
+        MovePinTo(Cursor.Position);
+    }
+    void StopPin()
+    {
+        if(tracking!=null) tracking.Stop();
+        if(!movingPin && !resizingPin) return;
+        movingPin=resizingPin=false;
+        if(!IsDisposed && IsHandleCreated && Capture) Capture=false;
+    }
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        if(!Visible) StopPin();
+        base.OnVisibleChanged(e);
+    }
     bool PinMove(MouseEventArgs e)
     {
-        if(e.Button!=MouseButtons.Left || (!movingPin && !resizingPin)) return false;
-        var pos=Cursor.Position;
+        if(!movingPin && !resizingPin) return false;
+        if((e.Button&MouseButtons.Left)!=0) MovePinTo(PointToScreen(e.Location));
+        return true;
+    }
+    void MovePinTo(Point pos)
+    {
+        if(!movingPin && !resizingPin) return;
         int dx=pos.X-pointerDown.X,dy=pos.Y-pointerDown.Y;
         var work=Screen.FromPoint(pos).WorkingArea;
         if(resizingPin)
         {
             float oldLimit=Limit;
             int w=Math.Max(330,Math.Min(Math.Min(1152,work.Right-Left),startSize.Width+dx));
+            int h=Math.Max((int)((Editing?356:260)*w/472f),Math.Min(work.Bottom-Top,startSize.Height+dy));
+            if(w==Width && h==Height) return;
             k=w/472f;
-            int h=Math.Max((int)(260*k),Math.Min(work.Bottom-Top,startSize.Height+dy));
             Size=new Size(w,h);
-            page=Height/k-34-TopBar-Foot;
+            if(Editing) LayoutComposer();
+            page=Math.Max(1,Height/k-34-TopBar-Foot);
             offset=offset>=oldLimit-2?Limit:Math.Min(offset,Limit);
             Present(Location);
         }
-        else Present(new Point(Math.Max(work.Left,Math.Min(work.Right-Width,startLocation.X+dx)),
-            Math.Max(work.Top,Math.Min(work.Bottom-Height,startLocation.Y+dy))));
-        return true;
+        else
+        {
+            int x=Math.Max(work.Left,Math.Min(work.Right-Width,startLocation.X+dx));
+            int y=Math.Max(work.Top,Math.Min(work.Bottom-Height,startLocation.Y+dy));
+            // Move the existing layer; do not repaint, activate or change Z order.
+            if(x!=Left || y!=Top) Native.SetWindowPos(Handle,IntPtr.Zero,x,y,0,0,0x0215);
+        }
     }
 }

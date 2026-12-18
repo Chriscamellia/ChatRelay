@@ -20,7 +20,7 @@ static partial class Suite
             new Upgrade.Asset{name=Upgrade.ListName,state="uploaded",size=list.Length,
             digest="sha256:"+checksum,browser_download_url=Upgrade.Url(version,Upgrade.ListName)}};
         var json=new JavaScriptSerializer().Serialize(new{tag_name="v"+version,
-            html_url="https://github.com/Chriscamellia/ChatRelay/releases/tag/v"+version,
+            html_url="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v"+version,
             draft=false,prerelease=false,assets=files});
         var assets=Upgrade.Assets(Encoding.UTF8.GetBytes(json),version);
         Expect(Upgrade.Matches(list,assets[0]) && Upgrade.CheckList(list,assets[1]) && Upgrade.Matches(installer,assets[1]),

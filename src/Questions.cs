@@ -55,6 +55,10 @@ sealed class ChatQuestion
         var result=db.Query(ChatData.QuestionSQL,chat,turn);
         if(result.Count!=1 || result[0][0]=="") return null;
         var q=new ChatQuestion{Item=result[0][0],Turn=turn,Chat=chat};
+        if(db.Query(@"SELECT 1 FROM thread_items i,json_each(i.item_json,'$.questions') j
+            WHERE i.thread_id=? AND i.turn_id=? AND i.item_id=? AND json_valid(i.item_json)
+            AND coalesce(json_extract(j.value,'$.isSecret'),json_extract(j.value,'$.is_secret'),0)<>0 LIMIT 1",
+            chat,turn,q.Item).Count!=0) return null;
         var fields=db.Query(@"SELECT json_extract(q.value,'$.title'),q.key,coalesce(o.type,''),
             CASE WHEN o.type='text' THEN o.value ELSE '' END
             FROM thread_items i, json_each(i.item_json,'$.questions') q
@@ -72,10 +76,21 @@ sealed class ChatQuestion
         }
         return q.Rows.Count>0 && q.Rows.Count.ToString()==result[0][2]?q:null;
     }
+    internal ChatQuestion Copy()
+    {
+        var clone=new ChatQuestion{Chat=Chat,Turn=Turn,Item=Item,RequestId=RequestId};
+        foreach(var c in Rows)
+        {
+            var copy=new Choice{Title=c.Title,Id=c.Id};
+            copy.Options.AddRange(c.Options);
+            clone.Rows.Add(copy);
+        }
+        return clone;
+    }
     internal bool Same(ChatQuestion other)
     {
-        return other!=null && Key==other.Key && Rows.Count==other.Rows.Count &&
-            Rows.Select((r,i)=>other.Rows[i].Title==r.Title && r.Options.SequenceEqual(other.Rows[i].Options)).All(ok=>ok);
+        return other!=null && Key==other.Key && Object.Equals(RequestId,other.RequestId) && Rows.Count==other.Rows.Count &&
+            Rows.Select((r,i)=>other.Rows[i].Id==r.Id && other.Rows[i].Title==r.Title && r.Options.SequenceEqual(other.Rows[i].Options)).All(ok=>ok);
     }
     internal string Answer()
     {
@@ -113,7 +128,8 @@ sealed class PromptTarget
             if(latest.Count==0) return null;
             row.Turn=latest[0][0];
             row.State=latest[0][1];
-            return new PromptTarget {Row=row,Question=PromptDispatch.Pending(row)??
+            var request=PromptDispatch.Pending(row);
+            return new PromptTarget {Row=row,Question=request!=null?request.Copy():
                 (row.State=="inProgress" || row.State=="completed" && ChatQuestion.LastIsQuestion(db,id,row.Turn)
                     ?ChatQuestion.Current(db,id,row.Turn):null)};
         }
@@ -123,6 +139,6 @@ sealed class PromptTarget
         var next=Resolve(Row.Owner,Row.Id,permit);
         return next!=null && next.Row.Workspace==Row.Workspace && next.Row.Local==Row.Local &&
             next.Row.Turn==Row.Turn && next.Row.State==Row.State &&
-            (answer?Question!=null && Question.Same(next.Question):Question==null && next.Question==null);
+            (Question==null?!answer && next.Question==null:Question.Same(next.Question) && (answer || Question.RequestId==null));
     }
 }

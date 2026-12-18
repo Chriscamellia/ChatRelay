@@ -242,8 +242,7 @@ sealed partial class TipCard
     }
 
     public const int MiniWidth = 440;
-    const int TopBar = 65,
-        Foot = 77;
+    const int TopBar = 65;
 
     sealed class Block
     {
@@ -276,6 +275,7 @@ sealed partial class TipCard
 
     void ClearMini()
     {
+        CloseComposer();
         ClearScene();
         ClearChoices();
         serial++;
@@ -580,6 +580,9 @@ sealed partial class TipCard
             : history.Turns.Last().State == "failed" ? Ui.T("未完成", "Failed")
             : Ui.T("聊天预览", "Preview");
         var highlight=dark?Color.FromArgb(102,234,203):Color.FromArgb(0,113,100);
+        if(Pinned)
+            using(var handle=Box(199,5,42,3,1.5f))
+            using(var grip=new SolidBrush(Color.FromArgb(94,muted))) g.FillPath(grip,handle);
         Print(g, info.Title, ink, 15, true, 61, 11, 235, 24);
         Print(g, sub, feed != null && feed.Live != null ? highlight : muted, 12, false, 61, 33, 274, 20);
         Print(g, state, history.Running?highlight:muted, 12, true, 296, 12, 96, 23, false, true);
@@ -733,6 +736,7 @@ sealed partial class TipCard
             using (var fill = new SolidBrush(Color.FromArgb(115, muted)))
                 g.FillPath(fill, rect);
         }
+        if(Editing) return;
         int idx = Current();
         float fy = h - Foot + 6;
         Print(
@@ -814,7 +818,7 @@ sealed partial class TipCard
             return scene;
         if (Logical(p).X>=399 && Logical(p).Y<TopBar) return 8;
         if (ListAction!=null && Logical(p).X<58 && Logical(p).Y<TopBar) return 9;
-        if (p.Y / k - 13 < TopBar + page)
+        if (Editing || p.Y / k - 13 < TopBar + page)
             return 0;
         float x = p.X / k - 16;
         if(Logical(p).Y>=TopBar+page+36 && Logical(p).Y<=TopBar+page+69 && x>=14 && x<422)
@@ -862,6 +866,7 @@ sealed partial class TipCard
     void Navigate(int target)
     {
         if(target>=10) {TipAction(target);return;}
+        if(Editing && (target==8 || target==9)) {FoldComposer();return;}
         if (target==9) { if(ListAction!=null) ListAction();return; }
         if (target==8) { if(PinAction!=null) PinAction(info);return; }
         if (target >= 4)
@@ -898,12 +903,13 @@ sealed partial class TipCard
             RefreshScene();
             return;
         }
+        if(Handling) return;
         if(messageNote!="" && noteUntil<=clock.ElapsedMilliseconds && Interactive)
         {
             messageNote="";
             if(Visible) Present(Location);
         }
-        if (Handling || !Interactive || reading || !Visible || (!moreWanted && clock.ElapsedMilliseconds < nextRead))
+        if (!Interactive || reading || !Visible || (!moreWanted && clock.ElapsedMilliseconds < nextRead))
             return;
         var message = info;
         var old = message.History;
@@ -922,6 +928,7 @@ sealed partial class TipCard
             });
             if (token != serial || IsDisposed || !Visible || info != message || ShowingScene)
                 return;
+            if(Handling && updated!=null) {moreWanted|=older;return;}
             if (updated == null)
             {
                 Dismiss();

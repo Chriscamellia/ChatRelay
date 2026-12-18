@@ -254,6 +254,8 @@ static partial class Suite
             if(args.Length==1 && args[0]=="--check-update") return LiveReleaseCheck();
             Icons();
             Transfers();
+            ThreadDrops();
+            DeviceCases();
             Commands();
             const string submenu="复制工作目录复制为markdown";
             Expect(MenuScan.LinkLabel("复制深度钅连接",submenu),"OCR split glyph inside Copy");
@@ -263,6 +265,7 @@ static partial class Suite
             UpgradeChecks();
             ShelfCases();
             Compatibility();
+            Relay.CheckControls(Expect);
             string directory;
             using (var profile = new Profile())
             {

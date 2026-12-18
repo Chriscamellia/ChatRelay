@@ -39,7 +39,7 @@ static partial class Suite
         Expect(snapshot.Running==0 && snapshot.CurrentOnly && snapshot.Summary.Contains("workspace"),
             "local previews off restrict the running list");
         snapshot=tracker.Read("A",entries,false,true,1,false,false,true);
-        Expect(snapshot.Running==0 && !snapshot.Jobs.Any(),"scope cannot expand with the list disabled");
+        Expect(snapshot.Running==1 && !snapshot.Jobs.Any(),"task count does not depend on the list switch");
         snapshot=tracker.Read("A",entries,false,true,2,false,true,true);
         Expect(snapshot.Running==1 && snapshot.Jobs.Single().Title=="Demo" && snapshot.Jobs[0].Spinner &&
             snapshot.Title=="" && snapshot.Detail=="" && !snapshot.Announce,"manual list stays separate from automatic alerts");

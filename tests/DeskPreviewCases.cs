@@ -59,6 +59,70 @@ static partial class Suite
 
 sealed partial class TipCard
 {
+    internal void OpenInputByButton()
+    {
+        var pos=new Point((int)(382*k),(int)((Height/k-34-25+13)*k));
+        var click=new MouseEventArgs(MouseButtons.Left,1,pos.X,pos.Y,0);
+        OnMouseDown(click);
+        OnMouseUp(click);
+        OnMouseClick(click);
+        if(!Editing) throw new Exception("Prompt button did not start inline editing");
+    }
+    internal void TestRefreshPosition()
+    {
+        var at=new Point((int)(150*k),(int)(46*k));
+        Func<Point,MouseEventArgs> hit=p=>new MouseEventArgs(MouseButtons.Left,1,p.X,p.Y,0);
+        var start=Native.Rect(Handle).Location;
+        OnMouseDown(hit(at));
+        OnMouseMove(hit(new Point(at.X+29,at.Y+18)));
+        OnMouseUp(hit(at));
+        OnMouseClick(hit(at));
+        var end=new Point(start.X+29,start.Y+18);
+        if(end!=Native.Rect(Handle).Location) throw new Exception("Editor drag failed");
+        Present(Location);
+        RefreshTheme(!dark);
+        RefreshTheme(!dark);
+        if(Location!=end || Native.Rect(Handle).Location!=end) throw new Exception("Moved editor snapped back on refresh");
+        FoldComposer();
+        Present(Location);
+        if(Location!=end || Native.Rect(Handle).Location!=end || Editing) throw new Exception("Editor snapped back on collapse");
+    }
+    internal void ExerciseDrag()
+    {
+        var work=Screen.FromControl(this).WorkingArea;
+        Present(new Point(work.Left+12,work.Top+12));
+        var original=Native.Rect(Handle).Location;
+        if(original!=Location) throw new Exception("Layer geometry is stale");
+        var at=new Point((int)(153*k),(int)(39*k));
+        Func<Point,MouseEventArgs> evt=p=>new MouseEventArgs(MouseButtons.Left,1,p.X,p.Y,0);
+        OnMouseDown(evt(at));
+        Capture=false;
+        if(!Handling || !movingPin || !tracking.Enabled) throw new Exception("Header lost drag");
+        OnMouseMove(evt(new Point(at.X+25,at.Y+33)));
+        if(Location!=new Point(original.X+25,original.Y+33)) throw new Exception("Drag did not move the window "+original+" -> "+Bounds+" monitor "+work+" physical "+PointToScreen(Point.Empty)+" origin "+pointerDown+" now "+PointToScreen(at));
+        MovePinTo(new Point(pointerDown.X+62,pointerDown.Y+57));
+        if(Location!=new Point(original.X+62,original.Y+57)) throw new Exception("Fallback drag failed");
+        OnMouseUp(evt(at));
+        OnMouseClick(evt(at));
+        if(Handling || tracking.Enabled || Capture) throw new Exception("Drag was not released");
+        var end=Location;
+        for(int i=0;i<5;i++) {RefreshTheme(!dark);Present(Location);}
+        Hide();Present(Location);
+        if(end!=Location || end!=Native.Rect(Handle).Location) throw new Exception("Pinned preview snapped back");
+        var corner=new Point((int)((MiniWidth+8)*k),Height-(int)(26*k));
+        var previous=Width;
+        OnMouseDown(evt(corner));
+        if(!resizingPin) throw new Exception("Resize grip failed");
+        MovePinTo(new Point(pointerDown.X-10,pointerDown.Y+10));
+        if(Width>=previous) throw new Exception("Resize failed");
+        OnMouseUp(evt(corner));
+        OnMouseClick(evt(corner));
+        var close=new Point((int)(429*k),(int)(46*k));
+        OnMouseDown(evt(close));
+        if(Handling) throw new Exception("Close area cannot drag");
+        OnMouseUp(evt(close));
+    }
+
     internal void VerifyLocalWheel()
     {
         float latest=offset;
@@ -124,6 +188,27 @@ sealed partial class DeskWindow
                 if(window.reader!=null || !reader.IsDisposed || (attempt==0 && !window.expanded))
                     throw new Exception("Back or dismissal failed");
             }
+            p.SetWorkspace("guest");
+            try
+            {
+                var next=ChatData.Owner();
+                var signal=DeviceActivity.Read();
+                var rows=DeviceActivity.ReadForDesktop(next,true,false,"",signal);
+                var view=new DeskTracker().Read(next,rows,false,true,2,false,true,true);
+                var entry=view.Jobs.Single(x=>x.Target.Id==p.Id);
+                window.UpdateStatus(DeskMode.Pastry,view,dark,true);
+                window.ActivateTarget(DeskBoard.Icon);
+                window.ActivateTarget(entry.Key);
+                for(int n=0;n<80 && window.reader==null && window.board.Loading;n++) await Task.Delay(25);
+                if(window.reader==null || !window.reader.Interactive || window.reader.Scope!=next ||
+                    window.reader.DeskTarget.Id!=p.Id || window.reader.DeskTarget.Workspace!=job.Target.Workspace ||
+                    !window.reader.DeskTarget.Local || Form.ActiveForm!=before)
+                    throw new Exception("Clickable kitten task did not rebind after switch");
+                window.reader.PressReaderButton(false);
+                window.ClearIdentity();
+            }
+            finally {p.SetWorkspace("local");}
+            window.UpdateStatus(DeskMode.Pastry,status,dark);
             window.ActivateTarget(DeskBoard.Icon);
             window.ActivateTarget(job.Key);
             window.Dismiss();

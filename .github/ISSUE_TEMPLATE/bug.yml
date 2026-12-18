@@ -16,6 +16,11 @@ body:
         - Pinned / 置顶
         - Projects / 项目
         - Recent / 最近
+        - Control center or tray / 管理台与托盘
+        - Desktop kitten or task status / 桌面小猫与任务状态
+        - Pinned preview window / 固定预览窗口
+        - Prompt or question / 提示词与问答
+        - Switching accounts / 切换账号
         - Activity or alerts / 活动或提醒
         - Search and filters / 搜索与筛选
         - Share link receiver / 云端分享链接接收
@@ -27,7 +32,7 @@ body:
   - type: input
     id: versions
     attributes:
-      label: ChatRelay, Windows and desktop client versions / 三个版本号
+      label: MewRelay, Windows and desktop client versions / 三个版本号
     validations:
       required: true
   - type: input
@@ -45,5 +50,5 @@ body:
   - type: textarea
     id: check
     attributes:
-      label: Optional tray compatibility check / 可选的托盘兼容性检查结果
+      label: Optional compatibility check under General / 可选的「通用设置 → 兼容性检查」结果
       render: text

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 · MewRelay for Codex (喵传) · 2026-12-18
+
+ChatRelay is now **MewRelay for Codex**. [Upgrading from ChatRelay](README.md#upgrading-from-chatrelay) · [旧版升级办法](README.zh-CN.md#从-chatrelay-升级)
+
+- Click the tray icon to search settings, change themes or pick a desktop companion. Right-click for up to six editable shortcuts plus always-available controls. The desktop shortcut opens the same window.
+- Hover, pinned and desktop task previews now keep the conversation visible while you type. Choose an answer, type your own, review multiple questions and explicitly submit them together. A delayed queue receipt only clears the matching draft when the intended chat records that message.
+- Fixed pinned previews moving back to a stale position on a refresh, theme change or editor collapse. Move a pin by its header or grip.
+- The kitten shares Activity’s local reading scope. Click a permitted task title after switching accounts to see the same turn. Optional automatic expansion shows titles once per new task or sign-in. A temporary read failure shows **Syncing**. Access to other workspaces' notifications stays separate.
+- Repeated local link drags carry the chat title and URL in rich text, with a Markdown fallback. Use **Show chat titles in links** to switch back to the raw URI. Rendering depends on the receiving app.
+- The Windows installer migrates a recognized ChatRelay installation. The profile keeps existing preferences and encrypted favorites. Release checks now use the renamed GitHub repository.
+
+**中文**　单击托盘打开功能管理台，右键可用自选的六个快捷项。小猫和任务中心共用本机预览范围，换账号也能点任务看同一轮。可选在新任务开始或切号时自动展开列表。固定窗口拖动后保持位置，输入、选项和自填答案都在原气泡内。中转链接保留标题，纯文本输入框可收到 Markdown 链接。
+
+**升级**　完成中转、保存草稿，在托盘退出 ChatRelay，直接运行新版安装程序。免安装版请更换程序和快捷方式。旧版的检查更新可能找不到改名后的安装包。
+
 ## 1.0.0 · 2026-12-18
 
 ### Continue across accounts

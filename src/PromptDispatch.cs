@@ -100,16 +100,17 @@ static partial class PromptDispatch
         if(target==null || target.Row==null || !target.Valid(local,answer)) throw Changed();
     }
     static object[] TextParts(string message) {return (object[])Wire.Input(message);}
-    internal static Task<Result> Submit(PromptTarget target,string text,bool answer,bool localAllowed,bool queueOnly=false)
+    internal static Task<Result> Submit(PromptTarget target,string text,bool answer,bool localAllowed,bool queueOnly=false,DispatchReceipt receipt=null)
     {
         if(String.IsNullOrWhiteSpace(text) || text.Length>65536 || text.IndexOf('\0')>=0)
             throw new InvalidOperationException(Ui.T("内容为空或超过 65,536 个字符","Empty message or over 65,536 characters"));
         if(!answer && text.TrimStart().StartsWith("<send_user_message_question_reply>",StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(Ui.T("请用问题旁的回答按钮","Use the Answer button"));
-        return Task.Run(()=>Send(target,text,answer,localAllowed,queueOnly));
+        if(answer && (target==null || target.Question==null || text!=target.Question.Answer())) throw Changed();
+        return Task.Run(()=>Send(target,text,answer,localAllowed,queueOnly,receipt));
     }
 
-    static async Task<Result> Send(PromptTarget target,string text,bool answer,bool permit,bool queueOnly)
+    static async Task<Result> Send(PromptTarget target,string text,bool answer,bool permit,bool queueOnly,DispatchReceipt receipt)
     {
         Validate(target,permit,answer);
         var row=target.Row;
@@ -118,6 +119,7 @@ static partial class PromptDispatch
         Session owned=null;
         bool crossed=false,keep=false;
         string clientId=Guid.NewGuid().ToString("D");
+        if(receipt!=null) receipt.Begin(row,clientId);
         try
         {
             var existing=Active(row);
@@ -125,12 +127,13 @@ static partial class PromptDispatch
             if(existing!=null)
             {
                 await existing.Pipe.Verify(row.Owner);
+                if(answer && target.Question.Answer()!=text) throw Changed();
                 Validate(target,permit,answer);
                 if(answer && target.Question.RequestId!=null)
                 {
                     lock(existing)
                     {
-                        if(existing.Ended || existing.Request!=target.Question) throw Changed();
+                        if(existing.Ended || !target.Question.Same(existing.Request)) throw Changed();
                         existing.Request=null;
                     }
                     crossed=true;

@@ -298,8 +298,6 @@ partial class Relay : Form
     IntPtr rowWindow;
     Rectangle rowBounds;
     Point rowPoint;
-    ToolStripMenuItem useLink,
-        useMd;
 
     internal static bool IsDeepLink(string s)
     {
@@ -330,15 +328,7 @@ partial class Relay : Form
     void SetMode(bool isLink)
     {
         link = isLink;
-        useLink.Checked = link;
-        useMd.Checked = !link;
-#if !RELAY_TESTS
-        try
-        {
-            Registry.SetValue(Key, "Format", link ? "link" : "md", RegistryValueKind.String);
-        }
-        catch { }
-#endif
+        Preferences.SetText("Format",link?"link":"md");
         payload = link ? url : body;
     }
 
@@ -616,158 +606,14 @@ partial class Relay : Form
     TipService tips;
     ContextMenuStrip menu;
 
-    void CreateMenu()
+    void Quit()
     {
-        StopWaiting();
-        CloseReceiver();
-        var previous = menu;
-        if (tips != null)
-            tips.Dispose();
-        menu = new ContextMenuStrip();
-        Text = Ui.T("聊天中转窗", "ChatRelay");
-        useLink = new ToolStripMenuItem(
-            Ui.T("拖出深度链接", "Transfer a deep link"),
-            null,
-            (s, e) => SelectMode(true)
-        )
-        {
-            Checked = link,
-        };
-        useMd = new ToolStripMenuItem(
-            Ui.T("拖出 Markdown 正文", "Transfer Markdown text"),
-            null,
-            (s, e) => SelectMode(false)
-        )
-        {
-            Checked = !link,
-        };
-        menu.Items.Add(useLink);
-        menu.Items.Add(useMd);
-        ShareMenu();
-        TransferMenu();
-        menu.Items.Add(new ToolStripSeparator());
-        tips = new TipService(menu, () => busy || picking || previewing || moving || bgMenu || dropCandidate,
-            () => OpenHub(0));
-        BuildHubMenu();
-        ShelfMenu();
-        QuickMenu();
-        var language = new ToolStripMenuItem("Language / 语言");
-        foreach (var value in new[] { "auto", "zh", "zh-TW", "en", "ja", "ko" })
-        {
-            var item = new ToolStripMenuItem(
-                value == "auto" ? "System / 跟随系统"
-                : value == "zh" ? "简体中文"
-                : value=="zh-TW" ? "繁體中文"
-                : value=="ja" ? "日本語"
-                : value=="ko" ? "한국어"
-                : "English"
-            )
-            {
-                Checked = Ui.Language == value,
-            };
-            item.Click += (s, e) =>
-            {
-                if (busy || previewing)
-                    return;
-                try
-                {
-                    Registry.SetValue(Key, "Language", value, RegistryValueKind.String);
-                }
-                catch
-                {
-                    return;
-                }
-                Locale.Code=Locale.Resolve(value);
-                Ui.English = Ui.IsEnglish(value);
-                BeginInvoke(
-                    (MethodInvoker)(
-                        () =>
-                        {
-                            if (IsDisposed)
-                                return;
-                            bgMenu = false;
-                            CreateMenu();
-                            Hint(
-                                payload.Length == 0
-                                    ? Ui.T("从左侧拖入一条聊天", "Drag a chat from the sidebar")
-                                    : Ui.T("拖出", "Drag ") + FormatName(link)
-                            );
-                        }
-                    )
-                );
-            };
-            language.DropDownItems.Add(item);
-        }
-        menu.Items.Add(language);
-        menu.Items.Add(
-            Ui.T("兼容性检查", "Compatibility check"),
-            null,
-            (s, e) => Diagnostics.Show()
-        );
-        menu.Items.Add(Ui.T("免打扰与运行状态","Quiet hours and activity"),null,(s,e)=>Diagnostics.Options());
-        var update=menu.Items.Add(Ui.T("检查更新","Check for updates"));
-        update.Click+=(s,e)=>Diagnostics.CheckUpdate(update);
-        menu.Items.Add(
-            Ui.T("使用说明与预览", "Guide and preview"),
-            null,
-            (s, e) =>
-            {
-                if (!busy && !previewing)
-                    ShowPreview();
-            }
-        );
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(
-            Ui.T("在 ChatGPT 中展开", "Show panel in ChatGPT"),
-            null,
-            (s, e) =>
-            {
-                if (!busy)
-                    Reveal();
-            }
-        );
-        menu.Items.Add(
-            Ui.T("清空中转与暂存架", "Clear transfers and shelf"),
-            null,
-            (s, e) =>
-            {
-                if (!busy)
-                    EmptyShelf();
-            }
-        );
-        menu.Items.Add(
-            Ui.T("退出中转窗", "Quit ChatRelay"),
-            null,
-            (s, e) =>
-            {
-                if (!busy)
-                {
-                    if((PromptDispatch.Busy || editors.Values.Any(w=>w.HasInput)) &&
-                        MessageBox.Show(Ui.T("退出会中断由中转窗发起的任务，并清除尚未发送的草稿。仍要退出吗？",
-                            "Quit and interrupt turns started here? Unsent drafts will be lost."),"ChatRelay",
-                            MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
-                    dismiss = true;
-                    Close();
-                }
-            }
-        );
-        menu.Opening += (s, e) =>
-        {
-            bgMenu = true;
-            foreach (ToolStripItem item in menu.Items)
-                item.Enabled = !busy;
-        };
-        menu.Closed += (s, e) =>
-        {
-            bgMenu = false;
-        };
-        tray.Text = Ui.T(
-            "聊天中转 · 从 ChatGPT 左栏向右拖动唤醒",
-            "ChatRelay · Drag right from the chat list"
-        );
-        tray.ContextMenuStrip = menu;
-        if (previous != null)
-            previous.Dispose();
+        if(busy) return;
+        if((PromptDispatch.Busy || HasDrafts) &&
+           !Confirm(Ui.T("退出会中断由中转窗发起的任务，并清除尚未发送的草稿。仍要退出吗？",
+                "Quit and interrupt turns started here? Unsent drafts will be lost."))) return;
+        dismiss=true;
+        Close();
     }
 
     public Relay()
@@ -784,21 +630,10 @@ partial class Relay : Form
         Icon = Brand.Load(SystemInformation.IconSize.Width);
         var trayIcon = Brand.Load(SystemInformation.SmallIconSize.Width);
         tray.Icon = trayIcon;
-        try
-        {
-            link = (string)Registry.GetValue(Key, "Format", "link") != "md";
-        }
-        catch { }
-        CreateMenu();
+        link=Preferences.Text("Format","link")!="md";
+        SetupControls();
         ServerPulse.Configure(Preferences.Number("ServerPort",0));
-        tray.MouseClick += (s, e) =>
-        {
-            if(e.Button==MouseButtons.Left && !busy)
-            {
-                if(payload.Length>0 || choices!=null || waiting!=null) Reveal();
-                else OpenHub(0);
-            }
-        };
+        tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left) ShowControls();};
         tray.Visible = true;
         try
         {
@@ -806,10 +641,10 @@ partial class Relay : Form
             {
                 tray.ShowBalloonTip(
                     5000,
-                    "ChatRelay",
+                    "MewRelay",
                     Ui.T(
-                        "悬停聊天标题查看记录，向右拖动开始中转。右键托盘图标可查看说明。",
-                        "Hover over a chat to preview it. Drag right to transfer. Right-click the tray icon for help."
+                        "左键点托盘图标打开管理台，右键直接搜索、查看任务或切换提醒。",
+                        "Click the tray icon for controls. Right-click to search, check tasks or toggle alerts."
                     ),
                     ToolTipIcon.Info
                 );
@@ -824,6 +659,7 @@ partial class Relay : Form
         FormClosed += (s, e) =>
         {
             heartbeat.Stop();
+            DisposeControls();
             CloseWorkspaces();
             ClearKey();
             Current=null;
@@ -934,6 +770,13 @@ partial class Relay : Form
         try
         {
             SweepShelf();
+            if(Preferences.Privacy)
+            {
+                picking=fromSidebar=dragTarget=pressed=moving=dropCandidate=false;
+                if(heartbeat.Interval!=800) heartbeat.Interval=800;
+                if(Visible) Hide();
+                return;
+            }
             if (bgMenu)
                 return;
             if (previewing)
@@ -1720,8 +1563,7 @@ partial class Relay : Form
                 Compat();
                 return;
             }
-            var d = new DataObject();
-            d.SetText(payload, TextDataFormat.UnicodeText);
+            var d = ThreadDrop.Create(payload,null);
             var text=payload;
             var effect=DoDragDrop(d,DragDropEffects.Copy);
             var target=Native.GetForegroundWindow();
@@ -1776,12 +1618,8 @@ partial class Relay : Form
             RestorePaste();
     }
 
-    static uint StagePaste(string text)
+    static uint StagePaste(DataObject data)
     {
-        if (String.IsNullOrEmpty(text))
-            throw new InvalidOperationException();
-        var data = new DataObject();
-        data.SetText(text, TextDataFormat.UnicodeText);
         data.SetData("ExcludeClipboardContentFromMonitorProcessing", false, new MemoryStream(new byte[4]));
         Clipboard.SetDataObject(data, true, 4, 30);
         return Native.GetClipboardSequenceNumber();
@@ -1836,9 +1674,11 @@ partial class Relay : Form
                     Hint(Ui.T("输入框已变动，保留中转", "Composer changed. Transfer kept."));
                     return;
                 }
-                seq = StagePaste(text);
+                var data=ThreadDrop.Create(text,staged==null?null:staged.Draft);
+                string offered=data.GetText(TextDataFormat.UnicodeText);
+                seq = StagePaste(data);
                 if (
-                    !ReadyToPaste(seq, text)
+                    !ReadyToPaste(seq, offered)
                     || text != payload
                     || !Valid(target, p)
                     || Native.GetAncestor(Native.WindowFromPoint(p), 2) != target
@@ -1856,7 +1696,7 @@ partial class Relay : Form
                 {
                     await Task.Delay(pause);
                     if(IsDisposed || Native.GetForegroundWindow()!=target || payload!=text) break;
-                    if(Inserted(before,await Task.Run(()=>Composer.Read(target,p)),text))
+                    if(Inserted(before,await Task.Run(()=>Composer.Read(target,p)),offered))
                     { verified=true; break; }
                 }
                 if(verified) Consumed();
@@ -1905,7 +1745,7 @@ partial class Relay : Form
                                     ? Ui.T("预览深度链接", "Preview deep link")
                                     : Ui.T("分享前检查 Markdown 正文", "Review Markdown before sharing")
                             )
-                            : Ui.T("聊天中转 · 用法", "ChatRelay guide"),
+                            : Ui.T("聊天中转 · 用法", "MewRelay guide"),
                     StartPosition = FormStartPosition.CenterScreen,
                     Size = new Size(U(580), U(437)),
                     MinimumSize = new Size(370, 300),
@@ -2045,10 +1885,10 @@ partial class Relay : Form
         catch { }
         MessageBox.Show(
             Ui.T(
-                "已启动 ChatRelay。请手动打开支持的 Windows 版 Codex 或 ChatGPT 客户端。",
-                "ChatRelay is running. Open your supported Windows Codex or ChatGPT desktop client."
+                "已启动 MewRelay。请手动打开支持的 Windows 版 Codex 或 ChatGPT 客户端。",
+                "MewRelay is running. Open your supported Windows Codex or ChatGPT desktop client."
             ),
-            "ChatRelay",
+            "MewRelay",
             MessageBoxButtons.OK,
             MessageBoxIcon.Information
         );
@@ -2066,16 +1906,18 @@ partial class Relay : Form
             bool launch = args.Length == 1 && args[0] == "--open-client";
             if (!first)
             {
-                if (launch)
-                    OpenClient();
+                if (launch) OpenClient();
+                else if(WantsControls(args)) RequestControls();
                 return;
             }
             using (var f = new Relay())
             {
                 var h = f.Handle;
+                f.Listen();
                 if(args.Length==1) Upgrade.CleanRestart(args[0]);
                 if (launch)
                     f.BeginInvoke((MethodInvoker)OpenClient);
+                else if(WantsControls(args)) f.BeginInvoke((MethodInvoker)f.ShowControls);
                 Application.Run();
             }
         }

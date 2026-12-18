@@ -18,8 +18,8 @@ using Microsoft.Win32;
 // account. The user confirms twice and no network operation runs at startup.
 static class Upgrade
 {
-    internal const string Installer="ChatRelay-Setup-x64.exe",ListName="SHA256SUMS.txt";
-    const string Source="https://github.com/Chriscamellia/ChatRelay/releases/download/v";
+    internal const string Installer="MewRelay-Setup-x64.exe",ListName="SHA256SUMS.txt";
+    const string Source="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/download/v";
     const int MaxSetup=32*1024*1024,MaxList=16384;
 
     [DataContract] internal sealed class Asset
@@ -119,7 +119,7 @@ static class Upgrade
     {
         var request=(HttpWebRequest)WebRequest.Create(url);
         request.Method="GET";request.Accept="application/octet-stream";
-        request.UserAgent="ChatRelay/"+Diagnostics.Version.ToString(3);
+        request.UserAgent="MewRelay/"+Diagnostics.Version.ToString(3);
         request.Proxy=WebRequest.GetSystemWebProxy();
         request.AllowAutoRedirect=false;
         request.UseDefaultCredentials=false;
@@ -163,7 +163,7 @@ static class Upgrade
             }
             else if(ex.Status==WebExceptionStatus.TrustFailure || ex.Status==WebExceptionStatus.SecureChannelFailure) throw;
         }
-        var request=Download("https://github.com/Chriscamellia/ChatRelay/releases/expanded_assets/v"+version);
+        var request=Download("https://github.com/Chriscamellia/MewRelay-for-Codex/releases/expanded_assets/v"+version);
         request.Accept="text/html";
         return Published(Read(request,262144,0),version);
     }
@@ -180,23 +180,23 @@ static class Upgrade
     }
 
     static string Folder {get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "ChatRelay","Updates");}}
+        "MewRelay","Updates");}}
     static bool Plain(string path)
     {
         return (File.GetAttributes(path)&FileAttributes.ReparsePoint)==0;
     }
     internal static bool Installed()
     {
-        var location=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","ChatRelay");
-        string actual=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\ChatRelay",
+        var location=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","MewRelay");
+        string actual=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\MewRelay",
             "InstallLocation","") as string;
-        return String.Equals(Application.ExecutablePath,Path.Combine(location,"ChatRelay.exe"),StringComparison.OrdinalIgnoreCase)
+        return String.Equals(Application.ExecutablePath,Path.Combine(location,"MewRelay.exe"),StringComparison.OrdinalIgnoreCase)
             && String.Equals(location,actual,StringComparison.OrdinalIgnoreCase) && Plain(location) && Plain(Application.ExecutablePath);
     }
     internal static bool Expected(string path,Version version)
     {
         var info=FileVersionInfo.GetVersionInfo(path);
-        return info.ProductName=="ChatRelay" && info.FileDescription=="ChatRelay for Windows x64" &&
+        return info.ProductName=="MewRelay for Codex" && info.FileDescription=="MewRelay for Codex · Windows x64" &&
             info.ProductVersion==version.ToString(3) && info.FileVersion==version.ToString(3) &&
             info.ProductMajorPart==version.Major && info.ProductMinorPart==version.Minor && info.ProductBuildPart==version.Build;
     }
@@ -226,27 +226,27 @@ static class Upgrade
     internal static void Browser()
     {
         if(MessageBox.Show(Ui.T("打开项目的 GitHub 发布页？","Open the project's GitHub releases page?"),
-            "ChatRelay",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes)
+            "MewRelay",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes)
             Process.Start(new ProcessStartInfo(ReleaseCheck.Page){UseShellExecute=true});
     }
 
-    internal static async Task Offer(Version version,ToolStripItem item)
+    internal static async Task Offer(Version version,Relay item)
     {
         if(version==null || version<=new Version(Diagnostics.Version.ToString(3)) || item.IsDisposed) return;
         if(!Installed()) {Browser();return;}
         if(MessageBox.Show(Ui.T("发现新版，下载并校验安装包？","Download and verify the new installer?")+
-            "\n\nChatRelay  v"+version+"\nGitHub  ·  Chriscamellia/ChatRelay","ChatRelay",MessageBoxButtons.YesNo,
+            "\n\nMewRelay  v"+version+"\nGitHub  ·  Chriscamellia/MewRelay-for-Codex","MewRelay",MessageBoxButtons.YesNo,
             MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         string path=null;
         try
         {
-            item.Text=Ui.T("正在下载并校验…","Downloading and verifying…");
+            item.UpdateMessage=Ui.T("正在下载并校验…","Downloading and verifying…");
             byte[] installer=await Task.Run(()=>Fetch(version));
             if(item.IsDisposed || Relay.Current==null) return;
             if(!Relay.Current.CanUpdate)
             {
                 MessageBox.Show(Ui.T("请先完成中转和发送，清空暂存架并关闭输入窗口，再检查更新。",
-                    "Finish active transfers and turns, clear the shelf and close prompt editors before updating."),"ChatRelay");
+                    "Finish active transfers and turns, clear the shelf and close prompt editors before updating."),"MewRelay");
                 return;
             }
             var parent=Directory.CreateDirectory(Path.GetDirectoryName(Folder));
@@ -259,9 +259,9 @@ static class Upgrade
             {
                 string hash=Digest(original);
                 if(Digest(file)!=hash || !Expected(path,version)) throw new InvalidDataException();
-                if(MessageBox.Show(Ui.T("已核对 GitHub 的版本和 SHA-256。现在关闭 ChatRelay 并安装？固定预览会收起。",
-                    "GitHub version and SHA-256 match. Close ChatRelay and install? Pinned previews will close.")+
-                    "\n\nChatRelay  v"+version+"\nSHA-256  "+hash,"ChatRelay",MessageBoxButtons.YesNo,
+                if(MessageBox.Show(Ui.T("已核对 GitHub 的版本和 SHA-256。现在关闭 MewRelay 并安装？固定预览会收起。",
+                    "GitHub version and SHA-256 match. Close MewRelay and install? Pinned previews will close.")+
+                    "\n\nMewRelay  v"+version+"\nSHA-256  "+hash,"MewRelay",MessageBoxButtons.YesNo,
                     MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
                 var app=Relay.Current;
                 if(app==null || !app.CanUpdate || !Installed()) throw new InvalidOperationException();
@@ -279,7 +279,7 @@ static class Upgrade
             if(!item.IsDisposed)
             {
                 MessageBox.Show(Ui.T("下载、校验或启动失败。没有继续升级，请在发布页核对。",
-                    "Download, verification or launch failed. Check the release page."),"ChatRelay",
+                    "Download, verification or launch failed. Check the release page."),"MewRelay",
                     MessageBoxButtons.OK,MessageBoxIcon.Warning);
                 Browser();
             }

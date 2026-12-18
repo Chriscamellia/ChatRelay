@@ -316,33 +316,27 @@ partial class Relay
     }
     void ClearKey()
     {
+#if !RELAY_TESTS
         if(hotkey && IsHandleCreated) UnregisterHotKey(Handle,FindKey);
+#endif
         hotkey=false;
     }
     bool SetKey(bool enabled)
     {
         ClearKey();
         if(!enabled) return true;
+#if RELAY_TESTS
+        hotkey=true;
+#else
         hotkey=RegisterHotKey(Handle,FindKey,0x4003,(uint)Keys.Space);
+#endif
         return hotkey;
     }
-    void QuickMenu()
+    void SetQuickKey(bool on)
     {
-        var open=new ToolStripMenuItem(Ui.T("快速搜索","Quick search"),null,(s,e)=>OpenQuick());
-        var toggle=new ToolStripMenuItem(Ui.T("启用 Ctrl + Alt + 空格","Enable Ctrl + Alt + Space"))
-            {CheckOnClick=true,Checked=Preferences.Flag("QuickKey")};
-        if(!SetKey(toggle.Checked)) toggle.Checked=false;
-        toggle.Click+=(s,e)=>{
-            if(!SetKey(toggle.Checked))
-            {
-                toggle.Checked=false;
-                Hint(Ui.T("快捷键已占用，请从托盘搜索","Hotkey unavailable. Use the tray."));
-            }
-            Preferences.Set("QuickKey",toggle.Checked);
-        };
-        menu.Items.Add(toggle);
-        menu.Items.Insert(0,open);
-        menu.Opened+=(s,e)=>open.Enabled=Ready;
+        if(!SetKey(on))
+            MessageBox.Show(Ui.T("快捷键已被占用，仍可从托盘打开快速搜索。","Shortcut in use. Quick search is still available from the tray."),"MewRelay");
+        Preferences.Set("QuickKey",hotkey);
     }
     protected override void WndProc(ref Message m)
     {

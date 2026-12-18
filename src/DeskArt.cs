@@ -60,7 +60,7 @@ sealed partial class DeskArt : IDisposable
 
     internal Bitmap Sprite(DeskMode mode,string pose)
     {
-        string name="ChatRelay.Kitten."+(mode==DeskMode.Pastry?"pastry":"bonnet")+"."+pose+".png";
+        string name="MewRelay.Kitten."+(mode==DeskMode.Pastry?"pastry":"bonnet")+"."+pose+".png";
         Bitmap bmp;
         if(cache.TryGetValue(name,out bmp)) return bmp;
         using(var stream=typeof(DeskArt).Assembly.GetManifestResourceStream(name))
@@ -145,6 +145,7 @@ sealed partial class DeskArt : IDisposable
                 g.DrawLine(p,x-2.5f,y-3,x-2.5f,y+3);
                 g.DrawLine(p,x+2.5f,y-3,x+2.5f,y+3);
             }
+            else if(kind==DeskPhase.Checking) g.DrawArc(p,x-4,y-4,8,8,5,270);
             else if(kind==DeskPhase.Idle) g.DrawArc(p,x-4,y-5,8,8,10,160);
             else
             {
@@ -195,7 +196,7 @@ sealed partial class DeskArt : IDisposable
         Mark(g,state.Phase,accent,32,29);
         TextLine(g,state.Label,accent,12.5f,true,47,16,121,26);
         var side=state.Phase==DeskPhase.Waiting?state.Reason:
-            state.Phase==DeskPhase.Running && state.Elapsed!=""?state.Elapsed:"ChatRelay";
+            state.Phase==DeskPhase.Running && state.Elapsed!=""?state.Elapsed:"MewRelay";
         TextLine(g,side,muted,11.4f,true,169,16,98,26,false,false,true);
         if(detail)
         {

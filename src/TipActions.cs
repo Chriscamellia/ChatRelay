@@ -20,7 +20,7 @@ sealed partial class TipCard
     Slice candidate;
     string messageNote="";
     long noteUntil;
-    internal bool Handling {get{return draggingText || candidate!=null;}}
+    internal bool Handling {get{return movingPin || resizingPin || draggingText || candidate!=null;}}
     void ClearChoices()
     {
         picked.Clear();
@@ -135,7 +135,7 @@ sealed partial class TipCard
                 return;
             }
             if(key==13) Process.Start(new ProcessStartInfo(row.Link){UseShellExecute=true});
-            if(key==14) app.WritePrompt(row.Owner,row.Id,Bounds);
+            if(key==14) app.WritePrompt(row.Owner,row.Id,this);
         }
         catch {Note(Ui.T("请检查聊天与登录状态","Check chat and login"));}
     }
@@ -172,19 +172,24 @@ sealed partial class TipCard
 
 partial class Relay
 {
-    readonly Dictionary<string,PromptWindow> editors=new Dictionary<string,PromptWindow>();
-    internal void WritePrompt(string owner,string chat,Rectangle anchor)
+    readonly Dictionary<string,InlineComposer> editors=new Dictionary<string,InlineComposer>();
+    internal void WritePrompt(string owner,string chat,TipCard card)
     {
-        if(!Ready) return;
+        if(!Ready || Preferences.Privacy) return;
         string key=owner+"/"+chat;
-        PromptWindow value;
-        if(!editors.TryGetValue(key,out value) || value.IsDisposed)
+        InlineComposer value;
+        if(editors.TryGetValue(key,out value) && !value.IsDisposed && value.Card.Visible)
         {
-            value=new PromptWindow(this,owner,chat,Dark,anchor);
-            editors[key]=value;
-            value.FormClosed+=(s,e)=>editors.Remove(key);
-            value.Show();
+            value.Card.BeginComposer(this,owner,chat);
+            return;
         }
-        value.Activate();
+        value=card.BeginComposer(this,owner,chat);
+        if(value==null) return;
+        editors[key]=value;
+        value.Disposed+=(s,e)=>{
+            InlineComposer current;
+            if(editors.TryGetValue(key,out current) && current==value) editors.Remove(key);
+        };
+
     }
 }

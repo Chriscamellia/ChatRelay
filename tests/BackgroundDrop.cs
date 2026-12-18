@@ -20,8 +20,6 @@ partial class Relay
     internal static async Task CheckTransfers(Profile p)
     {
         using(var panel=new Relay(true))
-        using(panel.useLink=new ToolStripMenuItem())
-        using(panel.useMd=new ToolStripMenuItem())
         {
             panel.picking=panel.dragTarget=false;
             string first=ChatData.Owner();

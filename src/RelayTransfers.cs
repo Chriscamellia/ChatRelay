@@ -9,34 +9,43 @@ using Microsoft.Win32;
 
 static class Preferences
 {
-    public static bool Flag(string name, bool fallback=false)
+#if RELAY_TESTS
+    internal static Dictionary<string,object> TestSettings;
+#endif
+    public static string Text(string name,string fallback)
     {
 #if RELAY_TESTS
-        return fallback;
+        object value;
+        return TestSettings!=null && TestSettings.TryGetValue(name,out value)?value as string??fallback:fallback;
 #else
-        try { return (int)Registry.GetValue(ClientFiles.Settings,name,fallback?1:0)!=0; }
-        catch { return fallback; }
+        try {return Registry.GetValue(ClientFiles.Settings,name,fallback) as string??fallback;} catch {return fallback;}
 #endif
     }
-    public static void Set(string name,bool value)
+    public static void SetText(string name,string text)
     {
-#if !RELAY_TESTS
-        try {Registry.SetValue(ClientFiles.Settings,name,value?1:0,RegistryValueKind.DWord);} catch {}
+#if RELAY_TESTS
+        if(TestSettings!=null) TestSettings[name]=text;
+#else
+        try {Registry.SetValue(ClientFiles.Settings,name,text,RegistryValueKind.String);} catch {}
 #endif
     }
+    public static bool Flag(string name,bool fallback=false) {return Number(name,fallback?1:0)!=0;}
+    public static void Set(string name,bool value) {SetNumber(name,value?1:0);}
     public static int Number(string name,int fallback)
     {
 #if RELAY_TESTS
-        return fallback;
+        object value;
+        return TestSettings!=null && TestSettings.TryGetValue(name,out value) && value is int ? (int)value : fallback;
 #else
-        try { return (int)Registry.GetValue(ClientFiles.Settings,name,fallback); }
-        catch { return fallback; }
+        try {return (int)Registry.GetValue(ClientFiles.Settings,name,fallback);} catch {return fallback;}
 #endif
     }
     public static void SetNumber(string name,int value)
     {
-#if !RELAY_TESTS
-        try { Registry.SetValue(ClientFiles.Settings,name,value,RegistryValueKind.DWord); } catch {}
+#if RELAY_TESTS
+        if(TestSettings!=null) TestSettings[name]=value;
+#else
+        try {Registry.SetValue(ClientFiles.Settings,name,value,RegistryValueKind.DWord);} catch {}
 #endif
     }
     public static bool Privacy = Flag("Privacy");
@@ -280,31 +289,6 @@ partial class Relay
         bgMenu=true;
         popup.Closed+=(s,e)=>{bgMenu=false;BeginInvoke((MethodInvoker)(()=>popup.Dispose()));};
         popup.Show(this,new Point(0,Height));
-    }
-
-    ToolStripMenuItem FlagItem(string name,string title,bool value,Action<bool> action)
-    {
-        var item=new ToolStripMenuItem(title){Checked=value,CheckOnClick=true};
-        item.Click+=(s,e)=>{Preferences.Set(name,item.Checked);action(item.Checked);};
-        return item;
-    }
-
-    void TransferMenu()
-    {
-        var options=new ToolStripMenuItem(Ui.T("中转选项","Transfer options"));
-        options.DropDownItems.Add(FlagItem("PrimaryAuto",Ui.T("大区优先使用自动链接","Auto link in the main drop zone"),
-            primaryAuto,x=>primaryAuto=x));
-        options.DropDownItems.Add(FlagItem("LegacyMenu",Ui.T("旧版菜单接收（会操作鼠标）","Legacy import (moves pointer)"),
-            legacy,x=>legacy=x));
-        options.DropDownItems.Add(FlagItem("PasteOnDrop",Ui.T("兼容拖出（自动粘贴）","Paste on drop"),
-            manualMode,x=>manualMode=x));
-        foreach(ShareKind value in Enum.GetValues(typeof(ShareKind)))
-        {
-            var option=options.DropDownItems.Add(Handoff.Label(value));
-            option.Click+=(s,e)=>{if(loaded!=null && !busy) LoadTransfer(null,loaded,value);};
-            options.DropDownOpening+=(s,e)=>option.Enabled=loaded!=null && !busy;
-        }
-        menu.Items.Add(options);
     }
 
     // Some rich editors accept an OLE drop before inserting it. Only clear

@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 if (-not [Environment]::Is64BitOperatingSystem -or -not $env:windir) {
-    throw 'Use a Windows x64 machine to build ChatRelay.'
+    throw 'Use a Windows x64 machine to build MewRelay.'
 }
 $framework = Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319'
 $compiler = Join-Path $framework 'csc.exe'
@@ -44,17 +44,17 @@ foreach ($skin in 'bonnet','pastry') {
     foreach ($pose in 'rest','awake','work','tap','blink','ask','wave','done','oops','read','think','stretch','sign','cheer') {
         $sprite = Join-Path $source "kitten\$skin\$pose.png"
         if (-not (Test-Path -LiteralPath $sprite -PathType Leaf)) { throw "Missing $skin / $pose" }
-        $common += "/resource:$sprite,ChatRelay.Kitten.$skin.$pose.png"
+        $common += "/resource:$sprite,MewRelay.Kitten.$skin.$pose.png"
     }
 }
-$exe = Join-Path $output 'ChatRelay.exe'
+$exe = Join-Path $output 'MewRelay.exe'
 & $compiler @common '/target:winexe' '/main:Relay' "/out:$exe" @files
-if ($LASTEXITCODE -ne 0) { throw 'ChatRelay compilation failed.' }
+if ($LASTEXITCODE -ne 0) { throw 'MewRelay compilation failed.' }
 Write-Output "Built $exe"
 
 if ($Test -or $Preview) {
     $checks = @(Get-ChildItem -LiteralPath (Join-Path $root 'tests') -Filter '*.cs' -File | Sort-Object Name | Select-Object -ExpandProperty FullName)
-    $runner = Join-Path $output 'ChatRelay.Tests.exe'
+    $runner = Join-Path $output 'MewRelay.Tests.exe'
     & $compiler @common '/target:exe' '/main:Suite' '/define:RELAY_TESTS' "/out:$runner" @files @checks
     if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
     $options = @()

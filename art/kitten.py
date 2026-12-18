@@ -1,4 +1,4 @@
-"""Render the original ChatRelay kitten. Run with Blender 4.5 in background mode.
+"""Render the original MewRelay kitten. Run with Blender 4.5 in background mode.
 
 blender -b --factory-startup -t 4 -P art/kitten.py -- --out src/kitten --style bonnet --gpu
 Repeat with --style pastry to render the second coat.

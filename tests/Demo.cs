@@ -153,7 +153,7 @@ static class Demo
                 using (var b = new SolidBrush(Color.FromArgb(253, 254, 254)))
                     g.FillPath(b, pane);
                 Brand.Draw(g, 99, 131, 48);
-                Text(g, "ChatRelay", 30, 163, 133, true, ink);
+                Text(g, "MewRelay", 30, 163, 133, true, ink);
                 using (var pen = new Pen(Color.FromArgb(228, 235, 234), 2))
                     g.DrawLine(pen, 99, 215, 462, 215);
                 Text(g, T("置顶", "Pinned"), 21, 103, 243, true, dim);

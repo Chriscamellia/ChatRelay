@@ -45,7 +45,7 @@ sealed partial class DeskWindow : Form
         FormBorderStyle=FormBorderStyle.None;
         StartPosition=FormStartPosition.Manual;
         ShowInTaskbar=false;
-        Text=Ui.T("ChatRelay 桌面提醒","ChatRelay desktop status");
+        Text=Ui.T("MewRelay 桌面提醒","MewRelay desktop status");
         Cursor=Cursors.Hand;
         corner=new Point(Preferences.Number("DeskX",Int32.MinValue),Preferences.Number("DeskY",Int32.MinValue));
         clock.Tick+=(s,e)=>RefreshFrame(false);
@@ -77,6 +77,13 @@ sealed partial class DeskWindow : Form
         if(Visible) clock.Start();
     }
 
+    internal void ClearIdentity()
+    {
+        if(reader!=null || board.Loading) CloseReader();
+        board.Clear();
+        pressedKey="";
+        announceUntil=0;
+    }
     public void Dismiss()
     {
         clock.Stop();

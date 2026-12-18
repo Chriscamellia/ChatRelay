@@ -87,38 +87,22 @@ partial class Relay
         {
             payload=item.Text;
             link=draft.IsLink;
-            useLink.Checked=link;
-            useMd.Checked=!link;
         }
         Hint(item.NeedsReview?Ui.T("拖出前请检查  ·  ","Review first  ·  ")+item.Check.Warning:
             draft.Shared!=null?rowTitle:item.Caption+"  ·  "+rowTitle);
         Reveal();
     }
 
-    void ShelfMenu()
+    void ReceiveText()
     {
-        var show=new ToolStripMenuItem(Ui.T("暂存架 · 合并拖出","Shelf · Combine & drag"),null,(s,e)=>ShowShelf());
-        var saved=new ToolStripMenuItem(Ui.T("收藏夹","Favorites"),null,(s,e)=>ShowShelf(null,true));
-        var text=new ToolStripMenuItem(Ui.T("接收选中的正文","Receive selected text"),null,(s,e)=>
-        {
-            if(!Ready) return;
-            showSelection=session.ElapsedMilliseconds+30000;
-            if(Native.IsChat(Native.GetForegroundWindow()) && active) ShowSelectionPad(host);
-        });
-        menu.Items.Insert(0,new ToolStripSeparator());
-        menu.Items.Insert(0,text);
-        menu.Items.Insert(0,saved);
-        menu.Items.Insert(0,show);
-        menu.Opened+=(s,e)=>
-        {
-            show.Text=Ui.T("暂存架 · 合并拖出","Shelf · Combine & drag")+"  ("+shelf.Count+")";
-            text.Enabled=show.Enabled=saved.Enabled=Ready;
-        };
+        if(!Ready) return;
+        showSelection=session.ElapsedMilliseconds+30000;
+        if(Native.IsChat(Native.GetForegroundWindow()) && active) ShowSelectionPad(host);
     }
 
     // All direct drags go through the same review, drop and receipt logic.
-    // Non-ChatGPT applications get plain Unicode only. Their content is
-    // never read back. Confirmation for those apps stays in the user's hands.
+    // Only a complete, single local link can carry a rich title. Never read
+    // back content from third-party editors to infer successful delivery.
     internal async Task<bool> Export(Control origin,IList<ShelfItem> entries,string value,bool complete,bool reviewedMask=false)
     {
         if(!Ready || entries.Count==0 || String.IsNullOrWhiteSpace(value) ||
@@ -137,8 +121,7 @@ partial class Relay
         busy=true;
         try
         {
-            var obj=new DataObject();
-            obj.SetText(value,TextDataFormat.UnicodeText);
+            var obj=ThreadDrop.Create(value,complete && entries.Count==1?entries[0].Draft:null);
             var effect=origin.DoDragDrop(obj,DragDropEffects.Copy);
             if(IsDisposed || Preferences.Privacy) return false;
             bool accepted=(effect&DragDropEffects.Copy)!=0;

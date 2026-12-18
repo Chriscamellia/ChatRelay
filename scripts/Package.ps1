@@ -10,7 +10,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 & (Join-Path $PSScriptRoot 'Build.ps1') -Test
-$exe = Join-Path $root 'build\ChatRelay.exe'
+$exe = Join-Path $root 'build\MewRelay.exe'
 $signOptions = @()
 $nsisFlags = @()
 if ($SigningThumbprint) {
@@ -27,7 +27,7 @@ if ($SigningThumbprint) {
     $signOptions = @('sign','/sha1',$SigningThumbprint,'/fd','SHA256','/tr','http://timestamp.digicert.com','/td','SHA256')
     $nsisFlags += '/DSIGN_CMD="' + $SignTool + '" ' + ($signOptions -join ' ')
 }
-function Set-ChatRelaySignature([string]$Path) {
+function Set-MewRelaySignature([string]$Path) {
     if (-not $SigningThumbprint) { return }
     & $SignTool @signOptions $Path
     if ($LASTEXITCODE -ne 0) { throw 'Signing failed.' }
@@ -36,7 +36,7 @@ function Set-ChatRelaySignature([string]$Path) {
         throw 'Authenticode verification failed.'
     }
 }
-Set-ChatRelaySignature $exe
+Set-MewRelaySignature $exe
 $output = Join-Path $root 'dist'
 if (-not (Test-Path -LiteralPath $output)) {
     [void](New-Item -ItemType Directory -Path $output)
@@ -44,7 +44,7 @@ if (-not (Test-Path -LiteralPath $output)) {
 if ((Get-Item -LiteralPath $output).Attributes -band [IO.FileAttributes]::ReparsePoint) {
     throw 'Package output cannot be a junction or symlink.'
 }
-$archive = Join-Path $output 'ChatRelay-windows-x64.zip'
+$archive = Join-Path $output 'MewRelay-windows-x64.zip'
 $checksum = Join-Path $output 'SHA256SUMS.txt'
 # A fixed allowlist keeps local profiles, build logs and test fixtures out of releases.
 $contents = @($exe, (Join-Path $root 'LICENSE'), (Join-Path $root 'QUICKSTART.txt'))
@@ -88,13 +88,13 @@ if (-not $PortableOnly) {
     if (-not (Test-Path -LiteralPath $MakeNsis -PathType Leaf)) {
         throw 'NSIS 3 is required for setup. Pass -MakeNsis with the path to makensis.exe or -PortableOnly for a ZIP.'
     }
-    $setup = Join-Path $output 'ChatRelay-Setup-x64.exe'
+    $setup = Join-Path $output 'MewRelay-Setup-x64.exe'
     if ((Test-Path -LiteralPath $setup) -and ((Get-Item -LiteralPath $setup).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Installer output cannot be a symlink.'
     }
     & $MakeNsis '/V2' '/WX' '/INPUTCHARSET' 'UTF8' @nsisFlags (Join-Path $PSScriptRoot 'Setup.nsi')
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Setup build failed.' }
-    Set-ChatRelaySignature $setup
+    Set-MewRelaySignature $setup
     $published += $setup
 }
 $hashes = foreach ($file in $published) {

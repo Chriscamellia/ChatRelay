@@ -14,23 +14,36 @@ static partial class Suite
         DeskListChecks();
         DeskPreviewChecks();
         Expect(DeskCompanion.ReadMode(-1)==DeskMode.Off && DeskCompanion.ReadMode(4)==DeskMode.Off,"invalid preference off");
-        using(var menu=new ContextMenuStrip())
-        using(var desk=new DeskCompanion(menu,()=>{},()=>{}))
+        var previousSettings=Preferences.TestSettings;
+        Preferences.TestSettings=new Dictionary<string,object>();
+        using(var desk=new DeskCompanion(()=>{},()=>{}))
         {
             Expect(!desk.Enabled && !desk.Details,"new desktop status off");
-            var choices=((ToolStripMenuItem)menu.Items[0]).DropDownItems;
-            choices[1].PerformClick();
+            desk.Select(DeskMode.Bonnet);
             Expect(desk.Enabled && !desk.Details,"titles hidden at opt in");
-            choices[5].PerformClick();
+            desk.SetDetails(true);
             Expect(desk.Details && !desk.ListTasks,"manual detail toggle");
-            choices[6].PerformClick();
+            desk.SetList(true);
             Expect(desk.ListTasks,"independent task list opt-in");
+            var view=new DeskStatus();
+            view.Jobs.Add(new DeskJob{Phase=DeskPhase.Running,Key="r1"});
+            Expect(!desk.RevealOnce("a",view),"no automatic task list by default");
+            desk.SetAutoList(true);
+            Expect(desk.RevealOnce("a",view) && !desk.RevealOnce("a",view),"first background view announces once");
+            Expect(desk.RevealOnce("b",view) && !desk.RevealOnce("b",view),"switching account announces the permitted list once");
+            view.Jobs.Add(new DeskJob{Phase=DeskPhase.Done,Key="old"});
+            Expect(!desk.RevealOnce("b",view),"old completion does not trigger the task list");
+            view.Jobs.Add(new DeskJob{Phase=DeskPhase.Waiting,Key="r2"});
+            Expect(desk.RevealOnce("b",view) && !desk.RevealOnce("",view),"new task prompts only for a known reader");
+            desk.SetAutoList(false);
+            Expect(!desk.RevealOnce("b",view),"turning off the option takes effect immediately");
             Preferences.Privacy=true;
             Expect(!desk.Enabled && !desk.Details && !desk.ListTasks,"privacy overrides desktop mode");
             Preferences.Privacy=false;
-            choices[0].PerformClick();
+            desk.Select(DeskMode.Off);
             Expect(!desk.Enabled,"turn off again");
         }
+        Preferences.TestSettings=previousSettings;
         string owner="test-owner";
         var tracker=new DeskTracker();
         var task=new TaskEntry{Row=new ChatRef{Id="task",Owner=owner,Title="Draft",Turn="one",State="inProgress"},

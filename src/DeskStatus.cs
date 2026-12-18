@@ -5,7 +5,7 @@ using System.Linq;
 // Titles in the task list, automatic details and cross-workspace alerts
 // are separate opt-ins. Keys stay in memory and never go into display text.
 enum DeskMode { Off, Bonnet, Pastry, Strip }
-enum DeskPhase { Idle, Running, Waiting, Done, Failed, Paused }
+enum DeskPhase { Idle, Running, Waiting, Done, Failed, Paused, Checking }
 
 sealed class DeskJob
 {
@@ -33,6 +33,7 @@ sealed class DeskStatus
             {
                 case DeskPhase.Running: return Ui.T("进行中","Running")+"  "+Running;
                 case DeskPhase.Waiting: return Ui.T("待处理","Pending")+"  "+Waiting;
+                case DeskPhase.Checking: return Ui.T("同步中","Syncing");
                 case DeskPhase.Paused: return Ui.T("已暂停","Paused");
                 case DeskPhase.Done: return Ui.T("已完成","Done");
                 case DeskPhase.Failed: return Ui.T("失败","Failed");
@@ -48,6 +49,7 @@ sealed class DeskStatus
             if(Waiting>0 && Running>0)
                 return Waiting+Ui.T(" 条待处理"," pending")+"  ·  "+Running+Ui.T(" 条进行中"," running");
             if(Phase==DeskPhase.Paused) return Ui.T("本轮暂停，可点开查看","Turn paused. Click to review");
+            if(Phase==DeskPhase.Checking) return Ui.T("正在核对本机 Codex 任务","Checking local Codex tasks");
             if(Phase==DeskPhase.Idle) return CurrentOnly?Ui.T("当前工作区暂无运行任务","Current workspace is idle"):
                 Ui.T("暂无进行中的任务","No active tasks");
             if(Phase==DeskPhase.Waiting) return Ui.T("请在原聊天中处理","Review in the original chat");
@@ -63,6 +65,7 @@ sealed class DeskStatus
             case DeskPhase.Waiting:
                 if(!motion || millis%6400>=1650) return "sign";
                 return millis%6400<300 || millis%6400>=550 && millis%6400<850?"wave":"ask";
+            case DeskPhase.Checking:
             case DeskPhase.Paused: return "think";
             case DeskPhase.Done: return motion && millis%2400<1400?"cheer":"done";
             case DeskPhase.Failed: return "oops";
@@ -149,7 +152,7 @@ sealed class DeskTracker
     public DeskStatus Read(string current,List<TaskEntry> rows,bool details,bool showEnd,long now,bool includeOther=false,
         bool list=false,bool localList=false)
     {
-        bool all=list && localList;
+        bool all=localList;
         if(current!=owner || cross!=includeOther || withLocal!=all || withList!=list)
         {
             Clear();owner=current;cross=includeOther;withLocal=all;withList=list;

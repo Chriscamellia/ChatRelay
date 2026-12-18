@@ -8,20 +8,23 @@ Use a Windows x64 desktop with .NET Framework 4.8. Sidebar integration requires 
 
 ## Check the tray first · 从托盘检查
 
-Right-click the blue-green arrows and open **Compatibility check**. Hover a sidebar row first to populate the layout measurements. The local report shows application and client versions when available, storage checks, OCR availability, sidebar width, scaling and aggregate outcomes. Export only if you choose to. A readable database can still lack a chat, an operation or a recent turn.
+Click the blue-green tray icon and open **General → Compatibility check**. Hover a sidebar row first to populate the layout measurements. The local report shows application and client versions when available, storage checks, OCR availability, sidebar width, scaling and aggregate outcomes. Export only if you choose to. A readable database can still lack a chat, an operation or a recent turn.
 
-先在侧栏悬停一下，再从托盘右键打开「兼容性检查」。报告列出可读取的版本、存储检查、OCR、侧栏宽度、缩放和本次运行的统计。导出由你决定。记录可读时也可能缺少某条聊天、某次操作或最近一轮。
+先在侧栏悬停一下，再单击托盘图标，打开「通用设置 → 兼容性检查」。报告列出可读取的版本、存储检查、OCR、侧栏宽度、缩放和本次运行的统计。导出由你决定。记录可读时也可能缺少某条聊天、某次操作或最近一轮。
 
 | Symptom · 现象 | What to check · 排查 |
 | --- | --- |
 | No panel · 启动没有窗口 | Drag a visible chat title right inside the desktop app. Start from the title, clear of the menu dots. 从桌面客户端可见的聊天标题向右拖，避开菜单按钮。 |
-| No desktop kitten · 桌面上看不到小猫 | Enable **Desktop status (background)** from the tray, leave the client running and switch to another app. Check Privacy mode, quiet hours, presentation mode and the position reset. 从托盘开启「桌面提醒（后台）」后切到其他应用，保持客户端运行。核对隐私模式、免打扰和演示状态，必要时点「重置桌面位置」。 |
-| The kitten is resting · 小猫一直在休息 | Enable **List running tasks from allowed previews** and check your local preview scope. Only a chat row spinner counts. If a row is unavailable, a live server signal or turn activity within 15 minutes can count. Long silent jobs can be missed. Open Activity to verify. 打开「列出运行任务（含已允许的本机预览）」。旧账号还需要允许本机预览。分组图标不计数。聊天行不可见时，参考运行服务信号或本轮最近 15 分钟的活动。长时间无更新的任务可能暂时不显示。 |
-| Cannot check GitHub · 检查更新失败 | Upgrade to v0.5.1 or later. Retry after checking the system time, network and Windows proxy. The app checks github.com and falls back to api.github.com. It never disables certificate checks. 旧版可从[发布页](https://github.com/Chriscamellia/ChatRelay/releases/latest)升级到 v0.5.1 或更高版本。检查系统时间、网络和系统代理后再试。程序不会跳过证书验证。 |
-| Pointer movement cancels the import · 一动鼠标就取消 | Check the version and leave **Transfer options → Legacy import** off. Release inside the chosen zone. The default import continues after release. 确认版本，关闭「中转选项 → 旧版菜单接收」，在指定区域松手后即可移开。 |
+| No desktop kitten · 看不到小猫 | Enable **Desktop & alerts → Desktop status** and switch to another app. Check privacy mode, quiet hours and presentation mode. Use **Reset desktop position** for an off-screen kitten. 在「小猫与提醒」开启「桌面提醒」后切到其他软件。检查隐私模式、免打扰和演示状态，必要时点「重置小猫位置」。 |
+| Count without a clickable chat · 只有数字 | Enable **Show tasks on click** and open the task list. The same **Cross-account previews** setting controls access in Activity and on the kitten. A reader must be signed in to see titles. 开启「点击小猫查看运行任务」，在任务中心核对对应聊天。登录完成后，已允许「跨账号预览」的本机任务可直接点开。开启「有新任务时展开列表」可短暂显示可读任务标题。 |
+| Missing task · 找不到任务 | Check **Only followed chats**. The sidebar can expose a chat spinner. For unavailable rows, recent turn activity or live status can count. Silent turns without a live signal may disappear after 15 minutes. 检查是否开启「只提醒已关注的聊天」。找不到聊天行时，参考本轮最近 15 分钟的记录和运行信号。长时间没有新记录的任务可能暂时不显示。 |
+| Cannot check GitHub · 检查更新失败 | ChatRelay users can [upgrade manually](../README.md#upgrading-from-chatrelay). Check system time, network and Windows proxy settings. MewRelay tries GitHub and its API without disabling certificate checks. 旧版请按[升级说明](../README.zh-CN.md#从-chatrelay-升级)手动安装。核对系统时间、网络和代理设置。 |
+| Pinned window moves back · 固定预览回弹 | Upgrade to 1.1.0. Drag the title or the top grip. The lower-right handle resizes the window. 升级后拖标题栏或上方短横条，右下角用来调整大小。 |
+| A raw link appears · 只有链接地址 | Enable **Transfers → Show chat titles in links**. A compatible client can render the chat title, while text-only targets receive a Markdown link. A blue chip is up to the destination. 打开「聊天中转 → 用聊天标题显示链接」。目标输入框决定是否显示成蓝色引用。纯文本模式会保留标题和链接。 |
+| Pointer movement cancels the import · 一动鼠标就取消 | Check the version and leave **Transfers → Legacy import** off. Release inside the chosen zone. The default import continues after release. 确认版本，关闭「聊天中转 → 旧版菜单接收」，在指定区域松手后即可移开。 |
 | Wrong or clipped title · 标题截断或重名 | Confirm the source using the date, workspace and short ID. For previews a recent match may be used. Search and pin an exact result if needed. 核对日期、工作区和编号。预览可能使用最近的匹配记录，可用搜索精确选择并固定。 |
 | Missing preview · 预览空白 | Enable hover, disable privacy mode and pause over visible text. Try Search. Check the local index and history, then match the Windows OCR language to the desktop UI. 检查悬停开关、隐私模式、任务中心搜索、本机索引、消息记录与系统 OCR 语言。 |
-| Changed accounts · 切换账号 | Stage Markdown before switching or switch first and search allowed history with **Include other accounts on this PC**. 可先拖正文再换号，也可换号后允许其他账号的本机预览，从搜索结果拖出。 |
+| Changed accounts · 切换账号 | Stage Markdown before switching or switch first and search allowed history with **Cross-account previews**. 可先拖正文再换号，也可换号后允许其他账号的本机预览，从搜索结果拖出。 |
 | Paused or needs input · 暂停或待回复 | Check the current turn. Stopping a spinner alone never proves completion. Structured questions, explicit input requests and interruptions are distinguished where records are available. 检查最新一轮，停止转圈不能单独证明完成。普通文字中的提问属于启发式识别。 |
 | Prompt unavailable · 无法发送 | Verify the registered Windows Codex package, matching active login and chat ID. Refresh if the turn changed. Confirm privileged actions in Codex. Check queued or uncertain messages before trying again. 核对登录、聊天编号及 Windows 安装的 Codex 组件。轮次变化后刷新，确认队列和原聊天再重试。 |
 | Update blocked · 更新被阻止 | Empty the shelf and finish app-hosted turns. Close prompt editors. Only installed copies can upgrade in place. Check the public release page if metadata or SHA-256 verification fails. 先完成任务和中转，关闭编辑窗。免安装版从发布页更新。 |
@@ -36,11 +39,11 @@ Right-click the blue-green arrows and open **Compatibility check**. Hover a side
 
 ## Data sources · 数据来源
 
-ChatRelay checks the visible row using Windows UI Automation and may OCR a small crop. It prefers an exposed thread ID. A missing or ambiguous source can require confirmation. The default importer reads compatible local records in the background. Text transfer omits attachments, internal records and tool output. Very large histories may require choosing fewer turns. The default outbound drag uses a Windows Unicode text object. A focused target that cannot confirm the text leaves the item available to retry.
+MewRelay checks the visible row using Windows UI Automation and may OCR a small crop. It prefers an exposed thread ID. A missing or ambiguous source can require confirmation. The default importer reads compatible local records in the background. Text transfer omits attachments, internal records and tool output. Very large histories may require choosing fewer turns. Text drops use Windows Unicode text. A titled local link includes both HTML and a Markdown fallback. A focused target that cannot confirm the text leaves the item available to retry.
 
 Optional **Legacy import** uses native Copy actions and can move the pointer. Keep it still during that operation. **Paste on drop** requires a focused editable destination and temporarily uses the clipboard. Both switches are off by default. Clipboard managers can retain content.
 
-默认接收会读取侧栏辅助功能，必要时对局部画面进行文字识别。优先使用能取得的聊天编号，无法确定时提示确认。超大记录可选择较少轮次。拖出使用 Windows 文本拖放，未确认内容时保留待传项。旧版菜单接收需要等待菜单操作结束，兼容拖出需要目标输入框已有焦点。两者默认关闭，启用后请注意剪贴板历史。
+默认接收会读取侧栏辅助功能，必要时对局部画面进行文字识别。优先使用能取得的聊天编号，无法确定时提示确认。超大记录可选择较少轮次。拖出支持 Windows 文本拖放，带标题的本机链接同时提供富文本与 Markdown，未确认内容时保留待传项。旧版菜单接收需要等待菜单操作结束，兼容拖出需要目标输入框已有焦点。两者默认关闭，启用后请注意剪贴板历史。
 
 ## Search, delivery and scope · 搜索与中转
 
@@ -50,6 +53,6 @@ Quick search is bounded to keep the preview responsive. It shows at most 80 matc
 
 ## Optional local events · 可选本机事件
 
-In **Quiet hours and activity**, choose a port only if you already operate a trusted, compatible [Codex App Server](https://learn.chatgpt.com/docs/app-server) on the same PC. ChatRelay connects to `ws://127.0.0.1` at that port and asks for loaded thread IDs and status metadata. It can use operation notifications delivered on that connection. A different server process may see none of the desktop app's sessions. The observer never starts a server, resumes a thread, sends a turn or grants approval. Turn it off to use local records alone.
+In **General → Local service**, choose a port only if you already operate a trusted, compatible [Codex App Server](https://learn.chatgpt.com/docs/app-server) on the same PC. MewRelay connects to `ws://127.0.0.1` at that port and asks for loaded thread IDs and status metadata. It can use operation notifications delivered on that connection. A different server process may see none of the desktop app's sessions. The observer never starts a server, resumes a thread, sends a turn or grants approval. Turn it off to use local records alone.
 
-「免打扰与运行状态」中的本机端口只用于你已运行的可信本机服务。不同服务实例可能看不到桌面版正在执行的任务，连接成功也不代表所有操作都会出现。关闭后继续使用本机记录。
+「通用设置 → 连接本机服务」中的端口只用于你已运行的可信本机服务。不同服务实例可能看不到桌面版正在执行的任务，连接成功也不代表所有操作都会出现。关闭后继续使用本机记录。

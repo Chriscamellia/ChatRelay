@@ -27,7 +27,7 @@ class Surface : Form
         ShowInTaskbar=false;
         TopMost=true;
         MinimizeBox=MaximizeBox=false;
-        Text="ChatRelay  ·  "+caption;
+        Text="MewRelay  ·  "+caption;
         Icon=Brand.Load(SystemInformation.IconSize.Width);
         var work=Screen.FromPoint(Cursor.Position).WorkingArea;
         zoom=Math.Max(.8f,Math.Min(Math.Max(1,Native.GetDpiForWindow(Handle)/96f),

@@ -102,7 +102,9 @@ sealed class CodexRejected : InvalidOperationException
     internal readonly bool Occupied;
     internal CodexRejected(string detail):base(Ui.T("Codex 拒绝了请求，请到原聊天核对","Codex rejected the request. Check the chat."))
     {
-        Occupied=(detail??"").IndexOf("already has an active writer",StringComparison.OrdinalIgnoreCase)>=0;
+        string message=(detail??"").ToLowerInvariant();
+        Occupied=message.Contains("already has an active writer") || message.Contains("another active writer") ||
+            message.Contains("thread") && (message.Contains("already running") || message.Contains("already in use"));
     }
 }
 
@@ -133,7 +135,7 @@ sealed class CodexPipe : IDisposable
 
     internal async Task Connect(string owner)
     {
-        var hello=await Call("initialize",new {clientInfo=new{name="chatrelay",title="ChatRelay",version="1.0.0"},
+        var hello=await Call("initialize",new {clientInfo=new{name="mewrelay",title="MewRelay",version="1.1.0"},
             capabilities=new{experimentalApi=true}});
         if(!String.Equals(Path.GetFullPath(Wire.Get(hello,"codexHome")).TrimEnd('\\'),
             Path.GetFullPath(ClientFiles.Home).TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))

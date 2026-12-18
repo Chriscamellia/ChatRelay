@@ -70,18 +70,17 @@ static class Diagnostics
         return String.Join(Environment.NewLine,text);
     }
 
-    public static async void CheckUpdate(ToolStripItem item)
+    public static async void CheckUpdate(Relay item)
     {
-        if(!item.Enabled) return;
-        item.Enabled=false;
-        item.Text=Ui.T("正在检查更新…","Checking for updates…");
+        if(item.IsDisposed || item.UpdateMessage.Length!=0) return;
+        item.UpdateMessage=Ui.T("正在检查更新…","Checking for updates…");
         try
         {
             var check=await Task.Run(()=>ReleaseCheck.LatestRelease());
             if(item.IsDisposed) return;
             if(check.Latest==null)
             {
-                MessageBox.Show(check.Failure,"ChatRelay",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                MessageBox.Show(check.Failure,"MewRelay",MessageBoxButtons.OK,MessageBoxIcon.Warning);
                 return;
             }
             var local=new Version(Version.ToString(3));
@@ -93,47 +92,38 @@ static class Diagnostics
             {
                 string label=check.Latest==local?Ui.T("已是最新版本","Up to date"):
                     Ui.T("本机版本较新","Local version is newer");
-                MessageBox.Show(label+"  ·  v"+local+(check.Latest==local?"":"\nGitHub  ·  v"+check.Latest),"ChatRelay");
+                MessageBox.Show(label+"  ·  v"+local+(check.Latest==local?"":"\nGitHub  ·  v"+check.Latest),"MewRelay");
             }
         }
-        catch { if(!item.IsDisposed) MessageBox.Show(Ui.T("暂时无法连接 GitHub，请稍后重试。","Cannot check GitHub right now. Try again later."),"ChatRelay"); }
+        catch { if(!item.IsDisposed) MessageBox.Show(Ui.T("暂时无法连接 GitHub，请稍后重试。","Cannot check GitHub right now. Try again later."),"MewRelay"); }
         finally
         {
             if(!item.IsDisposed)
             {
-                item.Text=Ui.T("检查更新","Check for updates");
-                item.Enabled=true;
+                item.UpdateMessage="";
             }
         }
     }
 
     public static void Options()
     {
-        using(var dlg=new Form{Text=Ui.T("提醒与运行状态","Alerts and activity"),StartPosition=FormStartPosition.CenterScreen,
-            FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,ClientSize=new Size(457,307),
+        using(var dlg=new Form{Text=Ui.T("连接本机服务","Local service"),StartPosition=FormStartPosition.CenterScreen,
+            FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,ClientSize=new Size(457,229),
             Font=new Font(Ui.FontFamily,10)})
         {
             dlg.AutoScaleDimensions=new SizeF(96,96);dlg.AutoScaleMode=AutoScaleMode.Dpi;
-            var start=new NumericUpDown{Left=212,Top=22,Width=78,Maximum=23,
-                Value=Math.Max(0,Math.Min(23,Preferences.Number("QuietStart",22)))};
-            var end=new NumericUpDown{Left=321,Top=22,Width=78,Maximum=23,
-                Value=Math.Max(0,Math.Min(23,Preferences.Number("QuietEnd",8)))};
-            var quiet=new CheckBox{Left=20,Top=21,Width=184,Height=28,Text=Ui.T("每天免打扰（小时）","Quiet hours (daily)"),
-                Checked=Preferences.Number("QuietStart",-1)>=0};
-            var live=new CheckBox{Left=20,Top=97,Width=273,Text=Ui.T("连接本机 App Server 端口","Local App Server port"),Checked=ServerPulse.Port>0};
-            var port=new NumericUpDown{Left=312,Top=96,Width=106,Maximum=65535,Minimum=1024,Value=ServerPulse.Port>0?ServerPulse.Port:4500};
-            var apply=new Button{Text=Ui.T("保存","Save"),Left=330,Top=253,Width=100,Height=34,DialogResult=DialogResult.OK};
-            var close=new Button{Text=Ui.T("取消","Cancel"),Left=216,Top=253,Width=100,Height=34,DialogResult=DialogResult.Cancel};
-            dlg.Controls.AddRange(new Control[]{quiet,start,end,live,port,apply,close,
-                new Label{Left=297,Top=25,Text="–",AutoSize=true},
-                new Label{Left=22,Top=56,Width=410,Height=36,Text=Ui.T("跨午夜可用。相同时间表示关闭，仅保留消息列表。","Overnight supported. Equal hours turn quiet mode off.")},
-                new Label{Left=22,Top=137,Width=408,Height=110,Text=Ui.T(
+            var live=new CheckBox{Left=20,Top=20,Width=273,Text=Ui.T("连接本机 App Server 端口","Local App Server port"),Checked=ServerPulse.Port>0};
+            var port=new NumericUpDown{Left=312,Top=19,Width=106,Maximum=65535,Minimum=1024,Value=ServerPulse.Port>0?ServerPulse.Port:4500};
+            var apply=new Button{Text=Ui.T("保存","Save"),Left=330,Top=175,Width=100,Height=34,DialogResult=DialogResult.OK};
+            var close=new Button{Text=Ui.T("取消","Cancel"),Left=216,Top=175,Width=100,Height=34,DialogResult=DialogResult.Cancel};
+            port.Enabled=live.Checked;
+            live.CheckedChanged+=(s,e)=>port.Enabled=live.Checked;
+            dlg.Controls.AddRange(new Control[]{live,port,apply,close,
+                new Label{Left=22,Top=58,Width=408,Height=110,Text=Ui.T(
                     "实验功能，仅连接你指定的 127.0.0.1 端口。需已有可信的 Codex 服务。不会启动服务、恢复聊天或批准请求。未收到桌面端事件时继续使用本机记录。",
                     "Experimental. Connect only to a trusted, existing Codex service on 127.0.0.1. Never starts a server, resumes chats or grants approvals. Falls back to local history.")}});
             dlg.AcceptButton=apply;dlg.CancelButton=close;
             if(dlg.ShowDialog()!=DialogResult.OK) return;
-            Preferences.SetNumber("QuietStart",quiet.Checked?(int)start.Value:-1);
-            Preferences.SetNumber("QuietEnd",quiet.Checked?(int)end.Value:-1);
             int nextPort=live.Checked?(int)port.Value:0;
             Preferences.SetNumber("ServerPort",nextPort);
             if(nextPort!=ServerPulse.Port) ServerPulse.Configure(nextPort);
@@ -145,13 +135,13 @@ static class Diagnostics
         try { report=Report(); }
         catch {report=Ui.T("本机检查暂不可用","Local check unavailable");}
         if(MessageBox.Show(report+Environment.NewLine+Environment.NewLine+
-            Ui.T("导出这份匿名诊断？","Export this anonymous report?"),"ChatRelay",
+            Ui.T("导出这份匿名诊断？","Export this anonymous report?"),"MewRelay",
             MessageBoxButtons.YesNo,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
-        using(var save=new SaveFileDialog{Filter="Text (*.txt)|*.txt",FileName="ChatRelay-diagnostics.txt",DefaultExt="txt"})
+        using(var save=new SaveFileDialog{Filter="Text (*.txt)|*.txt",FileName="MewRelay-diagnostics.txt",DefaultExt="txt"})
         {
             if(save.ShowDialog()!=DialogResult.OK) return;
             try {File.WriteAllText(save.FileName,report,new UTF8Encoding(true));}
-            catch {MessageBox.Show(Ui.T("未能保存诊断","Could not save report"),"ChatRelay");}
+            catch {MessageBox.Show(Ui.T("未能保存诊断","Could not save report"),"MewRelay");}
         }
     }
 }

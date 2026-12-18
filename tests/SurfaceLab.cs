@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 partial class Relay
 {
-    static void Snapshot(Surface form,bool dark,string kind)
+    static void Snapshot(Control form,bool dark,string kind)
     {
         var folder=AppDomain.CurrentDomain.BaseDirectory;
         using(var bitmap=new Bitmap(form.Width,form.Height))
@@ -23,8 +23,6 @@ partial class Relay
     internal static async Task SurfaceLab(Profile p,bool dark)
     {
         using(var panel=new Relay(true))
-        using(panel.useLink=new ToolStripMenuItem())
-        using(panel.useMd=new ToolStripMenuItem())
         {
             try
             {
@@ -72,12 +70,29 @@ partial class Relay
                     Snapshot(find,dark,"quick");
                     find.Close();
                 }
-                using(var prompt=new PromptWindow(panel,owner,p.Id,dark,new Rectangle(80,30,480,560)))
+                using(var preview=new TipCard{Pinned=true})
                 {
-                    prompt.FormBorderStyle=FormBorderStyle.None;
-                    prompt.Show();
+                    var info=new BubbleInfo{ChatId=p.Id,OwnerKey=owner,Title=pick("检查新版结算页","Review the checkout page"),
+                        State=pick("聊天预览","Preview"),Source="demo",History=new MiniHistory{Total=1}};
+                    var round=new MiniHistory.Round{Id="r11",Number=1,State="completed",Stamp="10:28"};
+                    round.Items.Add(new MiniHistory.Message("user",pick("结算页在手机上太挤了，把订单金额和支付按钮放在一起。",
+                        "Keep the total and pay button together on mobile.")));
+                    round.Items.Add(new MiniHistory.Message("assistant",pick("我把金额和支付按钮放到了同一行。现在只剩下一个布局选择，确认后我会一起检查横屏和竖屏。",
+                        "The total sits beside the payment button. One layout choice remains before I check both orientations.")));
+                    info.History.Turns.Add(round);
+                    preview.Prepare(info,1.25f,dark,705);
+                    preview.Present(new Point(46,50));
+                    var before=preview.Handle;
+                    var start=preview.Location;
+                    int open=Application.OpenForms.Count;
+                    Current=panel;
+                    preview.OpenInputByButton();
+                    var prompt=preview.Controls.OfType<InlineComposer>().Single();
+                    Require(prompt.FindForm()==preview && before==preview.Handle && preview.Editing && Application.OpenForms.Count==open,
+                        "input stays in the original preview window");
                     var field=prompt.Controls.OfType<TextBox>().Single(c=>!c.ReadOnly);
                     for(int i=0;!field.Enabled && i<100;i++) await Task.Delay(25);
+                    Require(field.Enabled && field.CanFocus && field.Focused,"prompt can take focus after deliberate click");
                     var target=PromptTarget.Resolve(owner,p.Id,false);
                     Require(target!=null && target.Question!=null,"resolve real fixture target");
                     target.Question.Rows[0].Options.Add(pick("固定在底部","Pin to the bottom"));
@@ -88,11 +103,15 @@ partial class Relay
                     var buttons=prompt.Controls.OfType<Button>();
                     ((Button)options.Controls[0]).PerformClick();
                     Require(field.Text==target.Question.Rows[0].Value && prompt.HasInput && !PromptDispatch.Busy,"option fills editor only");
-                    Snapshot(prompt,dark,"answers");
+                    Snapshot(preview,dark,"answers");
+                    preview.FoldComposer();
+                    Require(!preview.Editing && preview.Handle==before && preview.Visible,"collapse in place");
+                    panel.WritePrompt(owner,p.Id,preview);
+                    Require(preview.Editing && preview.Location==start && field.Text==target.Question.Rows[0].Value,"reopen keeps draft");
                     buttons.Single(b=>b.Text=="›").PerformClick();
                     field.Text=pick("为底部预留安全距离。","Leave room for the bottom inset.");
-                    Require(target.Question.Rows[1].Value==field.Text && buttons.Any(b=>b.Text==pick("发送回答","Send answers") && b.Enabled),
-                        "free answer enables explicit send");
+                    Require(target.Question.Rows[1].Value==field.Text && buttons.Any(b=>b.Text==pick("加入 Codex 队列","Queue in Codex") && b.Enabled),
+                        "free answer enables explicit queue for a desktop-owned turn");
                     buttons.Single(b=>b.Text=="‹").PerformClick();
                     Require(field.Text==target.Question.Rows[0].Options[0] && !PromptDispatch.Busy,"page navigation preserves the whole draft");
                     target.Question=null;
@@ -101,8 +120,46 @@ partial class Relay
                     field.Text=pick("把刚才的两个筛选项也加到平板布局里，再检查一遍。","Add both filters to the tablet layout and check the result.");
                     Require(buttons.Any(b=>b.Enabled && b.Text==pick("发送给 Codex","Send to Codex")) && !PromptDispatch.Busy,
                         "plain prompt ready but not sent");
-                    Snapshot(prompt,dark,"prompt");
+                    Snapshot(preview,dark,"prompt");
+                    preview.TestRefreshPosition();
+                    var draft=field.Text;
+                    prompt.BindTarget(target);
+                    Require(field.Text==draft && prompt.HasInput && !PromptDispatch.Busy,"refresh preserves unsent prompt");
                     prompt.Close();
+                    Require(!preview.Editing && panel.editors.Count==0,"editor unregisters on close");
+                    preview.Dismiss();
+                    using(var hover=new TipCard())
+                    {
+                        hover.Prepare(info,1f,dark,610);
+                        hover.Present(new Point(34,50));
+                        var handle=hover.Handle;
+                        int beforeOpen=Application.OpenForms.Count;
+                        hover.OpenInputByButton();
+                        var inline=hover.Controls.OfType<InlineComposer>().Single();
+                        var box=inline.Controls.OfType<TextBox>().Single(c=>!c.ReadOnly);
+                        for(int i=0;!box.Enabled && i<100;i++) await Task.Delay(25);
+                        Require(box.Focused && hover.Editing && !hover.Pinned && hover.Handle==handle &&
+                            Application.OpenForms.Count==beforeOpen,"hover reply keeps the same window and focus");
+                        box.Text=pick("检查字号","Check type sizes");
+                        hover.FoldComposer();
+                        hover.OpenInputByButton();
+                        Require(box.Text==pick("检查字号","Check type sizes") && !PromptDispatch.Busy,
+                            "hover draft survives collapsing the reply");
+                        var receipt=new DispatchReceipt();
+                        receipt.Begin(new ChatRef{Id=p.Id,Owner=owner},"lab-visible-id");
+                        inline.AwaitReceipt(receipt,true);
+                        Require(box.ReadOnly && box.TextLength!=0,"keep queued text locked until matching delivery");
+                        p.Item("userMessage",62,@"{""clientId"":""lab-visible-id""}",p.Now);
+                        try
+                        {
+                            for(int i=0;(box.ReadOnly || !box.Enabled) && i<130;i++) await Task.Delay(40);
+                            Require(!box.ReadOnly && box.Enabled && box.TextLength==0 && !PromptDispatch.Busy,
+                                "delayed receipt unlocks the next prompt without duplicate transmission");
+                        }
+                        finally {p.Execute(Profile.History,"DELETE FROM thread_items WHERE item_id='item62'");}
+                        hover.Dismiss();
+                        Require(panel.editors.Count==0 && !hover.Editing,"dismissed hover releases drafts");
+                    }
                 }
                 panel.Show();
                 panel.ExitForUpdate();
@@ -110,6 +167,7 @@ partial class Relay
             }
             finally
             {
+                Current=null;
                 panel.fonts.Dispose();
                 panel.heartbeat.Dispose();
                 panel.tray.Dispose();

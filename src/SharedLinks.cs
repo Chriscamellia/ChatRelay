@@ -241,19 +241,13 @@ partial class Relay
         if(receiver!=null && !receiver.IsDisposed) receiver.Close();
         receiver=null;
     }
-    void ShareMenu()
+    void ReceiveLink()
     {
-        var command=new ToolStripMenuItem(Ui.T("接收云端分享链接","Receive a shared link"));
-        command.Click+=(s,e)=>
-        {
-            if(busy || previewing || Preferences.Privacy) return;
-            StopWaiting();
-            CloseReceiver();
-            receiver=new ShareReceiver(StageShared,TipCard.DarkMode(tips.Theme),payload.Length>0);
-            receiver.Show();
-        };
-        menu.Opened+=(s,e)=>command.Enabled=!busy && !previewing && !Preferences.Privacy;
-        menu.Items.Add(command);
+        if(!Ready) return;
+        StopWaiting();
+        CloseReceiver();
+        receiver=new ShareReceiver(StageShared,TipCard.DarkMode(tips.Theme),payload.Length>0);
+        receiver.Show();
     }
     bool StageShared(SharedLink linkValue)
     {

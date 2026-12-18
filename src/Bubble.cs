@@ -77,14 +77,14 @@ sealed partial class TipCard : Form
 
     protected override bool ShowWithoutActivation
     {
-        get { return true; }
+        get { return !Editing; }
     }
     protected override CreateParams CreateParams
     {
         get
         {
             var cp = base.CreateParams;
-            cp.ExStyle |= 0x080800a0;
+            cp.ExStyle |= Editing?0x80:0x080800a0;
             return cp;
         }
     }
@@ -103,7 +103,7 @@ sealed partial class TipCard : Form
             m.Result = IntPtr.Zero;
             return;
         }
-        if (m.Msg == 0x21)
+        if (m.Msg == 0x21 && !Editing)
         {
             m.Result = new IntPtr(3);
             return;
@@ -113,7 +113,8 @@ sealed partial class TipCard : Form
 
     public TipCard()
     {
-        Text = Ui.T("聊天来信", "ChatRelay Preview");
+        DoubleBuffered=true;
+        Text = Ui.T("聊天来信", "MewRelay Preview");
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
@@ -288,7 +289,16 @@ sealed partial class TipCard : Form
 
     public void Present(Point loc)
     {
+        if(Editing)
+        {
+            if(!Visible) Show();
+            if(Location!=loc) Location=loc;
+            Invalidate();
+            return;
+        }
         using (var bmp = Render()) PresentLayer(this,bmp,loc,true);
+        // UpdateLayeredWindow may not send WM_WINDOWPOSCHANGED on a move.
+        if(Pinned && Location!=loc) UpdateBounds();
     }
 
     // Per-pixel alpha on a non-activating window. Only the bitmap changes
@@ -325,6 +335,7 @@ sealed partial class TipCard : Form
         if (Visible && info != null && dark != next)
         {
             dark = next;
+            if(Editing) LayoutComposer();
             Present(Location);
         }
     }

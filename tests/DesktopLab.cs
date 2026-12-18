@@ -53,7 +53,7 @@ static partial class Suite
             {
                 host.Shown+=async (s,e)=>
                 {
-                    try {await Relay.CheckTransfers(p);await Relay.SurfaceLab(p,dark);}
+                    try {await Relay.CheckTransfers(p);await Relay.SurfaceLab(p,dark);await Relay.CheckCenterWindow(dark);if(!dark) Relay.ControlExamples();}
                     catch(Exception ex) {transferError=ex;}
                     finally {host.Close();}
                 };
@@ -86,6 +86,7 @@ static partial class Suite
                         {
                             if(pins.Count!=1) throw new Exception("Pin was not created");
                             if(!pins.SimulateForeground(false)) throw new Exception("Desktop pin disappeared outside the client");
+                            pins.ExerciseDrag();
                             pins.OnDesktop=false;
                             if(pins.SimulateForeground(false) || !pins.SimulateForeground(true))
                                 throw new Exception("Client-only pins did not hide or resume");
@@ -136,7 +137,7 @@ static partial class Suite
                 };
                 Application.Run(form);
                 timer.Dispose();
-                if(pass) File.WriteAllText(Path.Combine(dir,"lab-"+suffix+".txt"),"PASS shelf, prompt, answers, quick find, desktop kitten, click task, hover reader, wheel, live activity, back, strip, no activation, auto local/cloud, retry, cancel, privacy, stale owner, share links, timer, tasks, inbox, workspaces, search, pin, background transfer, rejected drop, A/B race");
+                if(pass) File.WriteAllText(Path.Combine(dir,"lab-"+suffix+".txt"),"PASS control center, tray editor, shelf, hover and pinned prompts, answers, delayed queue receipt, quick find, desktop kitten, click task, hover reader, wheel, live activity, back, strip, no activation, auto local/cloud, retry, cancel, privacy, stale owner, share links, timer, tasks, inbox, workspaces, search, pin, background transfer, rejected drop, A/B race");
                 return pass?0:1;
             }
         }

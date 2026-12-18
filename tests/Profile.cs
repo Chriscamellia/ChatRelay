@@ -30,7 +30,7 @@ internal sealed class Profile : IDisposable
     internal readonly string OtherId = Guid.NewGuid().ToString("D");
     internal readonly string Root = Path.Combine(
         Path.GetTempPath(),
-        "chatrelay-tests-" + Guid.NewGuid().ToString("N")
+        "mewrelay-tests-" + Guid.NewGuid().ToString("N")
     );
     internal readonly string Log;
     internal readonly long Now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

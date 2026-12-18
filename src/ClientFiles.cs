@@ -207,7 +207,7 @@ static class Ui
         ClientFiles.Refresh();
         var lines = new List<string>();
         lines.Add(
-            "ChatRelay "
+            "MewRelay "
                 + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3)
                 + "  ·  Windows x64"
         );

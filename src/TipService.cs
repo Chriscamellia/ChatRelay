@@ -6,19 +6,20 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Microsoft.Win32;
 
 sealed class TipService : IDisposable
 {
-    const string Key = ClientFiles.Settings;
     readonly Timer clock = new Timer();
     readonly Stopwatch elapsed = Stopwatch.StartNew();
     readonly TipCard card = new TipCard();
-    readonly ToolStripMenuItem hover,
-        alerts,
-        local,
-        crossAlerts,
-        autoScene;
+    bool hover=Preferences.Flag("HoverEnabled",true), alerts=Preferences.Flag("TipsEnabled"),
+        local=Preferences.Flag("LocalPreview"), crossAlerts=Preferences.Flag("OtherAlerts"),
+        autoScene=Preferences.Flag("AutoScene");
+    internal bool HoverEnabled {get{return hover;}}
+    internal bool Alerts {get{return alerts;}}
+    internal bool OtherAlerts {get{return crossAlerts;}}
+    internal bool Live {get{return autoScene;}}
+    internal DeskCompanion Desktop {get{return desktop;}}
     string theme = "auto";
     int lineY;
     SidebarRow knownRow;
@@ -61,7 +62,7 @@ sealed class TipService : IDisposable
     long nextSide;
     string scope = "";
 
-    public bool PermitLocal { get { return local.Checked; } }
+    public bool PermitLocal { get { return local; } }
     public int SidebarWidth(IntPtr window,int width,float zoom)
     {
         int max=Math.Min(width/2,(int)(545*zoom));
@@ -81,92 +82,43 @@ sealed class TipService : IDisposable
         return (int)(value * dpi);
     }
 
-    public TipService(ContextMenuStrip menu, Func<bool> isBlocked,Action openTasks)
+    public TipService(Func<bool> isBlocked,Action openTasks)
     {
-        blocked = isBlocked;
+        blocked=isBlocked;
         card.PinAction=msg=>{var pin=PinRequested; if(pin!=null)pin(msg);};
-        hover = Option(Ui.T("悬停预览", "Hover previews"), "HoverEnabled");
-        alerts = Option(Ui.T("待处理消息提醒", "Attention alerts"), "TipsEnabled", false);
-        autoScene = Option(
-            Ui.T("自动实景（仅已打开的聊天窗口）", "Live view for open chat windows"),
-            "AutoScene",
-            false
-        );
-        local = Option(
-            Ui.T("悬停时预览其他账号的本机聊天", "Include other accounts on this PC"),
-            "LocalPreview",
-            false
-        );
-        crossAlerts=Option(Ui.T("其他工作区也提醒（需本机预览）","Alerts from other local workspaces"),"OtherAlerts",false);
-        menu.Items.Add(hover);
-        menu.Items.Add(autoScene);
-        menu.Items.Add(local);
-        menu.Items.Add(alerts);
-        menu.Items.Add(crossAlerts);
-        desktop=new DeskCompanion(menu,openTasks,()=>{nextBackground=nextInbox=0;});
-        menu.Opened+=(s,e)=>crossAlerts.Enabled=(alerts.Checked || desktop.Enabled) && local.Checked && alerts.Enabled;
-        var style = new ToolStripMenuItem(Ui.T("气泡外观", "Appearance"));
-        try
-        {
-            theme = (string)Registry.GetValue(Key, "BubbleTheme", "auto");
-        }
-        catch { }
-        if (theme != "dark" && theme != "light")
-            theme = "auto";
-        foreach (string key in new[] { "auto", "light", "dark" })
-        {
-            var choice = new ToolStripMenuItem(
-                key == "auto" ? Ui.T("跟随系统", "System")
-                : key == "light" ? Ui.T("白色", "Light")
-                : Ui.T("黑色", "Dark")
-            )
-            {
-                Checked = theme == key,
-            };
-            choice.Click += (s, e) =>
-            {
-                theme = key;
-                foreach (ToolStripMenuItem other in style.DropDownItems)
-                    other.Checked = choice == other;
-                try
-                {
-                    Registry.SetValue(Key, "BubbleTheme", key, RegistryValueKind.String);
-                }
-                catch { }
-                card.RefreshTheme(TipCard.DarkMode(theme));
-            };
-            style.DropDownItems.Add(choice);
-        }
-        menu.Items.Add(style);
-        menu.Items.Add(new ToolStripSeparator());
-        clock.Interval = 80;
-        clock.Tick += Tick;
+        desktop=new DeskCompanion(openTasks,()=>{nextBackground=nextInbox=0;});
+        theme=Preferences.Text("BubbleTheme","auto");
+        if(theme!="dark" && theme!="light") theme="auto";
+        clock.Interval=80;
+        clock.Tick+=Tick;
+#if !RELAY_TESTS
         clock.Start();
+#endif
     }
 
-    ToolStripMenuItem Option(string text, string name, bool enabled = true)
+    internal void SetTheme(string value)
     {
-        var item = new ToolStripMenuItem(text) { CheckOnClick = true, Checked = enabled };
-        try
+        theme=value;
+        Preferences.SetText("BubbleTheme",value);
+        card.RefreshTheme(TipCard.DarkMode(theme));
+        nextBackground=0;
+    }
+
+    internal void SetOption(string key,bool value)
+    {
+        switch(key)
         {
-            item.Checked = (int)Registry.GetValue(Key, name, enabled ? 1 : 0) != 0;
+            case "HoverEnabled":hover=value;break;
+            case "TipsEnabled":alerts=value;break;
+            case "AutoScene":autoScene=value;break;
+            case "LocalPreview":local=value;break;
+            case "OtherAlerts":crossAlerts=value;break;
+            default:throw new ArgumentException("Unknown option");
         }
-        catch { }
-        item.Click += (s, e) =>
-        {
-            try
-            {
-                Registry.SetValue(Key, name, item.Checked ? 1 : 0, RegistryValueKind.DWord);
-            }
-            catch { }
-            Cancel();
-            if(item==local || item==crossAlerts || item==alerts) desktop.Reset();
-            if(item==local && LocalAccessChanged!=null) LocalAccessChanged();
-            Inbox.Clear();
-            nextBackground=nextInbox=0;
-            if(InboxChanged!=null) InboxChanged(0);
-        };
-        return item;
+        Preferences.Set(key,value);
+        if(key=="HoverEnabled" || key=="AutoScene") {Cancel();return;}
+        if(key=="LocalPreview" && LocalAccessChanged!=null) LocalAccessChanged();
+        ChangedFilter();
     }
 
     void Cancel()
@@ -479,6 +431,13 @@ sealed class TipService : IDisposable
         try
         {
             long t = elapsed.ElapsedMilliseconds;
+            if(card.Editing)
+            {
+                if(Preferences.Privacy) {Cancel();return;}
+                card.Pulse();
+                if(alerts && !polling && t>=nextInbox) {nextInbox=t+2400;Poll(host);}
+                return;
+            }
             IntPtr w = Native.GetForegroundWindow();
             if (w != host)
             {
@@ -503,7 +462,7 @@ sealed class TipService : IDisposable
             }
             if (clock.Interval == 320 || w == IntPtr.Zero)
             {
-                if((alerts.Checked || desktop.Enabled) && !polling && t>=nextBackground)
+                if((alerts || desktop.Enabled) && !polling && t>=nextBackground)
                 {
                     nextBackground=t+(desktop.Enabled?(desktop.Selected!=""?1050:1800):4200);
                     Poll(IntPtr.Zero);
@@ -519,7 +478,7 @@ sealed class TipService : IDisposable
                 (
                     !Good(w)
                     && !(inMini && Native.Down(1) && !blocked() && !Native.Down(27) && !Native.IsIconic(w))
-                ) || (!hover.Checked && !alerts.Checked)
+                ) || (!hover && !alerts)
             )
             {
                 if (card.Visible || checkedHere)
@@ -577,7 +536,7 @@ sealed class TipService : IDisposable
                     }
                     leaveAt = 0;
                     card.Pulse();
-                    if (alerts.Checked && t >= nextInbox && !polling && !hoverBusy)
+                    if (alerts && t >= nextInbox && !polling && !hoverBusy)
                     {
                         nextInbox = t + 2400;
                         Poll(w);
@@ -648,13 +607,13 @@ sealed class TipService : IDisposable
                         retryAt = 0;
                     }
             }
-            if (alerts.Checked && t >= nextInbox && !polling && !hoverBusy)
+            if (alerts && t >= nextInbox && !polling && !hoverBusy)
             {
                 nextInbox = t + 2400;
                 Poll(w);
                 return;
             }
-            if (!card.Visible && !hoverBusy && alerts.Checked && Inbox.Waiting>0 && !AttentionBook.Muted() && !polling)
+            if (!card.Visible && !hoverBusy && alerts && Inbox.Waiting>0 && !AttentionBook.Muted() && !polling)
             {
                 var message=Inbox.Next();
                 if(message!=null && message.OwnerKey==scope && ChatData.Owner()==scope)
@@ -670,18 +629,18 @@ sealed class TipService : IDisposable
             }
             if (alertView)
                 return;
-            if (!Preferences.Privacy && hover.Checked && !checkedHere && t >= pause && !hoverBusy && InList(p) && Uncovered(p))
+            if (!Preferences.Privacy && hover && !checkedHere && t >= pause && !hoverBusy && InList(p) && Uncovered(p))
             {
                 still = p;
                 checkedHere = true;
                 Hover(w, p, generation);
             }
-            if (alerts.Checked && t >= nextScan && !checking && !card.Visible && !hoverBusy)
+            if (alerts && t >= nextScan && !checking && !card.Visible && !hoverBusy)
             {
                 nextScan = t + 3700;
                 Scan(w);
             }
-            if (alerts.Checked && t >= nextSide && !checking && !card.Visible && !hoverBusy)
+            if (alerts && t >= nextSide && !checking && !card.Visible && !hoverBusy)
             {
                 nextSide = t + 5400;
                 ScanSidebar(w);
@@ -706,11 +665,11 @@ sealed class TipService : IDisposable
                 lastRowCheck = elapsed.ElapsedMilliseconds + 470;
                 var result = await ReadRow(
                     frame,
-                    local.Checked,
-                    () => Good(w) && token == generation && hover.Checked,
+                    local,
+                    () => Good(w) && token == generation && hover,
                     p
                 );
-                if (!Good(w) || token != generation || !hover.Checked)
+                if (!Good(w) || token != generation || !hover)
                     return;
                 if (result != null)
                 {
@@ -721,7 +680,7 @@ sealed class TipService : IDisposable
                         {
                             var stable =
                                 result.Row == null ? null : await SidebarRow.Lookup(w, SidebarBounds, p, dpi);
-                            if (!Good(w) || token != generation || !hover.Checked)
+                            if (!Good(w) || token != generation || !hover)
                                 return;
                             if (
                                 stable == null
@@ -800,10 +759,10 @@ sealed class TipService : IDisposable
 
     void Show(BubbleInfo message, int y, bool notification)
     {
-        if (disposed || !Good(host))
+        if (disposed || card.Editing || !Good(host))
             return;
         if(Preferences.Privacy && notification)
-            message=new BubbleInfo{Title="ChatRelay",Alert=true,State=message.State,
+            message=new BubbleInfo{Title="MewRelay",Alert=true,State=message.State,
                 Source=Ui.T("隐私模式","Privacy mode"),Text=Ui.T("请在原聊天查看","Review in the original chat")};
         bool mini = message.History != null && message.History.Turns.Count > 0;
         float zoom = notification
@@ -841,7 +800,7 @@ sealed class TipService : IDisposable
         alertView = notification;
         expires = elapsed.ElapsedMilliseconds + 7800;
         card.Present(new Point(x, top));
-        if (mini && !notification && autoScene.Checked && !Preferences.Privacy)
+        if (mini && !notification && autoScene && !Preferences.Privacy)
         {
             var target = host;
             card.TryScene(
@@ -850,7 +809,7 @@ sealed class TipService : IDisposable
                 y,
                 () =>
                     !disposed
-                    && autoScene.Checked
+                    && autoScene
                     && Good(target)
                     && (
                         card.Bounds.Contains(Cursor.Position)
@@ -880,26 +839,42 @@ sealed class TipService : IDisposable
     void Enqueue(BubbleInfo note)
     {
         if(Preferences.Flag("FollowOnly") && (note==null || !followedIds.Contains(note.ChatId))) return;
-        if(!alerts.Checked || scope=="" || note==null) return;
+        if(!alerts || scope=="" || note==null) return;
         Inbox.SeenOnScreen(note);
         if(InboxChanged!=null) InboxChanged(Inbox.Count);
     }
 
+    bool CanDisplay()
+    {
+        return !disposed && clock.Interval==320 && host!=IntPtr.Zero && Native.GetForegroundWindow()==host && !blocked();
+    }
+    void ShowCounts(DeviceActivity counter)
+    {
+        if(disposed) return;
+        if(desktop.Enabled && CanDisplay())
+            desktop.Publish("",null,true,elapsed.ElapsedMilliseconds,theme,false,false,counter);
+        else desktop.Reset();
+    }
+
     async void Poll(IntPtr w)
     {
+        DeviceActivity counter=null;
+        bool client=false;
         polling=true;
         bool background=w==IntPtr.Zero;
         try
         {
             bool enabled=desktop.Enabled;
-            if(background && !await Task.Run(()=>TaskIndex.OpenClientExists(enabled)))
+            if(background && enabled) counter=await Task.Run(()=>DeviceActivity.TryRead());
+            client=!background || counter!=null && counter.Count>0 || await Task.Run(()=>TaskIndex.OpenClientExists(enabled));
+            if(!client)
             {
                 if(!disposed) desktop.Reset();
                 return;
             }
-            if(disposed || !alerts.Checked && !desktop.Enabled) return;
+            if(disposed || !alerts && !desktop.Enabled) return;
             var owner=await Task.Run(()=>ChatData.Owner());
-            if(disposed || !alerts.Checked && !desktop.Enabled) return;
+            if(disposed || !alerts && !desktop.Enabled) return;
             if(owner!=scope)
             {
                 desktop.Reset();
@@ -910,24 +885,26 @@ sealed class TipService : IDisposable
                 scope=owner;
                 if(InboxChanged!=null) InboxChanged(0);
             }
-            if(scope=="") return;
-            bool include=(alerts.Checked || desktop.Enabled) && PermitLocal && crossAlerts.Checked;
+            if(scope=="") {if(background) ShowCounts(counter);return;}
+            bool include=(alerts || desktop.Enabled) && PermitLocal && crossAlerts;
             // Listing visible tasks on explicit request never turns on
             // other-account inbox notifications or question previews.
             bool list=desktop.ListTasks;
-            bool localList=list && PermitLocal;
+            bool localList=enabled && PermitLocal;
             bool activity=background && desktop.Details;
             string selected=background && list?desktop.Selected:"";
-            var snapshot=await Task.Run(()=>TaskIndex.Read(owner,include || localList,true,activity,
-                enabled && background,selected));
+            var snapshot=await Task.Run(()=>enabled && background
+                ? DeviceActivity.ReadForDesktop(owner,localList,activity,selected,counter)
+                : TaskIndex.Read(owner,include || localList,true,activity,false,selected));
             if(disposed) return;
-            if(scope!=owner || await Task.Run(()=>ChatData.Owner())!=owner)
+            if(snapshot==null || scope!=owner || await Task.Run(()=>ChatData.Owner())!=owner)
             {
-                if(!disposed) desktop.Reset();
+                if(background) {ShowCounts(counter);nextBackground=0;}
+                else if(!disposed) desktop.Reset();
                 return;
             }
-            if(disposed || include!=((alerts.Checked || desktop.Enabled) && PermitLocal && crossAlerts.Checked) ||
-                enabled!=desktop.Enabled || list!=desktop.ListTasks || localList!=(list && PermitLocal) ||
+            if(disposed || include!=((alerts || desktop.Enabled) && PermitLocal && crossAlerts) ||
+                enabled!=desktop.Enabled || list!=desktop.ListTasks || localList!=(enabled && PermitLocal) ||
                 activity!=(background && desktop.Details)) return;
             if(background && selected!=desktop.Selected) {nextBackground=0;return;}
             followedIds.Clear();
@@ -936,7 +913,7 @@ sealed class TipService : IDisposable
                 WatchFilter.Apply(snapshot,Library.Followed());
                 foreach(var item in snapshot) if(include || !item.Row.Local) followedIds.Add(item.Row.Id);
             }
-            if(alerts.Checked)
+            if(alerts)
             {
                 Inbox.Reconcile(owner,snapshot,Preferences.Flag("CompletionAlerts",true),include);
                 if(alertView && !Inbox.History.Any(n=>n.Key==showingKey)) Cancel();
@@ -944,16 +921,16 @@ sealed class TipService : IDisposable
             }
             if(desktop.Enabled)
             {
-                bool display=background && clock.Interval==320 && host!=IntPtr.Zero &&
-                    Native.GetForegroundWindow()==host && !blocked();
-                desktop.Publish(owner,snapshot,display,elapsed.ElapsedMilliseconds,theme,include,localList);
+                bool display=background && CanDisplay();
+                desktop.Publish(owner,snapshot,display,elapsed.ElapsedMilliseconds,theme,include,localList,counter);
             }
         }
         catch
         {
-            // Keep unpresented questions in the tray. A stale account or
-            // unreadable history must not leave any desktop details visible.
-            if(!disposed) desktop.Hide();
+            // Drop titles and content immediately, but distinguish a failed
+            // scan or changing login from a confirmed idle snapshot.
+            if(background && client && !disposed) ShowCounts(counter);
+            else if(!disposed) desktop.Hide();
         }
         finally { polling=false; }
     }
@@ -980,7 +957,7 @@ sealed class TipService : IDisposable
                 previousFrame = hash;
                 lines = await TipVision.Read(frame);
             }
-            if (!Good(w) || card.Visible || !alerts.Checked)
+            if (!Good(w) || card.Visible || !alerts)
                 return;
             string state;
             string text = TipVision.FindRequest(lines.Select(r => r.Text), out state);
@@ -1039,7 +1016,7 @@ sealed class TipService : IDisposable
                 previousList = sig;
                 lines = await TipVision.Read(b);
             }
-            if (!Good(w) || !alerts.Checked)
+            if (!Good(w) || !alerts)
                 return;
             foreach (var line in lines)
             {

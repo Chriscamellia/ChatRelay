@@ -31,7 +31,8 @@ partial class Relay
     }
     PendingShare waiting;
     bool primaryAuto=Preferences.Flag("PrimaryAuto",true);
-    bool MainLink {get {return !legacy && primaryAuto || link;}}
+    bool primaryText=Preferences.Flag("PrimaryText");
+    bool MainLink {get {return legacy?link:primaryAuto || (!primaryText && link);}}
 
     void SidebarDrop(Task<DragSource> read,ShareKind mode,SidebarHint hint)
     {

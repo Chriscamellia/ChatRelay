@@ -5,12 +5,12 @@ using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text.RegularExpressions;
 
-// Only an explicit tray action can start a lookup. Neither endpoint needs
+// Only an explicit user action can start a lookup. Neither endpoint needs
 // credentials. A response may identify a version, never a download target.
 sealed class ReleaseCheck
 {
-    internal const string Page="https://github.com/Chriscamellia/ChatRelay/releases/latest";
-    const string Api="https://api.github.com/repos/Chriscamellia/ChatRelay/releases/latest";
+    internal const string Page="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest";
+    const string Api="https://api.github.com/repos/Chriscamellia/MewRelay-for-Codex/releases/latest";
     const int MaxBytes=128*1024;
     internal readonly Version Latest;
     internal readonly string Failure;
@@ -21,7 +21,7 @@ sealed class ReleaseCheck
     {
         if(String.IsNullOrEmpty(address) || address.Length>180) return null;
         if(address.StartsWith("/",StringComparison.Ordinal)) address="https://github.com"+address;
-        var match=Regex.Match(address,@"\Ahttps://github\.com/Chriscamellia/ChatRelay/releases/tag/v([0-9]+\.[0-9]+\.[0-9]+)\z",
+        var match=Regex.Match(address,@"\Ahttps://github\.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v([0-9]+\.[0-9]+\.[0-9]+)\z",
             RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
         Version v;
         return match.Success && Version.TryParse(match.Groups[1].Value,out v)?v:null;
@@ -67,7 +67,7 @@ sealed class ReleaseCheck
         // A tray process can outlive a change of the Windows proxy settings.
         request.Proxy=WebRequest.GetSystemWebProxy();
         request.Method="GET";
-        request.UserAgent="ChatRelay/"+Diagnostics.Version.ToString(3);
+        request.UserAgent="MewRelay/"+Diagnostics.Version.ToString(3);
         request.Accept=api?"application/vnd.github+json":"text/html";
         request.Timeout=6000;
         request.ReadWriteTimeout=5000;

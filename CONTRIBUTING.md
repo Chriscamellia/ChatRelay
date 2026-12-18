@@ -12,7 +12,7 @@ Use a Windows x64 desktop with .NET Framework 4.8, Windows SDK metadata supplied
 .\scripts\Package.ps1 -PortableOnly
 ```
 
-The first command builds `build\ChatRelay.exe` and runs isolated checks. The second also regenerates the English and Chinese preview images using synthetic conversations. The third verifies each entry in the portable ZIP. To create the per-user installer, use [NSIS 3](https://nsis.sourceforge.io/Download) with Unicode support.
+The first command builds `build\MewRelay.exe` and runs isolated checks. The second also regenerates the English and Chinese preview images using synthetic conversations. The third verifies each entry in the portable ZIP. To create the per-user installer, use [NSIS 3](https://nsis.sourceforge.io/Download) with Unicode support.
 
 ```powershell
 .\scripts\Package.ps1 -MakeNsis (Get-Command makensis.exe).Source
@@ -21,9 +21,9 @@ The first command builds `build\ChatRelay.exe` and runs isolated checks. The sec
 
 NSIS 3.13 was used for the first release. Publish the setup file, portable ZIP and `SHA256SUMS.txt` from `dist`. The hashes cover both downloads and the executable inside the ZIP. Verify downloaded artifacts with `Get-FileHash -Algorithm SHA256`. Compiler metadata can differ between builds.
 
-The [Windows workflow](.github/workflows/windows.yml) pins the build actions and NSIS archive, compiles on Windows Server, runs the synthetic tests, then checks a sandboxed install, upgrade, shortcut and uninstall. It uploads build artifacts for review. A push does not publish a release.
+The [Windows workflow](.github/workflows/windows.yml) pins the build actions and NSIS archive, compiles on Windows Server, runs the synthetic tests, then checks a sandboxed install, upgrade, shortcut and uninstall. It uploads build artifacts for review. A push does not publish a release. Setup tests include migration of a synthetic ChatRelay profile and preserve unrelated shortcuts. Keep the legacy settings key and DPAPI purpose stable to avoid orphaning user data.
 
-Additional Windows checks are optional. Run `build\ChatRelay.Tests.exe --menus` with English and Chinese OCR support. This tests generated menus at four scales and reports unrecognized and incorrect rows separately. On a dedicated hidden desktop run the test executable with `--desktop-lab light` and `--desktop-lab dark` to exercise the real forms and simulated drag handlers. Both use an isolated profile. Test builds omit the clipboard listener's system access. Synthetic sequences exercise stale values, foreign owners, lock retries, expiry, title collisions and account switches. No test should create a live share link. For an optional online check, run `build\ChatRelay.Tests.exe --check-update`. It executes the app's release lookup without showing a dialog or opening a browser. Keep the .NET Framework 4.8 target attribute in the assembly so HTTPS uses Windows TLS defaults. Use `--loopback PORT` only against a disposable compatible App Server you control.
+Additional Windows checks are optional. Run `build\MewRelay.Tests.exe --menus` with English and Chinese OCR support. This tests generated menus at four scales and reports unrecognized and incorrect rows separately. On a dedicated hidden desktop run the test executable with `--desktop-lab light` and `--desktop-lab dark` to exercise the real forms and simulated drag handlers. Both use an isolated profile. Test builds omit the clipboard listener's system access. Synthetic sequences exercise stale values, foreign owners, lock retries, expiry, title collisions and account switches. No test should create a live share link. For an optional online check, run `build\MewRelay.Tests.exe --check-update`. It executes the app's release lookup without showing a dialog or opening a browser. Keep the .NET Framework 4.8 target attribute in the assembly so HTTPS uses Windows TLS defaults. Use `--loopback PORT` only against a disposable compatible App Server you control.
 
 For a signed build provide `-SigningThumbprint` and optionally `-SignTool` to Package.ps1. Use a valid signing identity with a private key in the current user's certificate store and a signed Windows SDK tool. Signing includes a timestamp request. Never commit keys or signing credentials.
 
@@ -31,20 +31,21 @@ For a signed build provide `-SigningThumbprint` and optionally `-SignTool` to Pa
 
 | Area | Files |
 | --- | --- |
-| Background transfer and compatibility | `src/Relay.cs`, `src/RelayTransfers.cs`, `src/MenuScan.cs` |
+| Background transfer and compatibility | `src/Relay.cs`, `src/RelayTransfers.cs`, `src/ThreadDrop.cs`, `src/MenuScan.cs` |
 | Matching and local search | `src/Transcript.cs`, `src/QuickFind.cs` |
 | Multi-item shelf and delivery | `src/RelayDraft.cs`, `src/Shelf.cs`, `src/Library.cs`, `src/Review.cs`, `src/RelayShelf.cs`, `src/ShelfWindow.cs` |
-| Explicit Codex input | `src/TipActions.cs`, `src/PromptWindow.cs`, `src/Questions.cs`, `src/PromptDispatch.cs`, `src/CodexPipe.cs` |
+| Explicit Codex input | `src/TipActions.cs`, `src/InlineReply.cs`, `src/InlineComposer.cs`, `src/DispatchReceipt.cs`, `src/Questions.cs`, `src/PromptDispatch.cs`, `src/CodexPipe.cs` |
 | Turn state, files and activity signals | `src/TurnEvidence.cs`, `src/Trace.cs`, `tests/TurnCases.cs` |
 | Release checks and upgrades | `src/ReleaseCheck.cs`, `src/Upgrade.cs`, `tests/UpdateCases.cs`, `scripts/Test-Installer.ps1` |
-| Opt-in desktop status | `src/DeskCompanion.cs`, `src/DeskStatus.cs`, `src/DeskWindow.cs`, `src/DeskArt.cs` |
+| Control center and shortcuts | `src/ControlCenter.cs`, `src/Features.cs`, `src/Commands.cs`, `src/SystemCommands.cs`, `src/TrayControls.cs`, `tests/ControlChecks.cs` |
+| Opt-in desktop status | `src/DeviceActivity.cs`, `src/DeskCompanion.cs`, `src/DeskStatus.cs`, `src/DeskWindow.cs`, `src/DeskArt.cs` |
 | Original kitten models and renders | [Art notes](art/README.md), `art/kitten.py`, `src/kitten` |
 | Sidebar identification and private text selection | `src/SidebarRouting.cs`, `src/AutoLink.cs`, `tests/AutoLinkCases.cs` |
 | Existing share URL receiver | `src/SharedLinks.cs`, `src/ShareCapture.cs` |
 | Activity, Inbox and pins | `src/Hub.cs`, `src/Watch.cs`, `src/TrayHub.cs`, `src/Pins.cs` |
 | Diagnostics and optional observer | `src/Diagnostics.cs`, `src/ServerPulse.cs` |
 | Five interface languages | `src/Locale.cs`, `src/ClientFiles.cs` |
-| Application, tray and preview icons | `src/Brand.cs`, `src/chat.ico`, `docs/brand/chatrelay.png` |
+| Application, tray and preview icons | `src/Brand.cs`, `src/chat.ico`, `docs/brand/mewrelay.png` |
 | Sidebar hit testing and refresh | `src/TitleReader.cs`, `src/TipService.cs` |
 | Read-only store selection and matching | `src/ClientFiles.cs`, `src/TipData.cs` |
 | Turn pagination and activity | `src/Mini.cs`, `src/Activity.cs` |

@@ -19,21 +19,21 @@ static partial class Suite
             (ServicePointManager.SecurityProtocol & SecurityProtocolType.Tls12)!=0,"runtime supports modern TLS");
         var main=ReleaseCheck.Request(false);
         var fallback=ReleaseCheck.Request(true);
-        Equal(main.Address.AbsoluteUri,"https://github.com/Chriscamellia/ChatRelay/releases/latest");
-        Equal(fallback.Address.AbsoluteUri,"https://api.github.com/repos/Chriscamellia/ChatRelay/releases/latest");
+        Equal(main.Address.AbsoluteUri,"https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest");
+        Equal(fallback.Address.AbsoluteUri,"https://api.github.com/repos/Chriscamellia/MewRelay-for-Codex/releases/latest");
         foreach(var request in new[]{main,fallback})
         {
             Expect(!request.AllowAutoRedirect && !request.UseDefaultCredentials &&
                 request.Credentials==null && request.CookieContainer==null,"no redirects or credentials");
             Expect(request.Timeout>0 && request.Timeout<=6000 && request.ReadWriteTimeout<=5000,"bounded timeout");
-            Equal(request.UserAgent,"ChatRelay/"+Diagnostics.Version.ToString(3));
+            Equal(request.UserAgent,"MewRelay/"+Diagnostics.Version.ToString(3));
         }
-        const string path="/Chriscamellia/ChatRelay/releases/tag/v0.5.1";
+        const string path="/Chriscamellia/MewRelay-for-Codex/releases/tag/v0.5.1";
         const string address="https://github.com"+path;
         var target=new Version(0,5,1);
         Expect(ReleaseCheck.ReleaseTag(path)==target,"relative release redirect");
         foreach(var invalid in new[]{"//attacker.invalid"+path,address+"?source=test",address+"-rc",address+"#page",
-            address+"/",address.Replace("https:","http:"),address.Replace("ChatRelay","Other"),
+            address+"/",address.Replace("https:","http:"),address.Replace("MewRelay","Other"),
             address.Replace("github.com","github.com.invalid"),address.Replace("v0.5.1","v2147483648.0.0"),null})
             Expect(ReleaseCheck.ReleaseTag(invalid)==null,"non-project release");
         const string json="{\"tag_name\":\"v0.5.1\",\"draft\":false,\"prerelease\":false,\"html_url\":\""+address+"\"}";
