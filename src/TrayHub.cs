@@ -27,7 +27,7 @@ partial class Relay
     {
         if(hub!=null && !hub.IsDisposed) hub.Close();
         if(pins!=null) pins.Dispose();
-        pins=new PinBoard(()=>tips.Theme);
+        pins=new PinBoard(()=>tips.Theme,()=>PermitLocal);
         tips.PinRequested+=message=>{try{pins.Add(message);}catch{}};
         tips.LocalAccessChanged+=()=>
         {
@@ -57,6 +57,8 @@ partial class Relay
             tips.ResetPreview();
             if(value) Reset();
         }));
+        menu.Items.Add(FlagItem("DesktopPins",Ui.T("固定预览留在桌面","Keep pinned previews on the desktop"),
+            pins.OnDesktop,x=>pins.SetDesktop(x)));
         menu.Items.Add(Ui.T("关闭所有固定气泡","Close pinned previews"),null,(s,e)=>pins.Clear());
         menu.Items.Add(FlagItem("CompletionAlerts",Ui.T("任务完成与失败提醒","Completion and failure alerts"),
             Preferences.Flag("CompletionAlerts",true),x=>{}));

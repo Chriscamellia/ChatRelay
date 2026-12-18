@@ -57,7 +57,7 @@ foreach ($which in 'desktop','startup','menu') {
         throw "Invalid $which shortcut"
     }
 }
-if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '0.6.2') { throw 'Version mismatch' }
+if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '0.6.3') { throw 'Version mismatch' }
 Invoke-ChatRelayLabProcess "$lab\app\Uninstall.exe" @('/S', "_?=$lab\app")
 if (Test-Path -LiteralPath $reg) { throw 'Registry entry still present' }
 foreach ($f in 'menu.lnk','desktop.lnk','startup.lnk','app\ChatRelay.exe','app\LICENSE','app\QUICKSTART.txt') {

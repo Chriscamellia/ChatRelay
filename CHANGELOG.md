@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3 · 2026-12-18 · Local fix
+
+Explicitly pinned previews now stay visible over other apps. Choose client-only pins from the tray to hide them when you switch away. Privacy mode, revoked local access and login changes still clear pins.
+
+固定预览可在切换应用或最小化客户端后继续查看。托盘可切回仅在客户端内显示。切换账号、撤回本机权限或开启隐私模式仍会清除固定窗。
+
 ## 0.6.2 · 2026-12-18 · Local fix
 
 Keep recently active work visible when a sidebar row temporarily loses its status control. A finished turn or a quiet, abandoned history entry still drops out of the running count.

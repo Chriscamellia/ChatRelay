@@ -85,6 +85,15 @@ static partial class Suite
                         if(index==4)
                         {
                             if(pins.Count!=1) throw new Exception("Pin was not created");
+                            if(!pins.SimulateForeground(false)) throw new Exception("Desktop pin disappeared outside the client");
+                            pins.OnDesktop=false;
+                            if(pins.SimulateForeground(false) || !pins.SimulateForeground(true))
+                                throw new Exception("Client-only pins did not hide or resume");
+                            pins.OnDesktop=true;
+                            if(!pins.SimulateForeground(false)) throw new Exception("Desktop pin failed on second switch");
+                            p.SetWorkspace("guest");
+                            if(pins.SimulateForeground(false) || pins.Count!=0) throw new Exception("A pin crossed a login boundary");
+                            p.SetWorkspace("local");
                             pass=true;
                             form.Close();
                             return;

@@ -4,8 +4,8 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 
-// A pin is another non-activating rendering of one conversation. The pins
-// belong to this login scope, disappear with the desktop app and never persist.
+// A user's explicit pin lives independently of the host's foreground state.
+// It stays in this process and is invalidated on scope or permission changes.
 sealed class PinBoard : IDisposable
 {
     readonly List<TipCard> list=new List<TipCard>();
@@ -13,11 +13,14 @@ sealed class PinBoard : IDisposable
     readonly Func<string> theme;
     readonly int pid=System.Diagnostics.Process.GetCurrentProcess().Id;
     internal int Count { get { return list.Count; } }
+    readonly Func<bool> allowLocal;
+    internal bool OnDesktop=Preferences.Flag("DesktopPins",true);
     bool visible=true;
     long check;
-    public PinBoard(Func<string> theme)
+    public PinBoard(Func<string> theme,Func<bool> allow=null)
     {
         this.theme=theme;
+        allowLocal=allow??(()=>true);
         timer.Tick+=Tick;
     }
 
@@ -33,7 +36,9 @@ sealed class PinBoard : IDisposable
         var copy=new BubbleInfo{Title=message.Title,State=message.State,Text=message.Text,
             Source=message.Source,OwnerKey=message.OwnerKey,ChatId=message.ChatId,
             SceneTitle=message.SceneTitle,SharedTitle=message.SharedTitle,History=message.History};
-        var c2=new TipCard{Pinned=true};
+        var source=Catalog.List(allowLocal(),message.OwnerKey).SingleOrDefault(r=>r.Id==message.ChatId);
+        if(source==null) return;
+        var c2=new TipCard{Pinned=true,DeskTarget=source};
         c2.PinAction=ignored=>Remove(c2);
         c2.Prepare(copy,zoom,TipCard.DarkMode(theme()),work.Height-14);
         int columns=Math.Max(1,work.Width/c2.Width);
@@ -59,20 +64,32 @@ sealed class PinBoard : IDisposable
         try
         {
             var w=Native.GetForegroundWindow();
-            if(Native.Pid(w)!=pid && !Native.IsChat(w))
-            {
-                if(visible) foreach(var c in list) c.Hide();
-                visible=false;
-                return;
-            }
+            bool inClient=Native.Pid(w)==pid || Native.IsChat(w);
+            UpdatePins(inClient);
+        }
+        catch { Conceal(); }
+    }
+
+    void Conceal()
+    {
+        foreach(var c in list) if(c.Visible) c.Hide();
+        visible=false;
+    }
+
+    void UpdatePins(bool inClient)
+    {
+        try
+        {
             long now=DateTime.UtcNow.Ticks;
             if(!visible || now>check)
             {
                 string scope=ChatData.Owner();
                 foreach(var c in list.ToArray())
-                    if(c.Scope!=scope || scope.Length!=64) Remove(c);
+                    if(c.Scope!=scope || scope.Length!=64 || c.DeskTarget==null ||
+                        (c.DeskTarget.Local && !allowLocal())) Remove(c);
                 check=now+TimeSpan.TicksPerSecond;
             }
+            if(!inClient && !OnDesktop) {if(visible) Conceal();return;}
             bool dark=TipCard.DarkMode(theme());
             foreach(var c in list.ToArray())
             {
@@ -83,7 +100,20 @@ sealed class PinBoard : IDisposable
             }
             visible=true;
         }
-        catch { foreach(var c in list) c.Hide(); visible=false; }
+        catch { Conceal(); }
+    }
+#if RELAY_TESTS
+    internal bool SimulateForeground(bool inClient)
+    {
+        check=0;
+        UpdatePins(inClient);
+        return list.Count>0 && list.All(c=>c.Visible);
+    }
+#endif
+    public void SetDesktop(bool enabled)
+    {
+        OnDesktop=enabled;
+        Tick(this,EventArgs.Empty);
     }
     public void Clear()
     {
