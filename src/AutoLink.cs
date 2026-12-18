@@ -5,16 +5,15 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-// Both OLE drops and sidebar gestures end here. No observer is armed on a
-// mouse-down, hover, cancelled drag, explicit text request or local match.
+// The default for cloud rows is a passive text target. Only an explicit
+// click on the link button may start the short-lived clipboard listener.
 partial class Relay
 {
     sealed class SidebarRelease
     {
         internal IntPtr Window;
         internal SidebarHint Evidence;
-        internal long At;
-        internal uint Sequence;
+
     }
     sealed class PendingShare
     {
@@ -25,25 +24,19 @@ partial class Relay
         internal readonly ShareCapture Capture=new ShareCapture();
         internal int Seconds;
         internal long Next;
-        internal bool Verifying, Away, CheckingOwner;
+        internal bool Verifying, Away, CheckingOwner, Reading;
+        internal string Note="";
+        internal bool Passive {get {return Seconds<0;}}
         internal long NextOwnerCheck;
     }
     PendingShare waiting;
     bool primaryAuto=Preferences.Flag("PrimaryAuto",true);
     bool MainLink {get {return !legacy && primaryAuto || link;}}
 
-    SidebarRelease NewRelease(IntPtr window,SidebarHint evidence,bool automatic)
-    {
-        return new SidebarRelease{Window=window,At=session.ElapsedMilliseconds,
-            Sequence=automatic && !Preferences.Privacy?ShareCapture.Sequence():0,Evidence=evidence};
-    }
-
     void SidebarDrop(Task<DragSource> read,ShareKind mode,SidebarHint hint)
     {
         CloseReceiver();
-        // Save just the OS change counter at release. A copy made while the
-        // async index lookup runs must not be mistaken for a previous item.
-        var ticket=NewRelease(host,hint,mode==ShareKind.Link);
+        var ticket=new SidebarRelease{Window=host,Evidence=hint};
         LoadTransfer(read,null,mode,ticket);
     }
 
@@ -71,6 +64,16 @@ partial class Relay
                 // Only offer the share workflow. Do not invent a thread ID.
             }
             knownCloud=hint.Id=="" && CloudTitles.Contains(source.Owner,source.Title);
+            if(source.Accessible && !knownCloud)
+            {
+                string title=SidebarActivity.Caption(source.Title,local.Select(r=>r.Title));
+                if(title!=source.Title)
+                {
+                    source.Title=title;
+                    source.Reliable=true;
+                    knownCloud=hint.Id=="" && CloudTitles.Contains(source.Owner,title);
+                }
+            }
         }
         if(hint.Kind==SidebarKind.Local && drop.Evidence!=null && drop.Evidence.Kind==SidebarKind.Local &&
            String.IsNullOrEmpty(source.ExactId) && source.Reliable &&
@@ -81,7 +84,7 @@ partial class Relay
         return SidebarDecision.Decide(hint,source.Title,source.Reliable,local,permit,knownCloud);
     }
 
-    void BeginAutomaticShare(DragSource source,SidebarRelease drop,SidebarDecision decision)
+    void OfferText(DragSource source,SidebarRelease drop,SidebarDecision decision)
     {
         if(drop.Window==IntPtr.Zero)
         {
@@ -97,8 +100,8 @@ partial class Relay
         waiting=new PendingShare{Window=drop.Window,Owner=source.Owner,
             Title=BubbleInfo.Clean(source.Title??"",64),Identified=decision.Route==LinkRoute.Cloud,
             Candidates=decision.Candidates};
-        waiting.Capture.Arm(drop.Sequence,drop.At);
-        waiting.Seconds=waiting.Capture.Remaining(session.ElapsedMilliseconds);
+        waiting.Seconds=-1;
+        expandedUntil=session.ElapsedMilliseconds+120000;
         fold=false;
         kind=ShareKind.Link;
         Invalidate();
@@ -152,7 +155,7 @@ partial class Relay
     void PollWaiting(IntPtr foreground)
     {
         var state=waiting;
-        if(state==null || state.Verifying) return;
+        if(state==null || state.Verifying || state.Reading) return;
         if(Preferences.Privacy || Native.Down(27))
         {
             Reset();
@@ -169,6 +172,16 @@ partial class Relay
         }
         if(now<state.Next) return;
         state.Next=now+130;
+        if(state.Passive)
+        {
+            if(now>expandedUntil) {Reset();return;}
+            if(!state.CheckingOwner && now>=state.NextOwnerCheck)
+            {
+                state.NextOwnerCheck=now+1500;
+                CheckOwner(state);
+            }
+            return;
+        }
         int seconds=state.Capture.Remaining(now);
         if(state.Seconds!=seconds)
         {
@@ -195,7 +208,7 @@ partial class Relay
 
     async void CompleteAutomaticShare(PendingShare state,SharedLink value,IntPtr foreground)
     {
-        if(state==null || state!=waiting || state.Verifying || value==null || foreground!=state.Window) return;
+        if(state==null || state!=waiting || state.Verifying || state.Seconds<=0 || value==null || foreground!=state.Window) return;
         state.Verifying=true;
         state.Capture.Cancel();
         var generation=revision;
@@ -214,6 +227,19 @@ partial class Relay
     void DrawWait(Graphics g)
     {
         var state=waiting;
+        if(state.Passive)
+        {
+            Label(g,Ui.T("私密选文","Selected text"),13,36,5,123,26,Ink,true);
+            Label(g,Ui.T("链接 60 秒","Link · 60s"),11,169,5,87,26,Teal,true);
+            Label(g,"×",17,264,5,21,25,Ink);
+            using(var shape=Shape(new RectangleF(9,36,272,60),10))
+            using(var bg=new SolidBrush(Color.FromArgb(224,243,236))) g.FillPath(bg,shape);
+            Label(g,state.Reading?Ui.T("正在读取选区…","Reading selection…"):
+                Ui.T("拖入正文，或选好后点这里","Drop text or click after selecting"),12,18,37,255,26,Teal,true);
+            Label(g,state.Note!=""?state.Note:Ui.T("仅读取当前选区，不创建链接","Selected text · No sharing"),10.8f,18,64,186,23,Ink);
+            Label(g,Ui.T("选本地","Local"),11,209,64,68,23,Teal,true);
+            return;
+        }
         bool running=state.Seconds>0;
         Label(g,state.Identified?Ui.T("云端分享","Cloud share"):Ui.T("等待分享","Share link"),
             13,36,5,130,26,Ink,true);
@@ -232,7 +258,10 @@ partial class Relay
     {
         if(waiting==null) return false;
         if(p.Y<35 && p.X>=250) Reset();
+        else if(waiting.Reading) return true;
+        else if(waiting.Passive && p.Y<35 && p.X>=163) RestartWait();
         else if(p.Y>=65 && p.X>=194) LocalInstead();
+        else if(waiting.Passive && p.Y>=35) TakeSelection(waiting);
         else if(waiting.Seconds==0 && p.Y>=35) RestartWait();
         return true;
     }

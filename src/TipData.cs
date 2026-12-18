@@ -113,6 +113,7 @@ sealed class BubbleInfo
         SceneTitle = "";
     public bool SharedTitle;
     public MiniHistory History;
+    public ChatRef Reference {get;set;}
     public string Title = "",
         Text = "",
         State = "",
@@ -241,7 +242,7 @@ static class ChatData
         catch { return true; }
     }
 
-    static string QuestionSQL =
+    internal static readonly string QuestionSQL =
         @"SELECT i.item_id,substr(" + Transcript.Questions + @",1,2400),json_array_length(i.item_json,'$.questions'),i.created_at_ms
  FROM thread_items i WHERE i.thread_id=? AND i.turn_id=? AND i.item_type='agentMessage' AND json_valid(i.item_json) AND json_array_length(i.item_json,'$.questions')>0
  AND NOT EXISTS(SELECT 1 FROM thread_items u WHERE u.thread_id=i.thread_id AND u.item_type='userMessage' AND u.rollout_ordinal>i.rollout_ordinal)
@@ -328,6 +329,11 @@ static class ChatData
             return null;
         var owner = Owner();
         var records = Chats(manual);
+        if(manual && !clipped && String.IsNullOrEmpty(exactId))
+        {
+            raw=SidebarActivity.Caption(raw,records.Select(r=>r[1]));
+            label=Normalize(raw);
+        }
         var matches =
             manual && !clipped
                 ? records
@@ -432,6 +438,7 @@ static class ChatData
             }
         }
         catch (IOException) { }
+        info.Reference=new ChatRef{Id=row[0],Owner=owner,Title=row[1],Workspace=Scope(row),Local=local};
         info.Title = BubbleInfo.Clean(row[1], 80);
         string section = local ? Ui.T("本机记录  ·  ", "Local  ·  ") : "";
         info.Text = Ui.T(

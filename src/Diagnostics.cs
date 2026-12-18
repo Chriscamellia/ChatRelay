@@ -87,10 +87,7 @@ static class Diagnostics
             var local=new Version(Version.ToString(3));
             if(check.Latest>local)
             {
-                if(MessageBox.Show(Ui.T("发现新版本 ","New release ")+"v"+check.Latest+
-                    Ui.T("，打开 GitHub 下载页？"," · Open GitHub?"),"ChatRelay",MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Information)==DialogResult.Yes)
-                    Process.Start(new ProcessStartInfo(ReleaseCheck.Page){UseShellExecute=true});
+                await Upgrade.Offer(check.Latest,item);
             }
             else
             {

@@ -124,7 +124,9 @@ partial class Relay
             SidebarDrop(Task.FromResult(cloud),ShareKind.Link,null);
             await AwaitIdle();
             Require(payload=="" && loaded==null && shared==null && waiting!=null && waiting.Identified &&
-                waiting.Capture.Armed && waiting.Seconds>0,"cloud failed to replace local");
+                !waiting.Capture.Armed && waiting.Passive,"cloud must wait for an explicit selection");
+            Require(WaitClick(new Point(210,16)) && waiting.Capture.Armed && waiting.Seconds==60,
+                "only explicit fallback arms the listener");
             var state=waiting;
             for(int i=0;i<150;i++) OnMouseMove(new MouseEventArgs(MouseButtons.None,0,2*i,i,0));
             Require(state==waiting && state.Capture.Armed,"pointer movement cancelled wait");
@@ -153,7 +155,7 @@ partial class Relay
             Require(payload=="","late share after cancellation");
             SidebarDrop(Task.FromResult(cloud),ShareKind.Markdown,null);
             await AwaitIdle();
-            Require(waiting==null && payload=="","cloud Markdown started listener");
+            Require(waiting!=null && waiting.Passive && !waiting.Capture.Armed && payload=="","cloud Markdown uses the private selection pad");
             SidebarDrop(Task.FromResult(none),ShareKind.Link,SidebarHint.Parse(Suite.ExampleShare));
             await AwaitIdle();
             Require(waiting==null && payload==Suite.ExampleShare && shared!=null,"existing share needs no timer");
@@ -164,7 +166,7 @@ partial class Relay
             SidebarDrop(Task.FromResult(uncertain),ShareKind.Link,null);
             await AwaitIdle();
             Require(waiting!=null && !waiting.Identified && waiting.Candidates.Count==2 &&
-                waiting.Capture.Armed && payload=="","partial name prevented automatic sharing");
+                !waiting.Capture.Armed && waiting.Passive && payload=="","partial name must not start clipboard");
             uncertain.Reliable=true;
             SidebarDrop(Task.FromResult(uncertain),ShareKind.Link,null);
             await AwaitIdle();
@@ -176,6 +178,7 @@ partial class Relay
             Preferences.Privacy=false;
             SidebarDrop(Task.FromResult(cloud),ShareKind.Link,null);
             await AwaitIdle();
+            RestartWait();
             var stale=waiting;
             CompleteAutomaticShare(stale,value,host);
             SidebarDrop(Task.FromResult(local),ShareKind.Link,null);

@@ -10,6 +10,12 @@ static partial class Suite
         Expect(SidebarActivity.IsBusy("处理中") && SidebarActivity.IsBusy("Working…") &&
             SidebarActivity.IsBusy("Processing...") && !SidebarActivity.IsBusy("Finished") &&
             !SidebarActivity.IsBusy("Working on the document"),"only the native row status counts");
+        var captions=new[]{"Design study","Design study section","前台拖动测试"};
+        Equal(SidebarActivity.Caption("Design studyDesign st…",captions),"Design study");
+        Equal(SidebarActivity.Caption("前台拖动测试前台拖…",captions),"前台拖动测试");
+        Equal(SidebarActivity.Caption("Design studyDesign st…",captions.Concat(new[]{"Design studyDesign st…"})),"Design studyDesign st…");
+        Equal(SidebarActivity.Caption("Design studyAnother…",captions),"Design studyAnother…");
+        Equal(SidebarActivity.Caption("Design studyDesign study",captions),"Design study");
         var first=new TaskEntry{Row=new ChatRef{Owner="A",Title="Demo",Id="local01",Turn="q",State="inProgress"}};
         var second=new TaskEntry{Row=new ChatRef{Owner="A",Local=true,Title="Demo",Id="local02",Turn="r",State="completed"}};
         var old=new TaskEntry{Row=new ChatRef{Owner="A",Local=true,Title="Old",Id="old",Turn="s",State="inProgress"},Stale=true};
@@ -40,15 +46,15 @@ static partial class Suite
         first.Spinner=true;
         second.Pending=new BubbleInfo{Text="Private question",Key="sensitive",State="Your turn"};
         snapshot=tracker.Read("A",entries,true,true,3,false,true,true);
-        Expect(snapshot.Running==2 && snapshot.Jobs.Count==2 && snapshot.Jobs.All(j=>j.Activity=="") &&
+        Expect(snapshot.Running==1 && snapshot.Waiting==1 && !snapshot.Announce && snapshot.Jobs.Count==2 && snapshot.Jobs.All(j=>j.Activity=="") &&
             snapshot.Jobs.Select(j=>j.Tag).Distinct().Count()==2,"duplicates have unique tags and other questions remain private");
         var book=new AttentionBook();
         book.Reconcile("A",entries,true,false);
         Expect(book.Count==0,"listing other tasks never opts in to inbox alerts");
         second.Spinner=false;
         snapshot=tracker.Read("A",entries,false,true,4,false,true,true);
-        Expect(snapshot.Running==1 && snapshot.Waiting==0 && snapshot.Jobs.Single().Key==first.Key,
-            "stopped spinner leaves the list");
+        Expect(snapshot.Running==1 && snapshot.Waiting==1 && snapshot.Jobs.First().Key==second.Key && !snapshot.Announce,
+            "stopped spinner keeps an allowed pending task without an automatic notification");
         second.Pending=null;
         second.Row.State="completed";
         first.Spinner=null;
@@ -73,6 +79,11 @@ static partial class Suite
             all=TaskIndex.Read(owner,false,true);
             Expect(all.Single(t=>t.Row.Id=="old").Running,"last item, not total duration, keeps a long job live");
             var example=all.Single(t=>t.Row.Id==p.Id);
+            string composite=Profile.Example+"Review dash…";
+            Equal(ChatData.Hover(composite,false,false,true).ChatId,p.Id);
+            SidebarActivity.Match(all,new List<SidebarActivity.Mark>{new SidebarActivity.Mark{Title=composite,Busy=true}});
+            Expect(example.Spinner==true,"full and shortened accessible titles combined");
+            example.Spinner=null;
             SidebarActivity.Match(all,new List<SidebarActivity.Mark>{
                 new SidebarActivity.Mark{Title=Profile.Example,Id=p.Id,Busy=false}});
             Expect(example.Spinner==false && example.Running && example.SecondsQuiet>=0,

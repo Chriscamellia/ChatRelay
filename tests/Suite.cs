@@ -261,6 +261,7 @@ static partial class Suite
             Expect(!MenuScan.LinkLabel("复制工作目录",submenu),"reject directory action");
             Expect(!MenuScan.LinkLabel("复制深度",submenu),"reject cropped action");
             UpgradeChecks();
+            ShelfCases();
             Compatibility();
             string directory;
             using (var profile = new Profile())

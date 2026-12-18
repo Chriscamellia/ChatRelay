@@ -13,6 +13,7 @@ static partial class Suite
 
     static void ReleaseCases()
     {
+        UpdateChecks();
         Equal(AppDomain.CurrentDomain.SetupInformation.TargetFrameworkName,".NETFramework,Version=v4.8");
         Expect((int)ServicePointManager.SecurityProtocol==0 ||
             (ServicePointManager.SecurityProtocol & SecurityProtocolType.Tls12)!=0,"runtime supports modern TLS");

@@ -510,6 +510,7 @@ sealed class TipService : IDisposable
                 }
                 return;
             }
+            if(card.Handling) return;
             bool inMini =
                 card.Visible
                 && card.Interactive
@@ -867,8 +868,18 @@ sealed class TipService : IDisposable
         nextInbox=nextBackground=0;
     }
 
+    readonly HashSet<string> followedIds=new HashSet<string>();
+    internal void ChangedFilter()
+    {
+        followedIds.Clear();
+        Inbox.Clear();
+        if(InboxChanged!=null) InboxChanged(0);
+        ResetPreview();
+    }
+
     void Enqueue(BubbleInfo note)
     {
+        if(Preferences.Flag("FollowOnly") && (note==null || !followedIds.Contains(note.ChatId))) return;
         if(!alerts.Checked || scope=="" || note==null) return;
         Inbox.SeenOnScreen(note);
         if(InboxChanged!=null) InboxChanged(Inbox.Count);
@@ -919,6 +930,12 @@ sealed class TipService : IDisposable
                 enabled!=desktop.Enabled || list!=desktop.ListTasks || localList!=(list && PermitLocal) ||
                 activity!=(background && desktop.Details)) return;
             if(background && selected!=desktop.Selected) {nextBackground=0;return;}
+            followedIds.Clear();
+            if(Preferences.Flag("FollowOnly"))
+            {
+                WatchFilter.Apply(snapshot,Library.Followed());
+                foreach(var item in snapshot) if(include || !item.Row.Local) followedIds.Add(item.Row.Id);
+            }
             if(alerts.Checked)
             {
                 Inbox.Reconcile(owner,snapshot,Preferences.Flag("CompletionAlerts",true),include);

@@ -32,6 +32,10 @@ partial class Relay
             {
                 CheckSharedWindow(panel,Ui.English);
                 await panel.CheckAuto(p);
+                panel.EmptyShelf();
+                Require(panel.StageText("Temporary snippet A") && panel.StageText("Temporary snippet B"),"private selected text");
+                Require(panel.shelf.Count==2 && panel.payload=="Temporary snippet B","latest selection wins");
+                panel.EmptyShelf();
                 var read=new TaskCompletionSource<DragSource>();
                 panel.SidebarDrop(read.Task,ShareKind.Link,null);
                 for(int i=0;i<300;i++)
@@ -57,10 +61,12 @@ partial class Relay
                 panel.SidebarDrop(Task.FromResult(b),ShareKind.Link,null);
                 await panel.AwaitIdle();
                 Require(panel.payload==bLink && panel.body=="" && panel.loaded.Id==p.OtherId,"A in B");
+                Require(panel.shelf.Count==2 && panel.shelf.List[0].Text==text && panel.shelf.List[1].Text==bLink,
+                    "separate A and B after changing login");
                 panel.CompleteDrop(DragDropEffects.Copy,false);
                 Require(panel.payload==bLink,"reported copy without draft text");
                 panel.CompleteDrop(DragDropEffects.Copy,true);
-                Require(panel.payload=="" && panel.loaded==null,"acknowledged drop not cleared");
+                Require(panel.payload=="" && panel.loaded==null && panel.shelf.Count==1,"acknowledged drop not cleared");
                 panel.SidebarDrop(Task.FromResult(a),ShareKind.Link,null);
                 await panel.AwaitIdle();
                 Require(panel.payload=="" && panel.choices==null,"stale identity accepted");

@@ -353,6 +353,12 @@ partial class Relay : Form
             Reveal();
             return;
         }
+        if (staged!=null && loaded==null && rowHash=="" && want!=link)
+        {
+            Hint(Ui.T("选区不含原聊天链接","Selections have no source link"));
+            Reveal();
+            return;
+        }
         if (want == link)
         {
             Reveal();
@@ -464,6 +470,7 @@ partial class Relay : Form
     {
         if(loading) busy=loading=false;
         revision++;
+        staged=null;
         StopWaiting();
         shared=null;
         loaded=null;
@@ -479,7 +486,9 @@ partial class Relay : Form
 
     void Reset()
     {
+        if(staged!=null) shelf.Remove(staged);
         ClearItem();
+        ShelfChanged();
         offsetX = offsetY = 0;
         Hint(Ui.T("从左侧拖入一条聊天", "Drag a chat from the sidebar"));
         if (!busy)
@@ -501,6 +510,12 @@ partial class Relay : Form
 
     void Consumed()
     {
+        if(staged!=null && !Delivered(new[]{staged}))
+        {
+            staged.Pending=true;
+            Hint(Ui.T("确认记录未保存 · 已保留","Receipt not saved · Retained"));
+            return;
+        }
         ClearItem();
         Hint(Ui.T("从左侧拖入一条聊天", "Drag a chat from the sidebar"));
         Hide();
@@ -528,12 +543,7 @@ partial class Relay : Form
             throw new InvalidOperationException(
                 Ui.T("读到上次内容，已拦截，请重拖", "Previous item blocked. Drag again.")
             );
-        if (readingLink)
-            url = text;
-        else
-            body = text;
-        payload = text;
-        rowTitle = title;
+        StageDraft(new RelayDraft{Title=title,Kind=readingLink?ShareKind.Link:ShareKind.Markdown,Text=text},staged);
         rowHash = fingerprint;
         rowPoint = origin;
         rowWindow = target;
@@ -542,7 +552,7 @@ partial class Relay : Form
 
     void Reveal()
     {
-        expandedUntil = session.ElapsedMilliseconds + 5500;
+        expandedUntil = session.ElapsedMilliseconds + (waiting!=null && waiting.Passive?120000:5500);
         fold = false;
         if (!busy && active && Native.GetForegroundWindow() == host)
             Adjust();
@@ -639,6 +649,8 @@ partial class Relay : Form
         tips = new TipService(menu, () => busy || picking || previewing || moving || bgMenu || dropCandidate,
             () => OpenHub(0));
         BuildHubMenu();
+        ShelfMenu();
+        QuickMenu();
         var language = new ToolStripMenuItem("Language / 语言");
         foreach (var value in new[] { "auto", "zh", "zh-TW", "en", "ja", "ko" })
         {
@@ -715,12 +727,12 @@ partial class Relay : Form
             }
         );
         menu.Items.Add(
-            Ui.T("清空中转内容", "Clear transfer"),
+            Ui.T("清空中转与暂存架", "Clear transfers and shelf"),
             null,
             (s, e) =>
             {
                 if (!busy)
-                    Reset();
+                    EmptyShelf();
             }
         );
         menu.Items.Add(
@@ -730,6 +742,10 @@ partial class Relay : Form
             {
                 if (!busy)
                 {
+                    if((PromptDispatch.Busy || editors.Values.Any(w=>w.HasInput)) &&
+                        MessageBox.Show(Ui.T("退出会中断由中转窗发起的任务，并清除尚未发送的草稿。仍要退出吗？",
+                            "Quit and interrupt turns started here? Unsent drafts will be lost."),"ChatRelay",
+                            MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
                     dismiss = true;
                     Close();
                 }
@@ -756,6 +772,7 @@ partial class Relay : Form
 
     public Relay()
     {
+        Current=this;
         AutoScaleMode = AutoScaleMode.None;
         AllowDrop=true;
         FormBorderStyle = FormBorderStyle.None;
@@ -807,6 +824,10 @@ partial class Relay : Form
         FormClosed += (s, e) =>
         {
             heartbeat.Stop();
+            CloseWorkspaces();
+            ClearKey();
+            Current=null;
+            PromptDispatch.StopAll();
             CloseReceiver();
             if(hub!=null && !hub.IsDisposed) hub.Close();
             if(pins!=null) pins.Dispose();
@@ -912,6 +933,7 @@ partial class Relay : Form
     {
         try
         {
+            SweepShelf();
             if (bgMenu)
                 return;
             if (previewing)
@@ -952,6 +974,13 @@ partial class Relay : Form
                 heartbeat.Interval = 10;
             if (!warmed)
                 WarmReader();
+            if(showSelection>session.ElapsedMilliseconds && Ready)
+            {
+                bounds=Native.Rect(host);
+                scale=Math.Max(1,Native.GetDpiForWindow(host)/96f);
+                ShowSelectionPad(host);
+                return;
+            }
             if (
                 !Visible
                 && !busy
@@ -1076,7 +1105,7 @@ partial class Relay : Form
                 Adjust();
                 return;
             }
-            if (Visible && Bounds.Contains(p) && !fold && expandedUntil > 0)
+            if (waiting==null && Visible && Bounds.Contains(p) && !fold && expandedUntil > 0)
                 expandedUntil = session.ElapsedMilliseconds + 3000;
             if (payload.Length == 0 && choices==null && session.ElapsedMilliseconds >= expandedUntil)
             {
@@ -1390,7 +1419,7 @@ partial class Relay : Form
             if(showWait)
             {
                 panel.picking=panel.dragTarget=false;
-                panel.waiting=new PendingShare { Identified=true,Seconds=59,
+                panel.waiting=new PendingShare { Identified=true,Seconds=-1,
                     Title=Ui.T("优化搜索页面", "Search results") };
             }
             var b = new Bitmap(580, showWait?210:288);
@@ -1430,7 +1459,7 @@ partial class Relay : Form
                         ? rowTitle
                         : (link ? Ui.T("拖出链接", "Drag link") : Ui.T("拖出 MD", "Drag MD"))
                 )
-                : Ui.T("聊天中转", "Relay"),
+                : Ui.T("暂存 ","Shelf ")+shelf.Count,
             13,
             36,
             5,
@@ -1553,14 +1582,15 @@ partial class Relay : Form
         Label(
             g,
             busy ? (legacy ? Ui.T("菜单接收时请保持指针位置","Hold still for menu import") : Ui.T("本机读取 · 可自由移动鼠标","Local read · Move freely"))
+                : staged!=null && staged.Pending ? Ui.T("在暂存架确认已送达","Confirm delivery on the shelf")
                 : shared!=null ? shared.Audience
                 : choices!=null ? Ui.T("核对日期后选择 · 不会自动发送","Check the date · Nothing is sent")
                 : payload.Length > 0
                     ? (
                         link
                             ? Ui.T("仅传链接   ·   不授予访问权限", "Link only   ·   Access stays unchanged")
-                            : payload.Length.ToString("N0")
-                                + Ui.T(" 字   ·   请先检查正文", " chars   ·   Review before sharing")
+                            : "≈ "+(staged==null?Budget.Estimate(payload):staged.Check.Tokens).ToString("N0")
+                                + Ui.T(" tokens  ·  点暂存可多选", " tokens  ·  Select on shelf")
                     )
                 : Ui.T("当前格式 ", "Format   ·   ")
                     + FormatName(link)
@@ -1625,6 +1655,7 @@ partial class Relay : Form
                 SelectMode(p.X < 130);
                 return;
             }
+            if(p.X>=28) {ShowShelf(staged);return;}
             moving = true;
             initial = Cursor.Position;
             delta = new Point(offsetX, offsetY);
@@ -1654,7 +1685,7 @@ partial class Relay : Form
         if(waiting!=null)
         {
             var spot=Units(e.Location);
-            Cursor=spot.X>=250 || spot.X>=194 && spot.Y>=65 || waiting.Seconds==0?Cursors.Hand:Cursors.Default;
+            Cursor=waiting.Passive || spot.X>=250 || spot.X>=194 && spot.Y>=65 || waiting.Seconds==0?Cursors.Hand:Cursors.Default;
             return;
         }
         var pos = Cursor.Position;
@@ -1669,8 +1700,18 @@ partial class Relay : Form
         if (!dropCandidate || payload.Length == 0 || !Native.Down(1) || Native.CloseTo(pos, lastMouse))
             return;
         dropCandidate = false;
-        busy = true;
         Capture = false;
+        if(staged!=null)
+        {
+            if(staged.NeedsReview){ShowShelf(staged);return;}
+            if(!manualMode)
+            {
+                try {await Export(this,new[]{staged},staged.Text,true);}
+                catch {Diagnostics.Retry();Hint(Ui.T("未接收 · 中转已保留","Not accepted · Transfer kept"));}
+                return;
+            }
+        }
+        busy = true;
         bool paste=manualMode;
         try
         {
@@ -1899,18 +1940,18 @@ partial class Relay : Form
                                 ),
                                 "",
                                 Ui.T(
-                                    "2   云端聊天会自动等待 60 秒。在原聊天的「分享」里核对范围并复制链接，收到后自动停止。",
-                                    "2   For a cloud chat the panel waits for 60 seconds. Review the audience in Share and copy the link. It stops after one link."
+                                    "2   云端聊天可拖入选中的正文，或选好文字后点「私密选文」。只有点「链接 60 秒」才会等待新复制的分享链接。",
+                                    "2   Drop selected cloud text, or select it in the source window and click Selected text. Link · 60s is an optional share-link receiver."
                                 ),
                                 "",
                                 Ui.T(
-                                    "3   跨账号传正文时先选 MD，等接收完成后再切换账号。把右上角的短条拖到目标输入框，核对后自行发送。",
-                                    "3   To share text between accounts, choose MD and wait for the transfer to finish. Switch accounts and drag the panel into the destination composer. Review the draft before sending."
+                                    "3   可先拖入 MD 再换号，也可以换号后开启允许的本机预览，搜索旧聊天再拖。点暂存架合并多条，拖到目标输入框后核对。",
+                                    "3   Stage Markdown before switching accounts, or switch first and search allowed local history. Combine items on the shelf. Check the destination draft."
                                 ),
                                 "",
                                 Ui.T(
-                                    "MD 和下排范围只读本机记录。请确认有权分享。自动接收只读新复制的分享链接，兼容模式会暂用剪贴板。",
-                                    "MD and the lower row use local records. Share only what you may. Auto link listens for a new shared URL. Compatibility modes may write to the clipboard."
+                                    "链接不授予访问权。只中转有权分享的内容。拖动只填草稿，预览里的「发送」会真实提交给 Codex。",
+                                    "Links do not grant access. Share only authorized material. Drags create drafts. Send in a preview submits to Codex."
                                 ),
                             }
                         );
@@ -1942,8 +1983,12 @@ partial class Relay : Form
                 dlg.Controls.Add(bar);
                 if (dlg.ShowDialog() == DialogResult.OK && payload.Length > 0)
                 {
-                    if (!link)
-                        payload = body = editor.Text;
+                    if (!link && editor.Text!=payload)
+                    {
+                        if(String.IsNullOrWhiteSpace(editor.Text)) Reset();
+                        else try {StageDraft(RelayDraft.Snippet(rowTitle,editor.Text),staged);}
+                        catch(InvalidOperationException ex){Hint(ex.Message);return;}
+                    }
                     manualMode = compat.Checked;
                     Preferences.Set("PasteOnDrop",manualMode);
                     Hint(
@@ -2028,6 +2073,7 @@ partial class Relay : Form
             using (var f = new Relay())
             {
                 var h = f.Handle;
+                if(args.Length==1) Upgrade.CleanRestart(args[0]);
                 if (launch)
                     f.BeginInvoke((MethodInvoker)OpenClient);
                 Application.Run();

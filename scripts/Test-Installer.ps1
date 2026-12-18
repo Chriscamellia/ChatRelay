@@ -24,6 +24,10 @@ $nsis = $nsis.Replace('$SMPROGRAMS\ChatRelay.lnk', "$lab\menu.lnk")
 $nsis = $nsis.Replace('$SMSTARTUP\ChatRelay.lnk', "$lab\startup.lnk")
 $nsis = $nsis.Replace('$DESKTOP\ChatRelay.lnk', "$lab\desktop.lnk")
 $nsis = $nsis.Replace('..\dist\ChatRelay-Setup-x64.exe', $setup)
+# Substitute only the final launch. No real tray or desktop process starts.
+$nsis = $nsis.Replace('Exec ''"$INSTDIR\ChatRelay.exe" --updated=$EXEFILE''',
+    'WriteRegStr HKCU "${APPKEY}" "Restart" "$EXEFILE"')
+if ($nsis -match '(?im)^\s*Exec\b' -or -not $nsis.Contains('"Restart"')) { throw 'Unexpected restart target' }
 $nsis = $nsis.Replace('..\', ($root + '\'))
 if ($nsis -match '\$(LOCALAPPDATA|SMPROGRAMS|SMSTARTUP|DESKTOP)|CurrentVersion\\Uninstall|ChatRelay\.SingleInstance' -or
     -not $nsis.Contains('OutFile "' + $setup + '"') -or -not $nsis.Contains("Software\$name")) {
@@ -50,6 +54,16 @@ if ((Get-FileHash -LiteralPath "$lab\app\ChatRelay.exe").Hash -ne (Get-FileHash 
     throw 'Installed file mismatch'
 }
 Invoke-ChatRelayLabProcess $setup @('/S', '/DESKTOP=1')
+$mutex = [Threading.Mutex]::new($true, "Local\$name")
+try {
+    $auto = Start-Process -FilePath $setup -ArgumentList '/S','/RELAYUPDATE=1' -WindowStyle Hidden -PassThru
+    Start-Sleep -Milliseconds 850
+    if ($auto.HasExited -or (Get-ItemProperty -LiteralPath $reg -Name Restart -ErrorAction SilentlyContinue)) {
+        throw 'Update did not wait for the old tray process'
+    }
+} finally { $mutex.ReleaseMutex(); $mutex.Dispose() }
+if (-not $auto.WaitForExit(30000) -or $auto.ExitCode -ne 0 -or
+    (Get-ItemProperty -LiteralPath $reg).Restart -ne 'ChatRelay-Lab-x64.exe') { throw 'Update restart failed' }
 $wsh = New-Object -ComObject WScript.Shell
 foreach ($which in 'desktop','startup','menu') {
     $file = "$lab\$which.lnk"
@@ -57,7 +71,7 @@ foreach ($which in 'desktop','startup','menu') {
         throw "Invalid $which shortcut"
     }
 }
-if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '0.6.3') { throw 'Version mismatch' }
+if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '1.0.0') { throw 'Version mismatch' }
 Invoke-ChatRelayLabProcess "$lab\app\Uninstall.exe" @('/S', "_?=$lab\app")
 if (Test-Path -LiteralPath $reg) { throw 'Registry entry still present' }
 foreach ($f in 'menu.lnk','desktop.lnk','startup.lnk','app\ChatRelay.exe','app\LICENSE','app\QUICKSTART.txt') {
@@ -75,4 +89,4 @@ foreach ($file in @("$lab\app\Uninstall.exe", $setup, $script)) {
 }
 if (Test-Path -LiteralPath "$lab\app") { [IO.Directory]::Delete("$lab\app", $false) }
 [IO.Directory]::Delete($lab, $false)
-Write-Output 'PASS isolated busy guard, install, upgrade, optional shortcut, payload and uninstall'
+Write-Output 'PASS isolated busy guard, install, update handoff, restart marker, upgrade, optional shortcut, payload and uninstall'

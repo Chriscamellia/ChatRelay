@@ -118,6 +118,7 @@ sealed partial class DeskArt : IDisposable
         {
             case DeskPhase.Waiting: return dark?Color.FromArgb(255,199,120):Color.FromArgb(160,81,15);
             case DeskPhase.Failed: return dark?Color.FromArgb(255,146,142):Color.FromArgb(173,52,44);
+            case DeskPhase.Paused:
             case DeskPhase.Idle: return dark?Color.FromArgb(213,192,227):Color.FromArgb(104,82,139);
             default: return dark?Color.FromArgb(124,227,192):Color.FromArgb(12,114,92);
         }
@@ -138,6 +139,11 @@ sealed partial class DeskArt : IDisposable
                     int h=n==0?4:2;
                     g.DrawLine(p,x+n*3,y-h,x+n*3,y+h);
                 }
+            }
+            else if(kind==DeskPhase.Paused)
+            {
+                g.DrawLine(p,x-2.5f,y-3,x-2.5f,y+3);
+                g.DrawLine(p,x+2.5f,y-3,x+2.5f,y+3);
             }
             else if(kind==DeskPhase.Idle) g.DrawArc(p,x-4,y-5,8,8,10,160);
             else

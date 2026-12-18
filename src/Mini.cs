@@ -94,7 +94,8 @@ sealed class MiniHistory
                     "\n(Open the chat to read the rest.)"
                 );
             bool pending =
-                question && r.State == "inProgress" && !messages.Skip(j + 1).Any(l => l[0] == "userMessage");
+                question && (r.State=="inProgress" && !messages.Skip(j+1).Any(l=>l[0]=="userMessage") ||
+                    r.State=="completed" && j==messages.Count-1);
             r.Items.Add(
                 new Message(
                     user ? "user"
@@ -242,7 +243,7 @@ sealed partial class TipCard
 
     public const int MiniWidth = 440;
     const int TopBar = 65,
-        Foot = 43;
+        Foot = 77;
 
     sealed class Block
     {
@@ -276,6 +277,7 @@ sealed partial class TipCard
     void ClearMini()
     {
         ClearScene();
+        ClearChoices();
         serial++;
         parts.Clear();
         jumps.Clear();
@@ -295,6 +297,7 @@ sealed partial class TipCard
         Size = new Size((int)((MiniWidth + 32) * k), (int)((h + 34) * k));
         page = Height / k - 34 - TopBar - Foot;
         LayoutStory();
+        ReadFollowing(DeskTarget??info.Reference);
         offset = info.History.Running ? Limit : Math.Min(Limit, jumps.LastOrDefault());
         nextRead = clock.ElapsedMilliseconds + 420;
     }
@@ -507,6 +510,7 @@ sealed partial class TipCard
     {
         parts.Clear();
         jumps.Clear();
+        slices.Clear();
         cursorY = 6;
         using (var tmp = new Bitmap(1, 1))
         using (var g = Graphics.FromImage(tmp))
@@ -516,8 +520,13 @@ sealed partial class TipCard
                 jumps.Add(cursorY - 6);
                 Put("date", round.Stamp, 20, cursorY, 400, 32, 11.5f);
                 cursorY += 37;
+                int pos=0;
                 foreach (var msg in round.Items)
+                {
+                    var start=cursorY;
                     Body(g, msg);
+                    AddSlice(round,msg,start,pos++);
+                }
                 var feed = info.History.Feed;
                 if (
                     round == info.History.Turns.Last()
@@ -540,6 +549,7 @@ sealed partial class TipCard
             }
         }
         cursorY += 5;
+        picked.IntersectWith(slices.Select(s=>s.Key));
     }
 
     int Current()
@@ -555,7 +565,7 @@ sealed partial class TipCard
         var history = info.History;
         Color soft = dark ? Color.FromArgb(57, 57, 60) : Color.FromArgb(237, 237, 241);
         Color rule = Color.FromArgb(52, muted);
-        bool asking = history.Running && history.Turns.Last().Items.Any(m => m.Type == "question");
+        bool asking = history.Turns.Last().Items.Any(m => m.Type == "question");
         var feed = history.Feed;
         string sub =
             history.Running ? (feed != null ? feed.Summary : Ui.T("等待操作记录", "Waiting for activity"))
@@ -566,9 +576,9 @@ sealed partial class TipCard
         string state =
             asking ? Ui.T("等你回复", "Your turn")
             : history.Running ? Ui.T("进行中", "Running")
-            : history.Turns.Last().State == "interrupted" ? Ui.T("已暂停", "Paused")
+            : TurnEvidence.Paused(history.Turns.Last().State) ? Ui.T("已暂停", "Paused")
             : history.Turns.Last().State == "failed" ? Ui.T("未完成", "Failed")
-            : Ui.T("只读预览", "Read only");
+            : Ui.T("聊天预览", "Preview");
         var highlight=dark?Color.FromArgb(102,234,203):Color.FromArgb(0,113,100);
         Print(g, info.Title, ink, 15, true, 61, 11, 235, 24);
         Print(g, sub, feed != null && feed.Live != null ? highlight : muted, 12, false, 61, 33, 274, 20);
@@ -712,6 +722,7 @@ sealed partial class TipCard
             }
             Print(g, b.Text, ink, b.S, b.Bold, x, y, w, bh, true);
         }
+        MarkSelection(g,highlight);
         g.Restore(saved);
         if (Limit > 0)
         {
@@ -761,6 +772,7 @@ sealed partial class TipCard
         using (var brush = new SolidBrush(soft))
             g.FillPath(brush, path);
         Print(g, Ui.T("回到最新", "Latest"), ink, 12, true, 353, fy, 66, 28);
+        Actions(g,h,ink,muted,highlight,soft,asking);
         if(Pinned) using(var edge=new Pen(muted,1.2f))
             for(int n=0;n<2;n++) g.DrawLine(edge,422+n*4,h-9,431,h-18+n*4);
     }
@@ -805,6 +817,8 @@ sealed partial class TipCard
         if (p.Y / k - 13 < TopBar + page)
             return 0;
         float x = p.X / k - 16;
+        if(Logical(p).Y>=TopBar+page+36 && Logical(p).Y<=TopBar+page+69 && x>=14 && x<422)
+            return x<94?10:x<157?11:x<243?12:x<317?13:14;
         return x > 335 && x < 426 ? 3
             : x > 99 && x < 193 ? 2
             : x > 9 && x < 96 ? 1
@@ -814,7 +828,7 @@ sealed partial class TipCard
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if(PinMove(e)) return;
+        if(PinMove(e) || MoveText(e)) return;
         if (ShowingScene && draggingScene && e.Button == MouseButtons.Left)
         {
             MoveScene(e.Location);
@@ -824,7 +838,7 @@ sealed partial class TipCard
             Grip(Logical(e.Location)) ? Cursors.SizeNWSE
             : ListAction!=null && Target(e.Location)==9 ? Cursors.Hand
             : Pinned && Logical(e.Location).Y<TopBar && Logical(e.Location).X<MiniWidth-42 ? Cursors.SizeAll
-            : Target(e.Location) != 0 ? Cursors.Hand
+            : Target(e.Location) != 0 || choosing && AtText(e.Location)!=null ? Cursors.Hand
             : ShowingScene && factor > 1 && PreviewRect.Contains(Logical(e.Location)) ? Cursors.SizeAll
             : Cursors.Default;
     }
@@ -834,11 +848,20 @@ sealed partial class TipCard
         base.OnMouseClick(e);
         if (e.Button != MouseButtons.Left || !Interactive)
             return;
+        if(ignoreClick) {ignoreClick=false;return;}
+        var line=AtText(e.Location);
+        if(choosing && line!=null)
+        {
+            if(!picked.Add(line.Key)) picked.Remove(line.Key);
+            if(Visible) Present(Location);
+            return;
+        }
         Navigate(Target(e.Location));
     }
 
     void Navigate(int target)
     {
+        if(target>=10) {TipAction(target);return;}
         if (target==9) { if(ListAction!=null) ListAction();return; }
         if (target==8) { if(PinAction!=null) PinAction(info);return; }
         if (target >= 4)
@@ -875,7 +898,12 @@ sealed partial class TipCard
             RefreshScene();
             return;
         }
-        if (!Interactive || reading || !Visible || (!moreWanted && clock.ElapsedMilliseconds < nextRead))
+        if(messageNote!="" && noteUntil<=clock.ElapsedMilliseconds && Interactive)
+        {
+            messageNote="";
+            if(Visible) Present(Location);
+        }
+        if (Handling || !Interactive || reading || !Visible || (!moreWanted && clock.ElapsedMilliseconds < nextRead))
             return;
         var message = info;
         var old = message.History;

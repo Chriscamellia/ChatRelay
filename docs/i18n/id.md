@@ -8,17 +8,17 @@ Arahkan penunjuk ke judul percakapan di bilah sisi Codex untuk membaca pesan tan
 
 [Pemasang Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe) · [ZIP portabel](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) · [SHA-256](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
 
-### Status desktop dan tautan otomatis di v0.6.1
+### v1.0.0 · Berpindah akun dan membalas dari pratinjau
 
 1. Pasang aplikasi atau ekstrak ZIP dan jalankan `ChatRelay.exe`. Sebelum memperbarui, selesaikan transfer dan tutup versi lama dari baki sistem.
 2. Seret judul obrolan ke kanan. Pilih tautan, Markdown, satu atau lima putaran terakhir, ringkasan tugas, atau berkas yang diubah. Setelah dilepas, tetikus bisa langsung digerakkan. Jika judul sama, periksa tanggal dan ruang kerja.
-3. Untuk melanjutkan dengan akun lain, siapkan teks di akun asal. Setelah judul muncul, biarkan aplikasi berjalan, beralih akun di PC yang sama, lalu seret panel ke kotak pesan. Periksa draf dan kirim sendiri. Tautan tetap memerlukan izin untuk membuka obrolan asal.
+3. Seret obrolan ke **MD** sebelum berganti akun. Anda juga bisa berganti akun dahulu, mengaktifkan pratinjau akun lokal lain, lalu mencari riwayat yang boleh diakses di PC yang sama. Gabungkan beberapa cuplikan di rak. Tautan tidak menambah hak akses.
 4. Gulir di dalam pratinjau atau sematkan beberapa obrolan. Buka tugas, notifikasi, dan pencarian dari baki sistem. Pratinjau dan notifikasi untuk akun lokal lain harus diaktifkan secara terpisah.
 5. Status desktop awalnya nonaktif. Dari baki sistem, pilih anak kucing atau bilah ringkas, lalu aktifkan daftar tugas yang berjalan. Beralihlah ke aplikasi lain, arahkan kursor ke indikator, lalu klik tugas untuk melihat status dan aktivitas terbarunya. Seret untuk memindahkan atau klik kanan untuk menonaktifkan.
-6. Klik tugas untuk membuka pratinjau obrolan hanya-baca. Gulir untuk membaca pesan sebelumnya. Klik panah kiri atas untuk kembali ke daftar.
+6. Ketik perintah atau pilih dan sunting jawaban di pratinjau. Tombol **Kirim** atau Ctrl + Enter mengirim teks ke Codex. Periksa antrean dan konfirmasi izin di obrolan asal.
 
 Memerlukan Windows x64, .NET Framework 4.8, dan riwayat lokal yang kompatibel. Antarmuka tersedia dalam bahasa Inggris, Mandarin sederhana dan tradisional, Jepang, serta Korea. Berkas rilis belum ditandatangani. Menu salin lama dan mode tempel kompatibilitas memakai papan klip. Bagikan hanya materi yang diizinkan.
 
-Seret obrolan dari bilah sisi ke **Auto link**. Obrolan lokal yang teridentifikasi langsung mendapatkan tautan dalam. Untuk obrolan cloud, ChatRelay otomatis menunggu selama 60 detik. Di jendela desktop asal, buka **Bagikan**, periksa siapa yang bisa melihatnya, lalu salin tautan. Setelah tautan diterima, beralihlah akun dan seret tautan ke draf. Jika waktu habis, coba lagi dari panel yang sama. Tautan yang sudah ada tetap bisa diseret melalui baki sistem.
+Untuk obrolan cloud, seret teks yang dipilih tanpa membuat tautan publik. Jika ingin membagikan tautan, aktifkan penerimaan 60 detik secara manual dan periksa audiens sebelum menyalin. Rak menyimpan setiap item selama 30 menit. Favorit dienkripsi untuk pengguna Windows saat ini.
 
 [Kompatibilitas dan pemecahan masalah](../compatibility.md) · [MIT](../../LICENSE)

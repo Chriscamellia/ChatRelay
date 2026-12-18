@@ -47,7 +47,7 @@ partial class Relay
     sealed class DragSource
     {
         internal string Owner="", Title="", ExactId="";
-        internal bool Reliable;
+        internal bool Reliable,Accessible;
         internal SidebarHint Hint;
     }
 
@@ -76,10 +76,15 @@ partial class Relay
     protected override void OnDragEnter(DragEventArgs e) { OnDragOver(e); }
     protected override void OnDragOver(DragEventArgs e)
     {
-        e.Effect=CanTakeDrop(e)?DropEffect(e.AllowedEffect):DragDropEffects.None;
+        e.Effect=CanReceiveText(e)?DragDropEffects.Copy:CanTakeDrop(e)?DropEffect(e.AllowedEffect):DragDropEffects.None;
     }
     protected override void OnDragDrop(DragEventArgs e)
     {
+        if(CanReceiveText(e))
+        {
+            e.Effect=ReceiveSelection(waiting,SelectedText.Drop(e.Data))?DragDropEffects.Copy:DragDropEffects.None;
+            return;
+        }
         if(!CanTakeDrop(e)) { e.Effect=DragDropEffects.None;return; }
         e.Effect=DropEffect(e.AllowedEffect);
         var spot=Units(PointToClient(new Point(e.X,e.Y)));
@@ -108,6 +113,7 @@ partial class Relay
             if(row!=null && row.Contains(origin.Y))
             {
                 source.Title=row.Name;
+                source.Accessible=true;
                 source.ExactId=row.ChatId;
                 source.Hint=row.Hint;
                 source.Reliable=!row.Name.EndsWith("…") && !row.Name.EndsWith("...");
@@ -146,8 +152,10 @@ partial class Relay
         choices=null;
         // A new source invalidates A immediately. A conversion of the same
         // staged item only replaces it after successfully validating the scope.
-        if(selected==null || selected!=loaded || payload.Length==0)
+        var replacing=selected!=null && selected==loaded && payload.Length!=0?staged:null;
+        if(replacing==null)
         {
+            staged=null;
             shared=null;
             payload=url=body=rowTitle="";
             loaded=null;
@@ -178,9 +186,7 @@ partial class Relay
                         return;
                     case LinkRoute.Unverified:
                     case LinkRoute.Cloud:
-                        if(mode!=ShareKind.Link)
-                            throw new InvalidOperationException(Ui.T("未找到本地正文，请拖到自动链接","No local text. Drop on Auto link."));
-                        BeginAutomaticShare(source,drop,decision);
+                        OfferText(source,drop,decision);
                         return;
                     case LinkRoute.Pick:
                         // A clipped or OCR-only name can overlap a local chat
@@ -188,7 +194,7 @@ partial class Relay
                         if(mode==ShareKind.Link && !Preferences.Privacy &&
                             (!source.Reliable || !decision.Candidates.Any(item=>
                                 String.Equals(item.Title.Trim(),source.Title.Trim(),StringComparison.Ordinal))))
-                            BeginAutomaticShare(source,drop,decision);
+                            OfferText(source,drop,decision);
                         else OfferChoices(decision.Candidates,mode);
                         return;
                     case LinkRoute.Denied:
@@ -199,9 +205,15 @@ partial class Relay
                         throw new InvalidOperationException(Ui.T("来源信息不一致，请重新拖动","Conflicting sources. Drag again."));
                 }
             }
-            string text=await Task.Run(()=>Handoff.Create(selected,mode,permit));
+            if(replacing!=null && permit && selected.Owner!=SessionOwner())
+            {
+                var original=selected;
+                selected=await Task.Run(()=>Catalog.List(true,SessionOwner())
+                    .SingleOrDefault(r=>r.Id==original.Id && r.Workspace==original.Workspace));
+            }
+            var draft=await Task.Run(()=>RelayDraft.Read(selected,mode,permit));
             if(generation!=revision || IsDisposed || (selected.Local && !PermitLocal)) return;
-            InstallTransfer(selected,mode,text);
+            StageDraft(draft,replacing);
         }
         catch(InvalidOperationException e)
         {
@@ -222,20 +234,6 @@ partial class Relay
                 Reveal();
             }
         }
-    }
-
-    void InstallTransfer(ChatRef row,ShareKind mode,string text)
-    {
-        if(String.IsNullOrWhiteSpace(text)) return;
-        Diagnostics.Accepted();
-        loaded=row;
-        choices=null;
-        kind=mode;
-        url=mode==ShareKind.Link?text:"";
-        body=mode==ShareKind.Link?"":text;
-        SetMode(mode==ShareKind.Link);
-        rowTitle=Preferences.Privacy?Ui.T("已接收","Ready"):BubbleInfo.Clean(row.Title,72);
-        Hint(Handoff.Label(mode)+"  ·  "+rowTitle);
     }
 
     void OfferChoices(List<ChatRef> rows,ShareKind mode)
@@ -261,12 +259,12 @@ partial class Relay
         if(kind==ShareKind.Link && !Preferences.Privacy)
         {
             var window=host;
-            var cloud=popup.Items.Add(Ui.T("云端聊天 · 等待分享链接","Cloud chat · Wait for share link"));
+            var cloud=popup.Items.Add(Ui.T("云端聊天 · 接收选区","Cloud chat · Receive selection"));
             cloud.Click+=(s,e)=>
             {
                 if(choices!=batch || busy || Preferences.Privacy || batch[0].Owner!=SessionOwner()) return;
                 choices=null;
-                BeginAutomaticShare(new DragSource{Owner=batch[0].Owner},NewRelease(window,null,true),
+                OfferText(new DragSource{Owner=batch[0].Owner},new SidebarRelease{Window=window},
                     new SidebarDecision{Route=LinkRoute.Cloud,Candidates=batch});
                 Reveal();
             };
@@ -317,13 +315,13 @@ partial class Relay
             draft.Replace("\r","").Contains(text.Replace("\r",""));
     }
 
-    async Task<bool> DropVisible(IntPtr target,Point point,string text)
+    async Task<bool> DropVisible(IntPtr target,Point point,string text,bool limitToPanel=true)
     {
         if(target==IntPtr.Zero || !Native.IsChat(target)) return false;
         foreach(int delay in new[]{40,110,210})
         {
             await Task.Delay(delay);
-            if(IsDisposed || payload!=text || Native.GetForegroundWindow()!=target ||
+            if(IsDisposed || limitToPanel && payload!=text || Native.GetForegroundWindow()!=target ||
                Native.GetAncestor(Native.WindowFromPoint(point),2)!=target) return false;
             var check=Task.Run(()=>ContainsDrop(Composer.Read(target,point),text));
             if(await Task.WhenAny(check,Task.Delay(240))!=check) return false;

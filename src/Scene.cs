@@ -465,7 +465,7 @@ sealed partial class TipCard
 
     RectangleF PreviewRect
     {
-        get { return new RectangleF(14, TopBar, PanelWidth - 28, Height / k - 34 - TopBar - Foot); }
+        get { return new RectangleF(14, TopBar, PanelWidth - 28, Height / k - 34 - TopBar - 43); }
     }
 
     RectangleF ImageRect()
@@ -563,6 +563,7 @@ sealed partial class TipCard
     {
         base.OnMouseDown(e);
         if(StartPinMove(e)) return;
+        PickDown(e);
         if (
             ShowingScene
             && e.Button == MouseButtons.Left
@@ -578,6 +579,7 @@ sealed partial class TipCard
 
     protected override void OnMouseUp(MouseEventArgs e)
     {
+        candidate=null;
         if(movingPin || resizingPin) { movingPin=resizingPin=false; Capture=false; }
         if (draggingScene)
         {

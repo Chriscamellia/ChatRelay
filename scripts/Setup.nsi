@@ -2,15 +2,15 @@ Unicode true
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ManifestDPIAware true
-BrandingText "ChatRelay 0.6.3"
+BrandingText "ChatRelay 1.0.0"
 Name "ChatRelay"
 OutFile "..\dist\ChatRelay-Setup-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\ChatRelay"
-VIProductVersion "0.6.3.0"
+VIProductVersion "1.0.0.0"
 VIAddVersionKey "ProductName" "ChatRelay"
-VIAddVersionKey "ProductVersion" "0.6.3"
+VIAddVersionKey "ProductVersion" "1.0.0"
 VIAddVersionKey "FileDescription" "ChatRelay for Windows x64"
-VIAddVersionKey "FileVersion" "0.6.3"
+VIAddVersionKey "FileVersion" "1.0.0"
 VIAddVersionKey "LegalCopyright" "2026 ChatRelay contributors"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
@@ -117,6 +117,8 @@ LangString DesktopHelp ${LANG_TRADCHINESE} "桌面只放置捷徑。"
 LangString DesktopHelp ${LANG_JAPANESE} "デスクトップにはショートカットのみを作成します。"
 LangString DesktopHelp ${LANG_KOREAN} "바탕 화면에는 바로 가기만 만듭니다."
 
+Var AutoUpgrade
+Var Retries
 !macro ValidateTarget
     SetShellVarContext current
     SetRegView 64
@@ -136,10 +138,17 @@ LangString DesktopHelp ${LANG_KOREAN} "바탕 화면에는 바로 가기만 만�
             Abort
         ${EndIf}
     ${EndIf}
+    StrCpy $Retries 75
     retry:
     System::Call 'kernel32::OpenMutexW(i 0x100000, i 0, w "Local\ChatRelay.SingleInstance.v1") p.r0'
     ${If} $0 != 0
         System::Call 'kernel32::CloseHandle(p r0)'
+        ${If} $AutoUpgrade == "1"
+        ${AndIf} $Retries > 0
+            IntOp $Retries $Retries - 1
+            Sleep 200
+            Goto retry
+        ${EndIf}
         MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(CloseFirst)" /SD IDCANCEL IDRETRY retry
         SetErrorLevel 4
         Abort
@@ -155,7 +164,7 @@ Section "$(CoreTitle)" SecCore
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     CreateShortcut "$SMPROGRAMS\ChatRelay.lnk" "$INSTDIR\ChatRelay.exe"
     WriteRegStr HKCU "${APPKEY}" "DisplayName" "ChatRelay"
-    WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.6.3"
+    WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "1.0.0"
     WriteRegStr HKCU "${APPKEY}" "Publisher" "ChatRelay contributors"
     WriteRegStr HKCU "${APPKEY}" "InstallLocation" "$INSTDIR"
     WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\ChatRelay.exe"
@@ -183,6 +192,16 @@ Section -Options
     ${IfNot} ${SectionIsSelected} ${SecStartup}
         Delete "$SMSTARTUP\ChatRelay.lnk"
     ${EndIf}
+    ${If} $AutoUpgrade == "1"
+        IfErrors upgrade_error
+        Exec '"$INSTDIR\ChatRelay.exe" --updated=$EXEFILE'
+        IfErrors upgrade_error
+        Goto upgrade_done
+        upgrade_error:
+            SetErrorLevel 5
+            Abort
+        upgrade_done:
+    ${EndIf}
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
@@ -192,11 +211,23 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Function .onInit
+    ${GetParameters} $2
+    ClearErrors
+    ${GetOptions} $2 "/RELAYUPDATE=" $AutoUpgrade
+    ${If} ${Errors}
+        StrCpy $AutoUpgrade ""
+    ${EndIf}
     !insertmacro ValidateTarget
     ReadRegStr $1 HKCU "${APPKEY}" "InstallLocation"
     ${GetParameters} $2
     ClearErrors
     ${GetOptions} $2 "/DESKTOP=" $3
+    ${If} $AutoUpgrade == "1"
+    ${AndIf} $1 != "$INSTDIR"
+        SetErrorLevel 3
+        Abort
+    ${EndIf}
+    ClearErrors
     ${If} $3 == "1"
         !insertmacro SelectSection ${SecDesktop}
     ${EndIf}

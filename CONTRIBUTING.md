@@ -32,10 +32,14 @@ For a signed build provide `-SigningThumbprint` and optionally `-SignTool` to Pa
 | Area | Files |
 | --- | --- |
 | Background transfer and compatibility | `src/Relay.cs`, `src/RelayTransfers.cs`, `src/MenuScan.cs` |
-| Text handoff, matching and search | `src/Transcript.cs` |
+| Matching and local search | `src/Transcript.cs`, `src/QuickFind.cs` |
+| Multi-item shelf and delivery | `src/RelayDraft.cs`, `src/Shelf.cs`, `src/Library.cs`, `src/Review.cs`, `src/RelayShelf.cs`, `src/ShelfWindow.cs` |
+| Explicit Codex input | `src/TipActions.cs`, `src/PromptWindow.cs`, `src/Questions.cs`, `src/PromptDispatch.cs`, `src/CodexPipe.cs` |
+| Turn state, files and activity signals | `src/TurnEvidence.cs`, `src/Trace.cs`, `tests/TurnCases.cs` |
+| Release checks and upgrades | `src/ReleaseCheck.cs`, `src/Upgrade.cs`, `tests/UpdateCases.cs`, `scripts/Test-Installer.ps1` |
 | Opt-in desktop status | `src/DeskCompanion.cs`, `src/DeskStatus.cs`, `src/DeskWindow.cs`, `src/DeskArt.cs` |
 | Original kitten models and renders | [Art notes](art/README.md), `art/kitten.py`, `src/kitten` |
-| Sidebar identification and automatic wait | `src/SidebarRouting.cs`, `src/AutoLink.cs`, `tests/AutoLinkCases.cs` |
+| Sidebar identification and private text selection | `src/SidebarRouting.cs`, `src/AutoLink.cs`, `tests/AutoLinkCases.cs` |
 | Existing share URL receiver | `src/SharedLinks.cs`, `src/ShareCapture.cs` |
 | Activity, Inbox and pins | `src/Hub.cs`, `src/Watch.cs`, `src/TrayHub.cs`, `src/Pins.cs` |
 | Diagnostics and optional observer | `src/Diagnostics.cs`, `src/ServerPulse.cs` |
@@ -51,7 +55,7 @@ For a signed build provide `-SigningThumbprint` and optionally `-SignTool` to Pa
 
 - Run the checks on Windows. Test data is created beneath a unique temporary directory. A test build refuses to use a real profile as its default.
 - Reproduce title bugs with short, long, clipped and repeated **invented** names. Check rows in Pinned, Projects and Recent. Confirm that the app does not select or scroll a chat during hover.
-- Check all five interface languages and both themes. For changes to input handling, verify cancellation, a changed clipboard and a second drag replacing the first. Never send a message during a test.
+- Check all five interface languages and both themes. For changes to input handling, verify cancellation, a changed clipboard and multiple chats on the shelf and a failed drag that must not advance a receipt. Automated tests must use synthetic profiles, with no live submission or privileged approvals. Run the desktop lab only in a dedicated isolated desktop. Review test screenshots for fictional content before adding them to the guide.
 - When changing the icon, keep its transparent corners. Include 16, 20, 24, 32, 40, 48, 64, 128 and 256 px frames. The first three use brighter arrows to stay legible at tray size.
 - Review `git diff --cached` for private data. Do not commit local captures, profiles, logs or build outputs. State which versions and real-device scenarios you actually verified.
 

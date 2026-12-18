@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+// This is separate from the passive observer. No connection is made by
+// hovering, previewing, typing or selecting an option. Only Submit calls it.
+static partial class PromptDispatch
+{
+    internal enum Result { Started,Steered,Queued,Replied,Unknown }
+    sealed class Session
+    {
+        internal string Chat,Owner,Turn="";
+        internal CodexPipe Pipe;
+        internal ChatQuestion Request;
+        internal string Status="";
+        internal bool Ended;
+        internal void Handle(string method,object p,object id)
+        {
+            if(Wire.Get(p,"threadId")!=Chat) return;
+            lock(this)
+            {
+                if(method=="turn/started")
+                {
+                    Turn=Wire.Get(p,"turn","id");
+                    Status="running";
+                }
+                if(method=="item/tool/requestUserInput")
+                {
+                    var ask=ChatQuestion.FromRequest(p,id);
+                    if(ask!=null && ask.Turn==Turn) {Request=ask;Status="waiting";}
+                }
+                else if(method=="serverRequest/resolved" && Request!=null &&
+                    Object.Equals(Request.RequestId,Wire.Field(p,"requestId"))) {Request=null;Status="running";}
+                else if(method=="turn/completed" && Wire.Get(p,"turn","id")==Turn)
+                {
+                    Status=Wire.Get(p,"turn","status");
+                    Request=null;
+                    Ended=true;
+                    Task.Run(async()=>{await Task.Delay(1800);Stop();});
+                }
+                else if(id!=null)
+                {
+                    // A separate server cannot transfer a privileged approval
+                    // to the desktop. Deny unsupported privileged requests.
+                    object decision=null;
+                    if(method=="item/commandExecution/requestApproval" || method=="item/fileChange/requestApproval")
+                        decision=new {decision="decline"};
+                    else if(method=="item/permissions/requestApproval")
+                        decision=new {permissions=new {},scope="turn"};
+                    else if(method=="mcpServer/elicitation/request")
+                        decision=new {action="decline",content=(object)null,_meta=(object)null};
+                    if(decision!=null) {Status="restricted";Decline(id,decision);}
+                }
+            }
+        }
+        async void Decline(object id,object response) {try {await Pipe.Reply(id,response);}catch{}}
+        internal void Stop()
+        {
+            lock(this) {Ended=true;Request=null;}
+            ((ICollection<KeyValuePair<string,Session>>)sessions).Remove(new KeyValuePair<string,Session>(Chat,this));
+            Pipe.Dispose();
+        }
+    }
+
+    static readonly ConcurrentDictionary<string,Session> sessions=new ConcurrentDictionary<string,Session>();
+    static readonly ConcurrentDictionary<string,byte> sending=new ConcurrentDictionary<string,byte>();
+    internal static bool Busy {get{return !sessions.IsEmpty || !sending.IsEmpty;}}
+    internal static void StopAll() {foreach(var s in sessions.Values.ToArray()) s.Stop();}
+    static Session Active(ChatRef row)
+    {
+        Session value;
+        if(!sessions.TryGetValue(row.Id,out value)) return null;
+        lock(value) return !value.Ended && value.Owner==row.Owner && value.Turn==row.Turn?value:null;
+    }
+    internal static ChatQuestion Pending(ChatRef row)
+    {
+        var existing=Active(row);
+        if(existing==null) return null;
+        lock(existing) return existing.Request;
+    }
+
+    internal static string Status(string chat)
+    {
+        Session s;
+        if(!sessions.TryGetValue(chat,out s)) return "";
+        lock(s) return s.Status;
+    }
+
+    static InvalidOperationException Changed()
+    {
+        return new InvalidOperationException(Ui.T("登录、轮次或问题已改变，请刷新","Account, turn or question changed. Refresh."));
+    }
+
+    static void Validate(PromptTarget target,bool local,bool answer)
+    {
+        if(target==null || target.Row==null || !target.Valid(local,answer)) throw Changed();
+    }
+    static object[] TextParts(string message) {return (object[])Wire.Input(message);}
+    internal static Task<Result> Submit(PromptTarget target,string text,bool answer,bool localAllowed,bool queueOnly=false)
+    {
+        if(String.IsNullOrWhiteSpace(text) || text.Length>65536 || text.IndexOf('\0')>=0)
+            throw new InvalidOperationException(Ui.T("内容为空或超过 65,536 个字符","Empty message or over 65,536 characters"));
+        if(!answer && text.TrimStart().StartsWith("<send_user_message_question_reply>",StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(Ui.T("请用问题旁的回答按钮","Use the Answer button"));
+        return Task.Run(()=>Send(target,text,answer,localAllowed,queueOnly));
+    }
+
+    static async Task<Result> Send(PromptTarget target,string text,bool answer,bool permit,bool queueOnly)
+    {
+        Validate(target,permit,answer);
+        var row=target.Row;
+        if(!sending.TryAdd(row.Id,1)) throw new InvalidOperationException(Ui.T("正在发送，请勿重复提交","Already submitting"));
+        CodexPipe pipe=null;
+        Session owned=null;
+        bool crossed=false,keep=false;
+        string clientId=Guid.NewGuid().ToString("D");
+        try
+        {
+            var existing=Active(row);
+            if(existing!=null && queueOnly) throw Changed();
+            if(existing!=null)
+            {
+                await existing.Pipe.Verify(row.Owner);
+                Validate(target,permit,answer);
+                if(answer && target.Question.RequestId!=null)
+                {
+                    lock(existing)
+                    {
+                        if(existing.Ended || existing.Request!=target.Question) throw Changed();
+                        existing.Request=null;
+                    }
+                    crossed=true;
+                    await existing.Pipe.Reply(target.Question.RequestId,target.Question.NativeAnswer());
+                    return Result.Replied;
+                }
+                crossed=true;
+                var result=await existing.Pipe.Call("turn/steer",new{threadId=row.Id,expectedTurnId=row.Turn,
+                    input=TextParts(text),clientUserMessageId=clientId});
+                return Wire.Get(result,"turnId")==row.Turn?Result.Steered:Result.Unknown;
+            }
+            if(answer && target.Question.RequestId!=null) throw Changed();
+            pipe=new CodexPipe();
+            await pipe.Connect(row.Owner);
+            var read=await pipe.Call("thread/read",new {threadId=row.Id,includeTurns=false});
+            if(Wire.Get(read,"thread","id")!=row.Id) throw Changed();
+            // A running desktop turn is owned by a different process.
+            // Enqueue to the exact UUID. Do not start a competing turn,
+            // fake a tool response or report queued text as execution.
+            if(target.Queued || queueOnly)
+            {
+                var incoming=await pipe.Call("thread/queue/list",new{threadId=row.Id,limit=60});
+                if(Wire.Duplicate(incoming,text))
+                    throw new InvalidOperationException(Ui.T("相同消息已在队列里，请在原聊天核对","Already queued. Check the original chat."));
+                await pipe.Verify(row.Owner);
+                Validate(target,permit,answer);
+                crossed=true;
+                var answerReceipt=await pipe.Call("thread/queue/add",new{threadId=row.Id,
+                    clientUserMessageId=clientId,input=TextParts(text)});
+                return Wire.QueueReceipt(answerReceipt,clientId,text)?Result.Queued:Result.Unknown;
+            }
+            if(Wire.Get(read,"thread","status","type")=="active" ||
+                Object.Equals(Wire.Field(read,"thread","canAcceptDirectInput"),false)) throw Changed();
+            var queued=await pipe.Call("thread/queue/list",new{threadId=row.Id,limit=1});
+            if(Wire.List(queued,"data").Length!=0)
+                throw new InvalidOperationException(Ui.T("已有排队消息，请在原聊天查看","Existing queued messages. Check the original chat."));
+            Validate(target,permit,answer);
+            owned=new Session{Chat=row.Id,Owner=row.Owner,Pipe=pipe};
+            if(!sessions.TryAdd(row.Id,owned)) throw Changed();
+            pipe.Event=owned.Handle;
+            pipe.End=owned.Stop;
+            var joined=await pipe.Call("thread/resume",new{threadId=row.Id,excludeTurns=true});
+            if(Wire.Get(joined,"thread","id")!=row.Id || Wire.Get(joined,"thread","status","type")!="idle" ||
+                Object.Equals(Wire.Field(joined,"thread","canAcceptDirectInput"),false)) throw Changed();
+            await pipe.Verify(row.Owner);
+            Validate(target,permit,answer);
+            crossed=true;
+            var ack=await pipe.Call("turn/start",new{threadId=row.Id,clientUserMessageId=clientId,input=TextParts(text)});
+            lock(owned)
+            {
+                var started=Wire.Get(ack,"turn","id");
+                if(started=="" || (owned.Turn!="" && started!=owned.Turn)) return Result.Unknown;
+                owned.Turn=started;
+                keep=true;
+            }
+            return Result.Started;
+        }
+        catch(CodexRejected) {throw;}
+        catch
+        {
+            if(crossed) return Result.Unknown;
+            throw;
+        }
+        finally
+        {
+            if(!keep && owned!=null) owned.Stop();
+            else if(!keep && pipe!=null) pipe.Dispose();
+            byte ignored;
+            sending.TryRemove(row.Id,out ignored);
+        }
+    }
+}

@@ -12,7 +12,7 @@ $framework = Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319'
 $compiler = Join-Path $framework 'csc.exe'
 $metadata = Join-Path $env:windir 'System32\WinMetadata'
 $refs = @(
-    'System', 'System.Core', 'System.Runtime.Serialization', 'System.Xml', 'System.Windows.Forms', 'System.Drawing', 'Microsoft.CSharp',
+    'System', 'System.Core', 'System.Security', 'System.Web.Extensions', 'System.Runtime.Serialization', 'System.Xml', 'System.Windows.Forms', 'System.Drawing', 'Microsoft.CSharp',
     'System.Runtime', 'System.Runtime.InteropServices.WindowsRuntime',
     'System.Runtime.WindowsRuntime', 'System.Threading.Tasks',
     'WPF\WindowsBase', 'WPF\UIAutomationClient', 'WPF\UIAutomationTypes'
@@ -41,7 +41,7 @@ $common += "/win32icon:$(Join-Path $source 'chat.ico')"
 # Keep both original skins embedded. The installed app needs neither
 # Blender nor a loose directory of images next to the executable.
 foreach ($skin in 'bonnet','pastry') {
-    foreach ($pose in 'rest','awake','work','tap','blink','ask','wave','done','oops') {
+    foreach ($pose in 'rest','awake','work','tap','blink','ask','wave','done','oops','read','think','stretch','sign','cheer') {
         $sprite = Join-Path $source "kitten\$skin\$pose.png"
         if (-not (Test-Path -LiteralPath $sprite -PathType Leaf)) { throw "Missing $skin / $pose" }
         $common += "/resource:$sprite,ChatRelay.Kitten.$skin.$pose.png"

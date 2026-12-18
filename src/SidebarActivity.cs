@@ -120,6 +120,29 @@ sealed class SidebarActivity
 #endif
     }
 
+    // Some client builds expose "Complete titleComplete tit…" as the
+    // accessible name. Accept only a full known title followed by a second
+    // rendering of the *same* title. Literal titles always win.
+    internal static string Caption(string raw,IEnumerable<string> titles)
+    {
+        string value=(raw??"").Trim();
+        if(value.Length<6 || value.Length>1024) return value;
+        int tail=value.EndsWith("…",StringComparison.Ordinal)?1:value.EndsWith("...",StringComparison.Ordinal)?3:0;
+        string plain=value.Substring(0,value.Length-tail).TrimEnd(),found="";
+        foreach(string t in titles)
+        {
+            string title=(t??"").Trim();
+            if(title==value) return value;
+            if(title.Length<3 || plain.Length<=title.Length || !plain.StartsWith(title,StringComparison.Ordinal)) continue;
+            string extra=plain.Substring(title.Length).TrimStart();
+            if(extra.Length<3 || !title.StartsWith(extra,StringComparison.Ordinal) ||
+                (tail==0 && extra!=title)) continue;
+            if(found!="" && found!=title) return value;
+            found=title;
+        }
+        return found==""?value:found;
+    }
+
     internal static void Match(List<TaskEntry> tasks,List<Mark> marks)
     {
         var names=tasks.ToLookup(t=>t.Row.Title.Trim(),StringComparer.Ordinal);
@@ -128,7 +151,7 @@ sealed class SidebarActivity
             // Never resolve a same-name pair by display order. A single
             // active turn can disambiguate a busy row from older chats.
             var candidates=mark.Id!="" ? tasks.Where(t=>String.Equals(t.Row.Id,mark.Id,StringComparison.OrdinalIgnoreCase)).ToList()
-                : names[mark.Title].ToList();
+                : names[names.Contains(mark.Title)?mark.Title:Caption(mark.Title,names.Select(g=>g.Key))].ToList();
             if(candidates.Count>1 && mark.Busy)
                 candidates=candidates.Where(t=>t.Row.State=="inProgress" && !t.Stale).ToList();
             if(candidates.Count!=1) continue;

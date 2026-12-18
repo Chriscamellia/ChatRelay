@@ -1,28 +1,26 @@
-# Privacy and reporting · 隐私与报告
+# Privacy and security · 隐私与安全
 
-ChatRelay runs under your Windows account. It uses read-only local database connections. It can display private conversations on screen and can move selected text to another app at your request. Only use it on trusted devices and for content you are allowed to access and share.
+ChatRelay runs under your Windows user account. Use it on a trusted PC. Read and share only content you have permission to use, especially when changing accounts or organizations.
 
-| Area | Data and controls |
+## Access and controls
+
+| Feature | What happens |
 | --- | --- |
-| Sidebar | Windows UI Automation and temporary screen crops can identify a row or an approval prompt. The app does not save those images. When a sidebar drop lacks an ID, it can check for an exact conversation title in the active account’s local search cache. That query returns a yes or no. Optional live previews use an already-open matching window. |
-| History | Local thread metadata, messages, operation summaries and up to 128 KiB from the end of a matching session log can be read. Search uses local data. ChatRelay does not add references to client databases. |
-| Account boundaries | The default scope is the recognized current account and workspace. Other local history requires opt-in. Its proactive alerts require another opt-in. An intentionally staged item stays in memory across an account switch so you can drag it out. |
-| Transfer | Windows drag and drop offers Unicode text to the target you choose. The app may check a focused, editable composer for the inserted text. An unverifiable drop retains the item. Clear it before leaving the PC. A deep link keeps the source access requirements. |
-| Auto link | A sidebar drop with a cloud or unverified source can start a visible 60-second wait. A local deep link and a text-only drop need no clipboard text. The automatic wait is bound to the original foreground window and account. Switching accounts cancels a pending wait. Privacy mode disables the receiver. |
-| Existing share links | The tray fallback supports direct drops and an optional timer. Both timers check the Windows change counter, clipboard owner and foreground desktop app before examining a new short Unicode value for the official share prefix. They ignore the initial value, never write to the clipboard and stop after one link, expiry or cancellation. |
-| Compatibility | Legacy import temporarily controls native menus and may move the pointer. That mode and paste compatibility can use the clipboard. Restoration is best effort. Clipboard managers, history and synchronization can retain text. |
-| Desktop status | Off by default. An enabled companion uses local task status in the background even if ordinary attention alerts are disabled. It can show counts and request categories over other apps. The optional task list shows titles, reads per-row Windows accessibility status, and opens chat history **only after you click a task**. The read-only preview can reveal messages, questions, file names and recent operations over other apps, even when automatic details are off. Including other local accounts in the list requires local previews. Automatic question details and proactive alerts from other workspaces have separate switches. Cross-workspace alerts require local previews. The overlay respects privacy mode and quiet hours. Skin and position are stored in user preferences. |
-| Alerts | Local activity and, when visible, cropped approval areas may expose questions and filenames. Respond in the original app. ChatRelay never approves requests or submits messages. |
-| Network | A manual update check contacts the project's latest release at github.com. If that fails, it checks the public api.github.com endpoint for the same repository. Neither request sends chat data or GitHub credentials. Opening the download page requires confirmation. The optional local observer contacts only a configured loopback port, asks for loaded thread metadata and consumes available status events. Use a trusted service. No analytics or automatic upload of chats or diagnostics. |
-| Settings | Preferences persist in the current user's registry. Uninstalling can leave preferences and shortcuts you created yourself. Exported diagnostic reports are saved only on request. |
-
-## Before sharing
-
-ChatRelay does not create, fetch or revoke share links. It cannot verify whether a copied link belongs to the dragged title, its live audience or whether another account can open it. Use ChatGPT’s own Share dialog and copy only the intended URL while the timer runs. Review the link before dropping it into another account.
-
-Review drafts, especially Markdown, for private data, secrets and embedded instructions. Redaction covers common patterns and can miss a secret or hide legitimate text. File names, titles and local history may themselves be sensitive. Enable privacy mode before screen sharing and clear pending transfers. Anyone with the same unlocked Windows session may see content you enable.
-
-Downloads include SHA-256 checksums. The public v0.6.1 binaries are unsigned. Use the project's release page or build locally. The optional signing path requires your own trusted signing identity and the Windows SDK.
+| Local preview and search | Read-only database connections load compatible thread metadata, visible text, questions and file activity. Recent matching session events can supply activity summaries. ChatRelay does not insert references into Codex databases. |
+| Sidebar and windows | Windows accessibility can expose titles, selection and progress indicators. A cropped OCR fallback can inspect parts of the desktop client. The app does not save captures. Optional live previews use already-open matching windows. |
+| Scope | Other local accounts require an explicit opt-in. Proactive cross-workspace alerts require another. Pins and prompt editors close when access changes. A deliberately staged draft stays available across account changes. |
+| Temporary shelf | Up to 40 items, 30 minutes each, in process memory. Remove individual entries, clear the shelf, enable privacy mode or quit to discard staged text. A deep link preserves the original access requirements. |
+| Favorites and receipts | The current Windows user's DPAPI encrypts the library in `%LOCALAPPDATA%\ChatRelay\library.v1`. Explicit favorites contain text. Follow identifiers and receipts use hashes. This library belongs to the Windows profile, so favorites can be used across ChatGPT logins on that profile. Remove favorites from the shelf and reset follows or delivery history from the tray. |
+| Outbound drag | The application offers Unicode text to the target you choose. It can check a focused ChatGPT composer to verify insertion. For uncertain or external drops, check the target and confirm delivery yourself. Review the draft for private information, instructions and misleading content. Secret matching and token estimates are best effort. |
+| Cloud content | A compatible visible selection can be read on request. A cloud title lookup may check for an exact title in the active account's local search cache. No request to create a public link is made. |
+| Manual link reception | The explicit 60-second receiver looks for a new short Unicode value from the foreground ChatGPT desktop client. It checks the change counter and clipboard owner before reading a candidate. It cannot verify that a shared URL matches a title or a specific audience. Check the original Share notice. Anyone who gets a personal share link may be able to view its snapshot. |
+| Legacy modes | Legacy import can move the pointer and operate native menus. It and paste compatibility may temporarily use the clipboard. Restoration is best effort. Clipboard managers may retain copies. |
+| Desktop notifications | Off by default. Titles, questions and file information can be visible on screen. Use privacy mode before screen sharing. Status is inferred from available records and may lag. |
+| Prompts and answers | Only **Send** or **Ctrl + Enter** requests a submission. The installed Codex package handles input through its app server. A new turn can run tools, access its workspace, consume plan usage and send context under that login. Confirm a different local workspace separately. A queued message may execute later. Closing a preview does not cancel a submitted message. Quitting ChatRelay can interrupt a turn it hosts. |
+| Permissions | Selecting an answer never grants system permission. ChatRelay does not auto-approve keyboard, mouse, file or command requests. Unsupported privileged requests in a turn hosted by ChatRelay are declined or may require returning to Codex. |
+| Network | Codex handles its own model traffic. Optional observation uses a configured loopback service. Manual update checks and downloads use the project's GitHub release, GitHub API and GitHub release asset host. ChatRelay sends no chat text or GitHub credentials to the updater. No analytics or automatic diagnostic uploads. |
+| Updates | The installer is unsigned. The updater checks the expected repository and release, GitHub asset SHA-256, the checksum list and executable metadata. Matching hashes detect corruption. They cannot protect against a compromised publisher replacing all release assets. Use the public release page to compare downloads or build locally. |
+| Cleanup | Settings can remain in `HKCU\Software\ChatRelay`. Uninstalling can leave the encrypted library and user-created shortcuts. A failed installation can leave a downloaded installer in `%LOCALAPPDATA%\ChatRelay\Updates`. |
 
 ## Report a problem
 
@@ -30,12 +28,11 @@ Use synthetic examples in public issues. Never attach private chat screenshots, 
 
 ## 中文
 
-程序以当前 Windows 用户运行，只读访问本机聊天记录。识别标题、审批区域时可能临时读取局部画面，查看进度可能读取对应会话日志末尾最多 128 KiB。聊天、文件名和问题本身可能包含隐私。跨账号预览与主动提醒分别授权，请只在可信电脑上使用。
-
-桌面提醒默认关闭。开启后即使关闭普通消息提醒，仍可在其他应用上方显示任务数量、请求类别和计时。开启任务列表会读取侧栏聊天行的辅助功能状态，显示标题，点选任务后才打开只读聊天预览。即使自动详情已关闭，主动打开的预览也会显示消息、问题、文件名和最近操作。列表展示其他账号的任务需另开本机预览。主动提醒其他工作区的消息还需开启「其他工作区也提醒」。问题摘要单独控制。隐私模式和免打扰时段会隐藏桌面提醒。请在共享屏幕前核对设置。
-
-中转内容暂存在内存中，主动切换账号后仍可拖出。拖出后可能检查目标输入框里是否出现对应文本。旧版菜单接收会操作鼠标，旧版菜单接收和兼容拖出都可能短暂使用剪贴板，恢复无法保证消除历史记录。离开电脑前请清空待传内容。共享屏幕前开启隐私模式。
-
-拖入「自动链接」时，程序可查询当前账号的本机搜索缓存是否有同名云端聊天。云端或无法确认来源时，小窗会显示 60 秒倒计时，只接收原桌面窗口在前台时新复制的受支持分享链接。成功、取消、换账号或超时即停止。托盘仍可手动接收。计时接收不写剪贴板，隐私模式下无法开启。程序不会创建、访问或撤销链接，也无法从分享编号判断对应标题和实际权限。请在原生「分享」中核对范围，只复制目标链接。
-
-手动检查更新会访问 GitHub 发布页，失败时查询同一仓库的公开接口。不会发送聊天或 GitHub 凭证。打开下载页需要你确认。可选本机事件只连接设置的回环端口。程序不会自动上传聊天或诊断报告，也不会替你批准权限或发送消息。脱敏只能覆盖常见格式，发送前请检查。请用虚构数据报告问题，敏感问题请通过私密渠道提交。
+- 预览和搜索通过只读方式查看本机记录。侧栏、选区和进度可能通过辅助功能或局部识别读取。程序不会在 Codex 聊天数据库里补写引用。只查看和分享你有权使用的资料。
+- 其他账号的本机预览与主动消息提醒分别授权。切换登录会清除原来的固定预览和编辑窗。主动放进暂存架的正文可以跨账号使用，最多 40 项，每项 30 分钟。共享屏幕前建议开启隐私模式。
+- 收藏正文、关注标记和增量记录保存在 `%LOCALAPPDATA%\ChatRelay\library.v1`，由当前 Windows 用户加密。同一 Windows 用户切换 ChatGPT 登录后仍可使用收藏。可以在收藏夹移除正文、在托盘清空关注或送达记录。卸载可能保留加密库和注册表设置。
+- 拖出只填草稿。外部应用或无法确认的拖出需要你核对。个人路径、联系方式、密钥检查可能有遗漏。云端私密选文不创建链接。手动接收分享链接时，仅在倒计时内检查原客户端新复制的候选内容，无法替你验证链接来自哪条聊天、谁能访问。
+- 旧版菜单接收可能移动鼠标。它和兼容粘贴可能暂用系统剪贴板，历史工具可能保留副本。
+- 输入提示词或回答时，点击发送或按 Ctrl + Enter 会通过 Codex 的应用服务真实提交，可能消耗额度、使用工作区和调用工具。已排队的消息可能稍后才执行。关闭预览不会撤销消息，退出 ChatRelay 可能中断由它发起的任务。键鼠、命令和文件等权限不会自动同意。不能在此处理的请求可能被拒绝，请回到原客户端操作。
+- 更新检查需要访问 GitHub，不会发送聊天正文或 GitHub 登录凭据。公开版无数字签名，程序核对版本和 SHA-256 并向你确认。校验能发现文件损坏，不能防止发布账号失陷后安装包和校验值一起被替换。中断升级时可能在 `%LOCALAPPDATA%\ChatRelay\Updates` 留下安装包。
+- 公开反馈请使用虚构示例，删除姓名、聊天编号、文件路径、令牌和截图中的个人信息。

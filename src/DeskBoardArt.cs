@@ -23,12 +23,14 @@ sealed partial class DeskArt
         {
             TextLine(g,Ui.T("‹  返回列表","‹  All tasks"),accent,12.5f,true,26,13,148,30);
             TextLine(g,selected.Title,ink,14.5f,true,25,41,266,26);
-            var shade=Accent(selected.Waiting?DeskPhase.Waiting:DeskPhase.Running,dark);
-            Mark(g,selected.Waiting?DeskPhase.Waiting:DeskPhase.Running,shade,35,81);
+            var shade=Accent(selected.Phase,dark);
+            Mark(g,selected.Phase,shade,35,81);
             TextLine(g,selected.State,shade,12.5f,true,52,68,140,26);
             TextLine(g,selected.Elapsed,muted,12.2f,false,190,68,100,26,false,false,true);
             string info=board.Loading?Ui.T("正在读取本机记录…","Reading local records…"):selected.Activity;
-            if(info=="") info=selected.Waiting?Ui.T("请在原聊天中处理","Review in the original chat"):
+            if(info=="") info=selected.Phase==DeskPhase.Done?Ui.T("本轮已完成，查看最终回复","Turn complete. Review the reply"):
+                selected.Phase==DeskPhase.Paused?Ui.T("已暂停，尚未完成","Paused before completion"):
+                selected.Phase==DeskPhase.Failed?Ui.T("本轮失败","Turn failed"):selected.Waiting?Ui.T("请在原聊天中处理","Review in the original chat"):
                 Ui.T("等待操作记录","Waiting for activity");
             TextLine(g,info,ink,12.7f,false,25,94,266,footer-96,true);
             string source=selected.Spinner?Ui.T("侧栏正在转圈","Sidebar is spinning"):
@@ -46,13 +48,13 @@ sealed partial class DeskArt
             if(job==null) break;
             int y=DeskBoard.RowTop+i*DeskBoard.RowHeight;
             int rowSize=layout.Slots==1?footer-y:DeskBoard.RowHeight;
-            Color tone=Accent(job.Waiting?DeskPhase.Waiting:DeskPhase.Running,dark);
+            Color tone=Accent(job.Warning!=""?DeskPhase.Waiting:job.Phase,dark);
             bool over=board.Hot==job.Key;
             if(over) Pill(g,Color.FromArgb(dark?39:23,tone),16,y+1,284,rowSize-2,12);
             y+=(rowSize-DeskBoard.RowHeight)/2;
             using(var dot=new SolidBrush(tone)) g.FillEllipse(dot,27,y+12,6,6);
             TextLine(g,job.Title,ink,13.4f,true,40,y+2,226,23);
-            var meta=job.Spinner?Ui.T("处理中","Processing"):job.State;
+            var meta=job.Warning!=""?job.Warning:job.Spinner?Ui.T("处理中","Processing"):job.State;
             if(job.Elapsed!="") meta+="  ·  "+job.Elapsed;
             if(job.Tag!="") meta+="  ·  "+job.Tag;
             TextLine(g,meta,muted,11.35f,false,40,y+23,233,20);

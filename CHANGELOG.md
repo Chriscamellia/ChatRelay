@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.0.0 · 2026-12-18
+
+### Continue across accounts
+
+- Stage a chat before changing accounts, or change first and search the permitted history on this PC. Transfer selected messages, combine several chats on a 30-minute shelf or save encrypted favorites.
+- Drag Unicode text into a compatible AI composer. Review detected identifiers, inspect an estimated token budget and shorten a draft without advancing the delivery record.
+- Generate a rule-based brief across turns or bring just new and edited messages after confirmed delivery. Cloud chats now offer selected text first. Receiving a shared link for 60 seconds is an explicit fallback.
+
+### Watch and reply
+
+- Type prompts and answer questions in hover, pinned and desktop task previews. Submit with an explicit button or Ctrl + Enter. Show a separate queue receipt when the desktop owns the thread. Confirm privileged requests in the original client.
+- Distinguish pending input, paused and failed turns from replies. A stopped spinner or async question cannot establish completion. Keep observed results for 10 minutes. Fixed pins can stay over other apps.
+- View recorded file changes, follow chosen chats and surface repeated failures, quiet turns and overlapping paths. Five extra poses per original kitten. Desktop status remains off by default.
+- Quick search covers chats, replies, fenced code, files and favorites. Ctrl + Alt + Space is opt-in.
+- Installed builds offer a confirmed upgrade with release, size, hash and version checks. Limited API access can use GitHub's release asset rows. Public builds remain unsigned.
+
+### 中文
+
+- 跨账号支持先拖后换，也支持换号后再查找有权读取的本机聊天。暂存架可以合并多条，收藏使用 Windows 用户加密。新增选段、增量、交接摘要、敏感信息提示和长度预算。
+- 云端优先选正文，不用公开分享。接收分享链接的 60 秒计时改为手动开启。
+- 悬停、固定和小猫预览可以发送真实提示词，选择或自填多个问题的答案。已排队和已开始分开显示，权限仍在原生客户端确认。
+- 等待输入、暂停和完成分开判断。近期结果保留 10 分钟，支持查看文件、关注聊天、异常提示和五种新动作。
+- 快速搜索可选全局快捷键。安装版能在确认后下载、校验和升级，GitHub 接口限流时增加发布页校验方式。公开版未签名。
+
 ## 0.6.3 · 2026-12-18 · Local fix
 
 Explicitly pinned previews now stay visible over other apps. Choose client-only pins from the tray to hide them when you switch away. Privacy mode, revoked local access and login changes still clear pins.

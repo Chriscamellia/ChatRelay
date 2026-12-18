@@ -53,7 +53,7 @@ static partial class Suite
             {
                 host.Shown+=async (s,e)=>
                 {
-                    try {await Relay.CheckTransfers(p);}
+                    try {await Relay.CheckTransfers(p);await Relay.SurfaceLab(p,dark);}
                     catch(Exception ex) {transferError=ex;}
                     finally {host.Close();}
                 };
@@ -136,7 +136,7 @@ static partial class Suite
                 };
                 Application.Run(form);
                 timer.Dispose();
-                if(pass) File.WriteAllText(Path.Combine(dir,"lab-"+suffix+".txt"),"PASS desktop kitten, click task, hover reader, wheel, live activity, back, strip, no activation, auto local/cloud, retry, cancel, privacy, stale owner, share links, timer, tasks, inbox, workspaces, search, pin, background transfer, rejected drop, A/B race");
+                if(pass) File.WriteAllText(Path.Combine(dir,"lab-"+suffix+".txt"),"PASS shelf, prompt, answers, quick find, desktop kitten, click task, hover reader, wheel, live activity, back, strip, no activation, auto local/cloud, retry, cancel, privacy, stale owner, share links, timer, tasks, inbox, workspaces, search, pin, background transfer, rejected drop, A/B race");
                 return pass?0:1;
             }
         }

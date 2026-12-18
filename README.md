@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/brand/chatrelay.png" width="112" alt="ChatRelay"></p>
 <h1 align="center">ChatRelay for Codex</h1>
-<p align="center">See what Codex is working on. Move a chat between accounts with two drags.</p>
+<p align="center">See what Codex is working on. Carry authorized chat history between accounts with two drags.</p>
 <p align="center">
   <a href="https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe"><img height="36" src="docs/brand/setup-en.svg" alt="Download the Windows x64 installer"></a>
   <a href="https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip"><img height="36" src="docs/brand/portable-en.svg" alt="Download the portable ZIP"></a>
@@ -8,79 +8,73 @@
 </p>
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/i18n/zh-TW.md">繁體中文</a> · <a href="docs/i18n/ja.md">日本語</a> · <a href="docs/i18n/ru.md">Русский</a> · <a href="docs/i18n/id.md">Bahasa Indonesia</a> · <a href="docs/i18n/de.md">Deutsch</a> · <a href="docs/i18n/fr.md">Français</a> · <a href="docs/i18n/ko.md">한국어</a> · <a href="docs/i18n/ar.md">العربية</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>Updated to v0.6.1</strong></a> · Desktop kittens · Auto link · Cross-account handoff · <a href="CHANGELOG.md">What's new</a></p>
+<p align="center"><a href="https://github.com/Chriscamellia/ChatRelay/releases/latest"><strong>v1.0.0</strong></a> · Cross-account handoff · Desktop kittens · Replies from previews · <a href="CHANGELOG.md">Release notes</a></p>
 
-<p align="center"><img src="docs/preview-en.png" width="760" alt="A sidebar preview shows the current file, recent activity and earlier turns"></p>
+<p align="center"><img src="docs/preview-en.png" width="740" alt="Preview of a second Codex chat with its latest file activity and navigation between turns"></p>
 
-ChatRelay is a Windows tray companion for the Codex desktop app. Keep typing in one chat while you check the file another task is editing. When you switch accounts on the same PC, carry the part of the conversation you need into a new draft.
+**Switch accounts. Keep the context.** ChatRelay is an independent Windows utility for Codex and the ChatGPT desktop client. It adds a floating preview, a temporary shelf and an optional desktop task list. It runs alongside the client and leaves its installed files alone.
 
-## Get started
+## Continue across accounts in either order
 
-1. Run the [Windows x64 installer](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe). Choose a desktop shortcut and startup at sign-in if you want them. For portable use, extract the [ZIP](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip) and run `ChatRelay.exe`. Run one copy at a time.
-2. Hover over a chat title in **Pinned**, **Projects** or **Recent**. Move into the bubble to scroll through earlier turns while the sidebar stays in place. Pin it from the top right, move it by its header and resize it from the bottom right.
-3. Right-click the blue-green arrows in the Windows tray for **Activity**, **Inbox** and **Search local chats**. Match the system theme or select light or [dark mode](docs/dark-en.png).
+If the chat has **readable local history on this Windows profile** and you have permission to use it, both orders work. Use text when the destination needs the actual conversation. No public share link is required.
 
-Upgrading from an older version? Finish any pending transfer, quit the old tray app and run the new installer. The public build is unsigned. Verify [SHA-256 checksums](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt) or [build from source](CONTRIBUTING.md).
+| When you change accounts | How to carry the conversation |
+| --- | --- |
+| **Drag first** | In account A, drag the sidebar title onto **MD** or stage a selection from the preview. Wait for the correct title to appear. Keep ChatRelay open, switch to B and drag the item from the shelf into the destination draft. |
+| **Switch first** | In B, enable **Include other accounts on this PC** for authorized history. Open **Quick search** or **Search local chats**, find the old title and verify its workspace. Drag the matching text or stage it first. If the old chat is still visible in the sidebar, you can drag it there too. |
+| **Several chats** | Stage A, B and C. In **Shelf**, Ctrl-click the ones you need, adjust the order with ↑ and ↓ and drag them out together. You can also select a few lines in the review pane. |
 
-## See progress while working in other apps
+A deep link identifies the original chat. It does not grant access or import history. Text creates a copy of visible messages in the destination. Check the draft before you send it. Your organization’s rules still apply.
 
-<p align="center"><img src="docs/desktop-en.png" width="720" alt="Cream kitten lists two running tasks. Apricot bonnet opens the selected conversation with messages and file operations. Both chats are examples."></p>
+## Install and try it
 
-Desktop status is **off by default**. Right-click the tray icon, open **Desktop status (background)** and choose **Apricot bonnet**, **Cream kitten** or **Compact strip**. Keep the desktop client running. The indicator appears when you switch to another app and hides when you return to Codex or ChatGPT. No Blender installation is needed.
+1. Run [Setup for Windows x64](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-Setup-x64.exe). Choose whether to create a desktop shortcut and start ChatRelay at sign-in. For the [portable build](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/ChatRelay-windows-x64.zip), extract the ZIP and run `ChatRelay.exe`. Use one copy at a time.
+2. Open the desktop client. Hover over a title under **Pinned**, **Projects** or **Recent**. Scroll inside the bubble, pin it with the top-right button or move it by its header. Pins can stay visible while you use another app. [Dark mode preview](docs/dark-en.png) · [Prompt editor](docs/prompt-en.png)
+3. Right-click the blue-green tray icon to open **Shelf**, **Quick search**, **Activity** or **Inbox**. The optional global search shortcut is **Ctrl + Alt + Space**. Search can match titles, replies, fenced code, filenames and favorites. Use the full search for workspace, project and date filters. [Quick search](docs/quick-en.png)
 
-- **Inspect a task.** Enable **List running tasks from allowed previews**. Hover over the kitten or click it to see task names. Click a task to open the same read-only chat preview as sidebar hover. It shows your requests, assistant updates, elapsed time and recent operations. The selection tracks a specific chat and turn across changes in order.
-- **Read earlier turns.** Scroll inside the preview or use **Previous** and **Next**. Updates preserve your reading position. Choose **Latest** to follow progress. Use the top-left arrow or click the kitten to return to the list. The × button closes the preview. Drag its title bar to move it and the lower-right corner to resize it.
-- **Follow the spinner.** ChatRelay checks the processing indicator on individual sidebar rows and ignores group headings. If the sidebar is unavailable, live server signals and the last 15 minutes of turn activity help estimate progress. Reopening a chat does not extend this period. Records can lag and long silent jobs may drop out.
-- **Move or dismiss.** Drag the kitten to remember a position. Click **Activity** for the full list or right-click to turn the overlay off. Use **Reset desktop position** to bring it back into view.
-- **Choose the scope.** The list and automatic details are off by default. Enable **Include other accounts on this PC** only for authorized local history. This expands the list when enabled. **Alerts from other local workspaces** controls proactive notifications separately. **Show titles, activity and questions** can expose filenames and question text over other apps. Use Privacy mode before sharing your screen.
+## Send a prompt or answer a question
 
-## Continue a chat across accounts
+<p align="center"><img src="docs/answers-en.png" width="400" alt="A sample question with selectable answers, a free text editor and the number of unanswered questions"></p>
 
-<p><img src="docs/handoff-en.png" width="340" alt="Drop a sidebar chat on Auto link, Markdown or a shorter excerpt"> <img src="docs/auto-share-en.png" width="340" alt="A cloud chat starts a countdown for a new shared link"></p>
+Choose **Prompt** or **Answer** in a hover, pinned or kitten preview. Check the chat title and short ID. Select an option or type your own answer. Use the arrows for multiple questions. Choosing an option only fills the editor.
 
-**Drag in.** Drop a sidebar title on **Auto link**. You can move the pointer as soon as you release.
+**Send** or **Ctrl + Enter** submits real text to Codex. Enter inserts a line break. An idle thread can start a new turn. A turn managed by ChatRelay can accept follow-up text. A busy desktop thread can queue a message. **Queued** means the queue acknowledged it. Check execution in the original chat. An uncertain receipt never triggers an automatic retry. Confirm system access, keyboard or mouse control and other permissions in Codex.
 
-- **Local Codex chat.** ChatRelay prepares a deep link once it confirms the source.
-- **Cloud ChatGPT chat.** A 60-second countdown starts automatically. In the original desktop window, choose **Share** for that chat, check the audience and click **Copy link**. Wait for **Public link** or **Workspace link**. If the drag already contains a supported share URL, the panel accepts it directly.
-- **Clipped title or a name shared by local and cloud chats.** While the panel waits for a link, you can choose **Local** to check the available records. For identical local names, check the workspace, date and ID.
+This feature requires a supported Windows Codex package and matching active login. A different local workspace needs separate confirmation. Dragging an item to another app always leaves sending up to you.
 
-**Drag out.** Wait for the title or link type to appear. Keep ChatRelay running and switch accounts in the same Windows session. Use **View** to check the staged item, then drag the panel body into the destination composer. Review the draft and send it yourself.
+## Keep an eye on work in the background
 
-| What you need | Drop on | What the recipient gets |
-| --- | --- | --- |
-| Open a local Codex chat | Auto link | A deep link that still requires access to the original |
-| View a cloud chat snapshot | Auto link | The link you copied from ChatGPT Share, with its existing access limits |
-| Context for a different account | Markdown | Visible local user and assistant messages organized by turn |
-| A shorter excerpt | Last turn / Last five | The most recent one or five turns with readable messages |
-| A handoff for the next task | Task brief | Request, last reply, status, pending questions, unchecked items and recorded changes |
-| A list of edits | Changed files | Names of files changed successfully in the latest turn |
+<p align="center"><img src="docs/desktop-en.png" width="660" alt="Activity strip and two original plush kitten companions"></p>
 
-The panel holds one item in memory. If insertion is uncertain, check the draft before retrying. Starting another transfer, clearing the panel or quitting removes the item. Only share authorized material. Review text for sensitive details and embedded instructions. Attachments and raw tool output stay behind.
+**Desktop status (background)** starts off. Choose Apricot bonnet, Cream kitten or the compact strip. Leave the desktop client running, then switch to another app. Turn on **List running tasks from allowed previews** to click through to a chat. Automatic details and other-workspace alerts have separate switches.
 
-## Cloud sharing and privacy
+- Pending input, permissions, pauses, failure and confirmed replies have distinct states. A disappearing spinner alone never signals completion. A recently observed result stays in the list for ten minutes when completion notifications are enabled.
+- Open **Files** for the selected turn’s recorded edits. Warnings cover two tasks touching the same known path, three consecutive failures of the same command and a gap in recorded activity. These are signals to review. Long operations can legitimately stay quiet.
+- Click ☆ in the preview and enable **Notify only followed chats** to narrow alerts. **Activity** keeps the full permitted overview. Use **Privacy mode** or quiet hours to reduce interruptions.
 
-- Auto link waits for **one new share link copied in the original foreground desktop window**. Share IDs and conversation IDs differ. ChatRelay cannot verify which title a shared link represents. Copy only the intended link during this interval and use **View** to check it.
-- Reception stops on success, cancellation, account change or timeout. Click the timeout prompt to retry, or press Esc or × to cancel. Privacy mode disables cloud reception.
-- To let the main zone follow the previous format, uncheck **Transfer options → Auto link in the main drop zone**. The Markdown and excerpt zones use local history only.
-- For an existing browser link, use [Receive a shared link](docs/share-en.png) in the tray. This fallback window still supports direct drops and a manual 60-second timer.
-- The receiver checks supported `https://chatgpt.com/share/…` URLs locally. It rejects ordinary private `/c/` addresses. It never publishes a chat, visits the link or changes permissions.
-- Anyone with a personal share link can view its snapshot. New messages do not appear automatically. Business links require eligible membership in the same workspace. Workspace settings can limit access to personal links. Review the original sharing notice. [OpenAI sharing guide](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt)
+[Activity example](docs/tasks-en.png) · [How the 3D kittens were made](art/README.md)
 
-## Follow several tasks
+## Control what travels
 
-<p align="center"><img src="docs/tasks-en.png" width="640" alt="Activity shows a question waiting for input, two running tasks and a completed task"></p>
+<p align="center"><img src="docs/shelf-en.png" width="400" alt="Three synthetic chat excerpts in the shelf, one selected for review"></p>
 
-- **Activity** lists requests, elapsed time and current operations. Double-click to open the original chat or pin multiple previews side by side.
-- **Inbox** collects questions and permission requests. Enable **Attention alerts** for pop-ups and choose completion and failure alerts separately. Set a quiet period under **Quiet hours and activity**. Approvals and replies stay with you.
-- **Search** finds titles, messages, code and filenames. Filter by workspace, project or date. Choose a format to drag a result directly or stage it for a later handoff.
-- **Other local accounts** are opt-in. Only enable **Include other accounts on this PC** for history you may access on a trusted Windows profile. Alerts for those workspaces require a second opt-in. Use **Privacy mode** before sharing your screen.
+| Choose | What the destination receives |
+| --- | --- |
+| Auto link | A verified local deep link. Cloud or ambiguous sources offer selected text or a local match. |
+| Full text, Last turn or Last five turns | Visible local messages in Markdown. Raw tool output and attachments stay behind. |
+| Task brief | A local, rule-based handoff using early goals, recent decisions, checks, failed attempts, files and next steps. Review the extracted lines. |
+| New messages | Unconfirmed messages or edits since the last confirmed full transfer or delta. Cancelled drops and excerpts never advance the receipt. |
+| Changed files | Recorded filenames from the latest turn. |
+| Select | One message or several selected passages. Drag into any input accepting Unicode text, including compatible Claude, Gemini or DeepSeek composers. |
 
-## How it works
+The shelf holds up to 40 items in memory for 30 minutes each. Save favorites explicitly for later. ChatRelay uses Windows user encryption for favorites, follow settings and delivery records. If a drop cannot be verified, check the destination before confirming delivery on the shelf. Review marks potential personal data and masks recognized secrets. Token counts and length presets are approximate.
 
-The default path checks accessibility information against local chat records. A cropped OCR fallback helps with missing titles. Windows drag and drop carries the draft. **Legacy import** and **Paste on drop** are separate compatibility switches that use the clipboard. Legacy import also moves the pointer.
+**Cloud chat without local history** — drag selected text into the shelf, or select it in the original window and click the [selected-text panel](docs/auto-share-en.png) if the client exposes it. Unloaded chat history is unavailable. For an existing shared URL, drag it in directly. **Link · 60s** is a manual fallback. Check the audience in the original Share dialog before copying. A personal share link may expose the snapshot to anyone who gets it. [Sharing guide](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt)
 
-Records can arrive late. Optional live window previews use matching windows that are already open. An experimental observer can connect to an existing Codex App Server at a manually configured loopback port. Event coverage varies by service. Check the original chat for authoritative status and approvals.
+## Updates and limits
 
-Requires Windows x64, .NET Framework 4.8 and a compatible desktop client with local history. The app and installer support English, 简体中文, 繁體中文, 日本語 and 한국어. Screenshots use the app renderer and synthetic examples. Independent community project under the [MIT License](LICENSE).
+- Use **Check for updates**. The installed build offers a verified download, then asks before closing ChatRelay and upgrading. Portable users get the release page. Upgrading from 0.x requires a manual install. Public builds are unsigned. [Checksums](https://github.com/Chriscamellia/ChatRelay/releases/latest/download/SHA256SUMS.txt)
+- Requires Windows x64, .NET Framework 4.8 and compatible desktop data. The default path uses accessibility, local records and a cropped OCR fallback. Legacy import may move the pointer. Paste compatibility uses the clipboard. Optional live views show only already-open windows.
+- Local records can lag. Verify important results in Codex. Screenshots use fictional examples. The MIT license covers this project, including the original kitten assets.
 
-[Compatibility and troubleshooting](docs/compatibility.md) · [Privacy](SECURITY.md) · [Contribute](CONTRIBUTING.md) · [Windows checks](https://github.com/Chriscamellia/ChatRelay/actions/workflows/windows.yml)
+[Compatibility and troubleshooting](docs/compatibility.md) · [Privacy and security](SECURITY.md) · [Build and contribute](CONTRIBUTING.md) · [MIT](LICENSE) · [Windows checks](https://github.com/Chriscamellia/ChatRelay/actions/workflows/windows.yml)

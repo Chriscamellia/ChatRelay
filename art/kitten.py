@@ -14,7 +14,7 @@ import numpy as np
 from mathutils import Vector
 
 
-POSES = ("rest", "awake", "work", "tap", "blink", "ask", "wave", "done", "oops")
+POSES = ("rest", "awake", "work", "tap", "blink", "ask", "wave", "done", "oops", "read", "think", "stretch", "sign", "cheer")
 parser = argparse.ArgumentParser()
 parser.add_argument("--out", type=Path, default=Path("src/kitten"))
 parser.add_argument("--size", type=int, default=256)
@@ -207,10 +207,10 @@ def pastry(x,y,z):
 
 def face(pose):
     sleepy = pose=="rest"
-    happy = pose=="done"
-    asking = pose in ("ask","wave")
+    happy = pose in ("done","stretch","cheer")
+    asking = pose in ("ask","wave","sign")
     sad = pose=="oops"
-    working = pose in ("work","tap","blink")
+    working = pose in ("work","tap","blink","read")
     cap = args.style=="bonnet"
     fur = material("Biscuit pile","F9B475" if cap else "E5A265",sheen=.24)
     cream = material("Milk foam","FFF6E1",sheen=.15)
@@ -311,6 +311,11 @@ def face(pose):
         part.parent=pivot
     pivot.rotation_euler.y=radians(-9 if asking else 8 if sad else -6 if sleepy else -2.8)
     pivot.rotation_euler.x=radians(-9 if asking else 9 if sleepy else 3 if working else -5)
+    if pose=="think":
+        pivot.rotation_euler.y=radians(10)
+        pivot.rotation_euler.x=radians(-11)
+    if pose=="read":
+        pivot.rotation_euler.x=radians(8)
     if sleepy:
         pivot.location.z-=.059
 
@@ -329,7 +334,7 @@ def kitten(pose):
     pad = material("Paw pads", "D96565", .46)
     asking = pose in ("ask", "wave")
     working = pose in ("work", "tap", "blink")
-    happy = pose == "done"
+    happy = pose in ("done","cheer","stretch")
 
     # A curled, ringed tail stays clear of the paws at small sizes.
     def tail(x, y, z):
@@ -371,9 +376,22 @@ def kitten(pose):
         if raised:
             px = -.065+side*(.995 if pose!="wave" else 1.095)
             pz = 1.036 if pose!="wave" else 1.128
+        if pose=="read":
+            px,pz=-.065+side*.670,.478
+        if pose=="sign":
+            px,pz=-.065+side*.52,.628
+        if pose=="think" and side==1:
+            px,pz=.51,1.014
+        if pose=="stretch":
+            px,pz=-.065+side*1.108,1.363
         upper = ((px-.06)*.5+side*.284,-.506,.686 if not raised else .782)
         plush("Sleeve", upper, (.237,.23,.343), [caramel], 6400, .036, 92+side,
               tilt=side*(15 if not raised else 54))
+        if pose=="stretch":
+            plush("Outstretched arm",(side*.927-.065,-.624,1.109),(.188,.191,.389),
+                  [caramel],4600,.032,31+side,tilt=side*31)
+        if pose=="think" and side==1:
+            plush("Bent arm",(.521,-.621,.808),(.211,.189,.32),[caramel],5000,.031,216)
         plush("Mittens",(px,-.733,pz),(.247,.199,.223),[cream],6600,.035,99+side,power=.88)
         if raised:
             bead("Paw",(px,-.954,pz-.038),(.103,.024,.079),pad)
@@ -381,8 +399,15 @@ def kitten(pose):
                 bead("Toe",(px+dx,-.925,pz+.101-.22*abs(dx)),(.043,.034,.051),pad)
 
     face(pose)
-    if working:
-        # A tiny jade notebook computer. The two forepaws type alternately.
+    if pose=="cheer":
+        for x,z,r,angle in [(-1.26,1.74,.197,.2),(1.269,2.057,.216,-.19),(-1.193,2.336,.101,-.21),(1.38,1.578,.086,.14)]:
+            star("Confetti",(x,-.412,z),r,brass,angle)
+        for side in (-1,1):
+            bead("Sprinkles",(side*1.402,-.486,2.413),(.032,.049,.091),heel,-side*32)
+    if pose=="think":
+        for x,z,r in [(-1.036,1.478,.054),(-1.206,1.691,.082),(-1.233,1.963,.144)]:
+            bead("Idea",(x,-.541,z),(r,r,r),cream)
+    if working or pose in ("sign","read"):
         def soft_box(label,place,size,mat):
             bpy.ops.mesh.primitive_cube_add(size=1,location=place)
             obj=bpy.context.object
@@ -395,6 +420,26 @@ def kitten(pose):
             obj.data.materials.append(mat)
             return obj
         case=material("Mint enamel","56BEAD",.31,metal=.2)
+        if pose=="sign":
+            # A small enamel placard with a raised hand-drawn question mark.
+            soft_box("Sign rim",(-.061,-.88,.557),(.982,.144,.752),teal)
+            soft_box("Sign face",(-.061,-.963,.557),(.898,.09,.663),cream)
+            stroke("Question",[(-.186,-1.038,.673),(-.144,-1.038,.755),
+                   (-.045,-1.038,.776),(.054,-1.038,.731),(.058,-1.038,.63),
+                   (-.019,-1.038,.561),(-.06,-1.038,.506),(-.06,-1.038,.473)],.044,ink,1)
+            bead("Period",(-.06,-1.032,.35),(.051,.029,.048),ink)
+            return
+        if pose=="read":
+            # Layered paper and two angled, cloth-bound covers.
+            for side in (-1,1):
+                for label,y,z,w,h,color in [("Page block",-.792,.564,.599,.569,cream),
+                        ("Bookcloth",-.911,.493,.64,.58,case)]:
+                    page=soft_box(label,(-.062+side*.302,y,z),(w,.135,h),color)
+                    page.rotation_euler.y=radians(-side*10)
+                    page.rotation_euler.z=radians(side*15)
+            soft_box("Spine",(-.062,-1.013,.448),(.112,.123,.586),teal)
+            star("Bookmark",(.285,-1.001,.521),.131,brass,.15)
+            return
         soft_box("Laptop base",(-.077,-.941,.196),(1.43,.484,.111),teal)
         cover=soft_box("Laptop",(-.077,-1.18,.405),(1.43,.107,.506),case)
         cover.rotation_euler.x=radians(8)

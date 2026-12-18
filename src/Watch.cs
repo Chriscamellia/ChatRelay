@@ -9,9 +9,26 @@ sealed class TaskEntry
     public ChatRef Row;
     public BubbleInfo Pending;
     public string Activity="";
+    internal List<Change> Changes=new List<Change>();
+    internal readonly List<string> Overlap=new List<string>();
+    internal bool Repeating;
+    internal string Warning
+    {
+        get
+        {
+            if(!Running) return "";
+            if(Overlap.Count>0) return Ui.T("同文件操作","Shared file");
+            if(Repeating) return Ui.T("连续 3 次报错","3 failed attempts");
+            if(SecondsQuiet>=300 && !ServerActive) return Ui.T("暂无新操作","No recent activity");
+            return "";
+        }
+    }
     // null means that this exact row was not exposed by the sidebar.
     internal bool? Spinner;
     internal bool Stale,ServerActive;
+    internal bool FinalReply {get;set;}
+    internal bool Paused {get {return TurnEvidence.Paused(Row.State);}}
+    internal bool Waiting {get {return !Paused && Pending!=null && (Row.State=="inProgress" || Row.State=="completed");}}
     // A sidebar row is sometimes exposed before its status child, or
     // without that child while a selected chat is being re-rendered.
     // A missing glyph cannot invalidate recent work on this exact turn.
@@ -21,8 +38,9 @@ sealed class TaskEntry
     {
         get
         {
+            if(Paused || Waiting || Row.State=="failed" || Row.State=="error") return false;
             if(Spinner==true) return true;
-            if(Row.State!="inProgress" || Pending!=null) return false;
+            if(Row.State!="inProgress") return false;
             return ServerActive || !Stale && (Spinner!=false || SecondsQuiet>=0 && SecondsQuiet<=TaskIndex.IdleLimit);
         }
     }
@@ -31,9 +49,9 @@ sealed class TaskEntry
         get
         {
             if(Running) return "running";
-            if(Pending!=null) return "waiting";
+            if(Waiting) return "waiting";
             if(Row.State=="failed" || Row.State=="error") return "failed";
-            if(Row.State=="completed") return "done";
+            if(Row.State=="completed" && FinalReply) return "done";
             return "paused";
         }
     }
@@ -68,6 +86,16 @@ sealed class TaskEntry
     }
 }
 
+static class WatchFilter
+{
+    internal static void Apply(List<TaskEntry> tasks,HashSet<string> follows)
+    {
+        tasks.RemoveAll(t=>!follows.Contains(Library.Source(t.Row)));
+        foreach(var item in tasks) item.Overlap.Clear();
+        WorkSignals.Overlap(tasks);
+    }
+}
+
 static class TaskIndex
 {
     internal const long IdleLimit=15*60;
@@ -92,6 +120,7 @@ static class TaskIndex
                 row.Turn=turn[1];
                 row.Started=turn[3];
                 var entry=new TaskEntry {Row=row};
+                if(row.State=="completed" && (!row.Local || includeOther)) TurnEvidence.Finish(db,entry);
                 if(row.State=="inProgress" && (!row.Local || includeOther))
                 {
                     // Opening an old chat updates threads.updated_at and may touch
@@ -104,6 +133,11 @@ static class TaskIndex
                         entry.Pending.OwnerKey=owner;
                         if(row.Local) entry.Pending.Title=Ui.T("本机记录  ·  ","Local  ·  ")+entry.Pending.Title;
                     }
+                    var prompt=PromptDispatch.Pending(row);
+                    if(prompt!=null && entry.Pending==null)
+                        entry.Pending=new BubbleInfo{OwnerKey=owner,ChatId=row.Id,Title=BubbleInfo.Clean(row.Title,80),
+                            Key=row.Id+"#"+prompt.Item,State=Ui.T("等你回复","Your turn"),
+                            Text=BubbleInfo.Clean(prompt.Rows[0].Title,700),Alert=true};
                     var remote=ServerPulse.Peek(row.Id);
                     entry.ServerActive=remote!=null && remote.State=="active" && remote.Waiting=="";
                     if(remote!=null && remote.State!="" && remote.State!="active") entry.Stale=true;
@@ -134,6 +168,11 @@ static class TaskIndex
             using(var db=new TipStore(ClientFiles.History))
                 foreach(var e in want)
                     e.Activity=ActivityFeed.Read(db,e.Row.Id,e.Row.Turn,e.Row.Started,null,true).Summary;
+        }
+        if(sidebar || !currentOnly)
+        {
+            try {WorkSignals.Inspect(result);}
+            catch(System.IO.IOException) { /* Optional file data must never hide the task. */ }
         }
         if(ChatData.Owner()!=owner) result.Clear();
         return result.OrderBy(t=>t.Rank).ThenByDescending(t=>t.Row.Updated).ToList();
@@ -249,10 +288,10 @@ sealed class AttentionBook
         {
             var row=e.Row;
             if((row.Local && !includeOther) || row.Owner!=Owner) continue;
-            if(row.State=="inProgress")
+            if(row.State=="inProgress" || e.Waiting)
             {
                 active[row.Id]=row.Turn;
-                if(e.Pending!=null)
+                if(e.Waiting)
                 {
                     keys.Add(e.Pending.Key);
                     Add(e.Pending,"question");
@@ -273,7 +312,9 @@ sealed class AttentionBook
         {
             var n=p.Value;
             if(n.Source=="question" && !keys.Contains(p.Key) ||
-                n.Source=="end" && (DateTime.UtcNow-n.At).TotalHours>12 ||
+                n.Source=="end" && (!finished || (DateTime.UtcNow-n.At).TotalHours>12 ||
+                    !entries.Any(e=>e.Row.Owner==owner && (!e.Row.Local || includeOther) && e.Row.Id==n.Data.ChatId &&
+                        e.Row.Id+"#end-"+e.Row.Turn==p.Key && (e.Category=="done" || e.Category=="failed"))) ||
                 n.Source=="screen" && ((DateTime.UtcNow-n.At).TotalSeconds>22 ||
                     entries.Any(e=>e.Pending!=null && e.Pending.Title==n.Data.Title) ||
                     n.Data.ChatId!="" && !active.ContainsKey(n.Data.ChatId)))

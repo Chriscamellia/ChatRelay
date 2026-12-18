@@ -229,6 +229,7 @@ sealed class Hub : Form
             if(owner!="" && owner!=scope) {Blank();Close();return;}
             owner=scope;
             if(owner=="" || Preferences.Privacy) {Blank();empty.Text=T("请登录并关闭隐私模式","Sign in and disable privacy mode");return;}
+            string summary="";
             var results=new List<Result>();
             if(n==2)
             {
@@ -254,10 +255,12 @@ sealed class Hub : Form
             {
                 var tasks=await Task.Run(()=>TaskIndex.Read(scope,local,false,false,n==0),token);
                 token.ThrowIfCancellationRequested();
+                if(n==0) summary=WorkSignals.Summary(tasks);
                 if(n==0)
                     foreach(var entry in tasks)
                     {
                         string body=entry.Pending!=null?entry.Pending.Text:entry.Activity;
+                        if(entry.Warning!="") body=entry.Warning+" · "+(entry.Overlap.Count!=0?String.Join(", ",entry.Overlap):body);
                         var r=entry.Row;
                         results.Add(new Result{Row=r,Title=BubbleInfo.Clean(r.Title,128),Badge=entry.Badge,Category=entry.Category,
                             Sub=body!=""?(r.Local?T("本机记录  ·  ","Local  ·  "):"")+body:r.Caption,Meta=entry.Elapsed,Description=r.Caption+(body!=""?"\r\n"+body:"")});
@@ -277,7 +280,7 @@ sealed class Hub : Form
             }
             bool safe=await Task.Run(()=>ChatData.Owner()==scope,token);
             if(!safe || IsDisposed || token.IsCancellationRequested || (local && !permit()) || Preferences.Privacy) return;
-            Bind(results);
+            Bind(results,summary);
         }
         catch(OperationCanceledException){}
         catch(Exception)
@@ -291,7 +294,7 @@ sealed class Hub : Form
         finally { if(cancel==current) working=false;current.Dispose(); if(cancel==current) cancel=null; }
     }
 
-    void Bind(List<Result> rows)
+    void Bind(List<Result> rows,string summary)
     {
         var focus=Selected==null || Selected.Row==null?"":Selected.Row.Id;
         int top=Math.Max(0,list.TopIndex);
@@ -308,8 +311,7 @@ sealed class Hub : Form
         empty.Visible=rows.Count==0;
         if(empty.Visible) empty.BringToFront();
         empty.Text=page==1?T("暂时没有待处理的消息","You're all caught up"):T("没有匹配的本机聊天","No matching local chats");
-        status.Text=page==0?rows.Count(x=>x.Category=="running")+T(" 进行中   ·   "," running   ·   ")+
-            rows.Count(x=>x.Category=="waiting")+T(" 等你处理"," waiting"):
+        status.Text=page==0?summary:
             page==1?rows.Count+T(" 条消息"," notifications"):
             (lastQuery==""?T("搜索标题、正文或文件名   ·   ","Titles, messages or files   ·   "):"")+rows.Count+T(" 条结果"," results");
         Describe();
@@ -427,10 +429,9 @@ sealed class Hub : Form
         var allow=permit();
         try
         {
-            var data=await Task.Run(()=>Handoff.Create(row,format,allow));
+            var data=await Task.Run(()=>RelayDraft.Read(row,format,allow));
             if(IsDisposed || dragId!=row.Id || !Native.Down(1) || !Catalog.Valid(row,permit()) || Preferences.Privacy) return;
-            var d=new DataObject(); d.SetText(data,TextDataFormat.UnicodeText);
-            if(list.DoDragDrop(d,DragDropEffects.Copy)==DragDropEffects.None)
+            if(Relay.Current==null || !await Relay.Current.Direct(list,data,true))
                 detail.Text=T("未接收 · 可先放入中转窗","Not accepted. Stage the transfer to retry.");
         }
         catch(Exception) { if(!IsDisposed) detail.Text=T("中转不可用，请检查来源","Transfer unavailable. Check source."); }

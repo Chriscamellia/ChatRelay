@@ -2,9 +2,9 @@
 
 [English](../README.md) · [简体中文](../README.zh-CN.md) · [Privacy](../SECURITY.md)
 
-Use a Windows x64 desktop with .NET Framework 4.8. Sidebar integration requires a supported ChatGPT or Codex desktop window, a signed-in local owner and compatible desktop records. Web tabs, terminal-only profiles and remote records without local history may lack previews. For a cloud chat with no local text, use Auto link with the native ChatGPT desktop Share dialog.
+Use a Windows x64 desktop with .NET Framework 4.8. Sidebar integration requires a supported ChatGPT or Codex desktop window, a signed-in local owner and compatible desktop records. Web tabs, terminal-only profiles and remote records without local history may lack previews. For cloud content, drag selected text. Use the optional share-link receiver only when you intend to share a link.
 
-使用 Windows x64 和 .NET Framework 4.8。侧栏功能需要兼容的桌面客户端窗口、可识别的本机登录身份和本机记录。纯网页、只有命令行的环境、未落盘的云端聊天可能无法预览。云端链接可通过「自动链接」配合原生「分享」接收。
+使用 Windows x64 和 .NET Framework 4.8。侧栏功能需要兼容的桌面客户端窗口、可识别的本机登录身份和本机记录。纯网页、只有命令行的环境、未落盘的云端聊天可能无法预览。云端优先拖入选中的文字，已有分享链接可以手动接收。
 
 ## Check the tray first · 从托盘检查
 
@@ -21,11 +21,14 @@ Right-click the blue-green arrows and open **Compatibility check**. Hover a side
 | Pointer movement cancels the import · 一动鼠标就取消 | Check the version and leave **Transfer options → Legacy import** off. Release inside the chosen zone. The default import continues after release. 确认版本，关闭「中转选项 → 旧版菜单接收」，在指定区域松手后即可移开。 |
 | Wrong or clipped title · 标题截断或重名 | Confirm the source using the date, workspace and short ID. For previews a recent match may be used. Search and pin an exact result if needed. 核对日期、工作区和编号。预览可能使用最近的匹配记录，可用搜索精确选择并固定。 |
 | Missing preview · 预览空白 | Enable hover, disable privacy mode and pause over visible text. Try Search. Check the local index and history, then match the Windows OCR language to the desktop UI. 检查悬停开关、隐私模式、任务中心搜索、本机索引、消息记录与系统 OCR 语言。 |
-| Changed accounts · 切换账号 | Stage text in the source account before switching. Other-account preview and active alerts have separate opt-ins. 切换前先在原账号准备正文。本机跨账号预览和跨工作区提醒分别开启。 |
+| Changed accounts · 切换账号 | Stage Markdown before switching or switch first and search allowed history with **Include other accounts on this PC**. 可先拖正文再换号，也可换号后允许其他账号的本机预览，从搜索结果拖出。 |
+| Paused or needs input · 暂停或待回复 | Check the current turn. Stopping a spinner alone never proves completion. Structured questions, explicit input requests and interruptions are distinguished where records are available. 检查最新一轮，停止转圈不能单独证明完成。普通文字中的提问属于启发式识别。 |
+| Prompt unavailable · 无法发送 | Verify the registered Windows Codex package, matching active login and chat ID. Refresh if the turn changed. Confirm privileged actions in Codex. Check queued or uncertain messages before trying again. 核对登录、聊天编号及 Windows 安装的 Codex 组件。轮次变化后刷新，确认队列和原聊天再重试。 |
+| Update blocked · 更新被阻止 | Empty the shelf and finish app-hosted turns. Close prompt editors. Only installed copies can upgrade in place. Check the public release page if metadata or SHA-256 verification fails. 先完成任务和中转，关闭编辑窗。免安装版从发布页更新。 |
 | Link cannot open · 链接打不开 | Check the client’s deep-link handler and original access. If sharing is permitted, stage the text on the source account. 核对链接关联与原聊天权限，有权分享时可从原账号中转正文。 |
 | Drop was rejected or kept · 拖出后仍有中转条 | Check the destination first. Some rich editors hide their content from accessibility APIs. Retry only if the draft is missing. 先检查目标草稿。部分富文本输入框无法回读，成功后也可能保留中转条。 |
-| No countdown · 没有倒计时 | Drop on **Auto link**. Turn off **Legacy import** and check **Privacy mode**. Verified local chats produce links directly. For duplicate names click the panel to choose the cloud option. 认准「自动链接」，检查隐私模式和旧版菜单接收是否关闭。本地聊天直接出链接。多条本地同名记录可点开选择「云端聊天」。 |
-| Waiting on a local chat · 本地聊天也显示等待 | Click **Local** to inspect the available records. A clipped title or a cloud title matching a local one can prevent automatic selection. 标题截断、本机索引延迟或云端和本地同名时，点「选本地」核对来源。 |
+| No countdown · 没有倒计时 | This is expected for private selection. Use **Link · 60s** only if you want the original desktop window to supply a share link. 默认接收选中文字。需要链接时再点「链接 60 秒」。 |
+| Missing local match · 未找到对应记录 | Choose **Local** to inspect matches or use Quick search. 点「选本地」核对或从快速搜索查找。 |
 | Share URL rejected · 云端链接没接住 | Keep the original desktop window in front. Copy a standard ChatGPT Share URL during the countdown. A private address, tracking query or unrelated site is rejected. Click the timeout prompt to retry. If the owner cannot be verified, drag the URL into the tray receiver. 在原窗口的倒计时内复制带标准 UUID 的官方分享链接，超时可点提示重试。私人地址和附带参数的地址无法使用。浏览器或无法验证来源时可从托盘直接拖入标准分享链接。 |
 | Wrong link · 链接不符 | Clear the item and drop the intended chat again. Share IDs do not identify chat titles. Copy only the intended link. 清空后重新拖入。分享编号无法核对标题，等待期间只复制目标聊天的分享链接。 |
 | Missing alerts · 提醒不全 | Enable **Attention alerts**, check quiet hours and confirm the workspace scope. Requests visible only on screen may require the original window in front. 开启待处理提醒，核对免打扰和范围。只显示在画面上的请求需要原窗口可见。 |
@@ -38,6 +41,12 @@ ChatRelay checks the visible row using Windows UI Automation and may OCR a small
 Optional **Legacy import** uses native Copy actions and can move the pointer. Keep it still during that operation. **Paste on drop** requires a focused editable destination and temporarily uses the clipboard. Both switches are off by default. Clipboard managers can retain content.
 
 默认接收会读取侧栏辅助功能，必要时对局部画面进行文字识别。优先使用能取得的聊天编号，无法确定时提示确认。超大记录可选择较少轮次。拖出使用 Windows 文本拖放，未确认内容时保留待传项。旧版菜单接收需要等待菜单操作结束，兼容拖出需要目标输入框已有焦点。两者默认关闭，启用后请注意剪贴板历史。
+
+## Search, delivery and scope · 搜索与中转
+
+Quick search is bounded to keep the preview responsive. It shows at most 80 matches and scans a limited number of candidates per chat. For a large archive, narrow the search, use project filters or open the original chat. Local text transfers require readable messages. Cloud-only conversations must supply selected text or a link. Switching logins invalidates an open prompt editor.
+
+快速搜索最多显示 80 项，每条聊天只检查有限数量的候选消息。大记录可缩小关键词、使用项目筛选或回原聊天查看。本机正文需要可读的消息记录。只有云端数据时请主动拖入选区或分享链接。切换登录后原来的提示词编辑窗会关闭。
 
 ## Optional local events · 可选本机事件
 

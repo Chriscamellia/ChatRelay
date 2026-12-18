@@ -18,6 +18,9 @@ internal sealed class Profile : IDisposable
     [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
     static extern int sqlite3_close(IntPtr database);
 
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    static extern int sqlite3_busy_timeout(IntPtr database, int milliseconds);
+
     static byte[] Buffer(string value)
     {
         return Encoding.UTF8.GetBytes(value + '\0');
@@ -54,8 +57,9 @@ internal sealed class Profile : IDisposable
         int status = sqlite3_open_v2(Buffer(Path.Combine(Root, filename)), out db, 6, IntPtr.Zero);
         try
         {
-            if (status != 0 || sqlite3_exec(db, Buffer(sql), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero) != 0)
-                throw new Exception("Invalid test database fixture.");
+            if(status==0) status=sqlite3_busy_timeout(db,2500);
+            if(status==0) status=sqlite3_exec(db, Buffer(sql), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            if(status!=0) throw new Exception("Fixture write error "+status+" in "+filename);
         }
         finally
         {
@@ -295,6 +299,13 @@ internal sealed class Profile : IDisposable
             }
         )
             File.Delete(Path.Combine(Root, file));
+        var library=new DirectoryInfo(Path.Combine(Root,"ChatRelay"));
+        if(library.Exists)
+        {
+            if((library.Attributes&FileAttributes.ReparsePoint)!=0) throw new IOException("Unexpected link");
+            File.Delete(Path.Combine(library.FullName,"library.v1"));
+            library.Delete();
+        }
         directory.Delete();
     }
 }

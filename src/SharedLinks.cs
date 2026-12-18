@@ -226,7 +226,7 @@ sealed partial class ShareReceiver : Form
             Ui.T("请先在原聊天确认分享范围。","Check the audience in the original chat first.");
         Center(g,note,bodyFont,new Rectangle(D(15),D(93),D(320),D(39)),
             invalid?(dark?Color.Salmon:Color.Firebrick):ForeColor);
-        var footer=replacing?Ui.T("接收成功后将替换当前中转内容。","An accepted link replaces the staged item."):
+        var footer=replacing?Ui.T("原来的中转内容会留在暂存架。","Previous items stay on the shelf."):
             Ui.T("只接收链接，不会公开聊天。","This window cannot publish a chat.");
         Center(g,footer,bodyFont,new Rectangle(D(15),D(129),D(320),D(37)),ForeColor);
     }
@@ -259,19 +259,12 @@ partial class Relay
     {
         if(linkValue==null || busy || previewing || picking || Preferences.Privacy || IsDisposed) return false;
         ClearItem();
-        InstallShare(linkValue);
-        Reveal();
-        return true;
+        try{InstallShare(linkValue);return true;}
+        catch(InvalidOperationException ex){Hint(ex.Message);Reveal();return false;}
     }
     void InstallShare(SharedLink linkValue)
     {
         StopWaiting();
-        shared=linkValue;
-        payload=url=linkValue.Address;
-        link=useLink.Checked=true;
-        useMd.Checked=false;
-        rowTitle=linkValue.Label;
-        Hint(rowTitle);
-        Diagnostics.Accepted();
+        StageDraft(new RelayDraft{Kind=ShareKind.Link,Title=linkValue.Label,Shared=linkValue,Text=linkValue.Address},null);
     }
 }

@@ -9,6 +9,8 @@ static partial class Suite
 {
     static void DeskChecks()
     {
+        FindChecks();
+        TurnChecks();
         DeskListChecks();
         DeskPreviewChecks();
         Expect(DeskCompanion.ReadMode(-1)==DeskMode.Off && DeskCompanion.ReadMode(4)==DeskMode.Off,"invalid preference off");
@@ -33,7 +35,7 @@ static partial class Suite
         var tracker=new DeskTracker();
         var task=new TaskEntry{Row=new ChatRef{Id="task",Owner=owner,Title="Draft",Turn="one",State="inProgress"},
             Activity="Editing Demo.cs"};
-        var other=new TaskEntry{Row=new ChatRef{Local=true,Id="secret",Owner=owner,Title="Other",State="inProgress"}};
+        var other=new TaskEntry{Row=new ChatRef{Local=true,Id="secret",Owner=owner,Title="Other",Turn="two",State="inProgress"}};
         var earlier=new TaskEntry{Row=new ChatRef{Id="old",Owner=owner,State="completed",Turn="old"}};
         var waiting=new TaskEntry{Row=new ChatRef{Id="question",Owner=owner,Title="Approve",Turn="q1",State="inProgress"},
             Pending=new BubbleInfo{Key="submission",State="Permission",Text="Allow me to edit this?"}};
@@ -46,7 +48,7 @@ static partial class Suite
         value=tracker.Read(owner,all,true,true,60);
         Expect(value.Phase==DeskPhase.Idle && value.Title=="","limit restored on opt-out");
         tracker.Read(owner,all,true,true,100,true);
-        other.Row.State="completed";
+        other.Row.State="completed";other.FinalReply=true;
         value=tracker.Read(owner,all,true,true,104,true);
         Expect(value.Phase==DeskPhase.Done && value.Title.Contains("Other"),"cross-workspace completion");
         value=tracker.Read(owner,all,true,true,106,false);
@@ -68,7 +70,7 @@ static partial class Suite
         waiting.Pending.Key="other question";
         Expect(tracker.Read(owner,all,true,true,720).Announce,"subsequent request");
         waiting.Pending=null;
-        waiting.Row.State="completed";
+        waiting.Row.State="completed";waiting.FinalReply=true;
         value=tracker.Read(owner,all,true,true,1300);
         Expect(value.Phase==DeskPhase.Done && value.Running==1 && value.Announce,"finish a tracked turn only");
         Expect(!tracker.Read(owner,all,true,true,3300).Announce,"no repeated completion");
@@ -96,7 +98,7 @@ static partial class Suite
         using(var art=new DeskArt())
         {
             foreach(var mode in new[]{DeskMode.Bonnet,DeskMode.Pastry})
-            foreach(var pose in new[]{"awake","rest","work","tap","blink","ask","wave","done","oops"})
+            foreach(var pose in new[]{"awake","rest","work","tap","blink","ask","wave","done","oops","read","think","stretch","sign","cheer"})
             {
                 var sprite=art.Sprite(mode,pose);
                 Expect(sprite.Size==new Size(256,256) && sprite.GetPixel(0,0).A==0,"transparent sprite");

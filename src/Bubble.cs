@@ -161,7 +161,8 @@ sealed partial class TipCard : Form
         float width,
         float h,
         bool wrap = false,
-        bool right = false
+        bool right = false,
+        bool center = false
     )
     {
         using (var f = FontFor(size, bold))
@@ -170,7 +171,7 @@ sealed partial class TipCard : Form
             var format = new StringFormat
             {
                 Trimming = StringTrimming.EllipsisCharacter,
-                Alignment = right ? StringAlignment.Far : StringAlignment.Near,
+                Alignment = center ? StringAlignment.Center : right ? StringAlignment.Far : StringAlignment.Near,
                 LineAlignment = wrap ? StringAlignment.Near : StringAlignment.Center,
                 FormatFlags = wrap ? StringFormatFlags.LineLimit : StringFormatFlags.NoWrap,
             }

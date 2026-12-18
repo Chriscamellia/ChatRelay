@@ -76,6 +76,7 @@ sealed class ChatRef
 {
     public string Id, Title, Owner, Workspace, Project, State = "", Turn = "", Started = "";
     public long Updated;
+    internal string Folder="";
     public bool Local;
     public string Caption
     {
@@ -115,7 +116,7 @@ static class Catalog
             string project = r[6].Replace('\\','/').TrimEnd('/');
             project = project.Substring(project.LastIndexOf('/') + 1);
             rows.Add(new ChatRef { Id=r[0], Title=r[1], Owner=owner, Updated=at, Local=local,
-                Project=BubbleInfo.Clean(project, 72), Workspace=ChatData.Scope(r) });
+                Folder=r[6], Project=BubbleInfo.Clean(project, 72), Workspace=ChatData.Scope(r) });
         }
         if (ChatData.Owner() != owner) rows.Clear();
         return rows;
@@ -174,7 +175,7 @@ static class Catalog
     }
 }
 
-enum ShareKind { Link, Markdown, Last, Five, Handoff, Files }
+enum ShareKind { Link, Markdown, Last, Five, Handoff, Files, Delta }
 
 static class Handoff
 {
@@ -186,7 +187,8 @@ static class Handoff
             case ShareKind.Markdown: return Ui.T("完整正文","Full text");
             case ShareKind.Last: return Ui.T("最近一轮","Last turn");
             case ShareKind.Five: return Ui.T("最近五轮","Last five turns");
-            case ShareKind.Handoff: return Ui.T("任务与待办","Task brief");
+            case ShareKind.Handoff: return Ui.T("交接摘要","Task brief");
+            case ShareKind.Delta: return Ui.T("仅新增内容","New messages");
             default: return Ui.T("修改文件","Changed files");
         }
     }
@@ -204,7 +206,7 @@ static class Handoff
         }
     }
 
-    static string Files(TipStore db,string id,string turn)
+    internal static string Files(TipStore db,string id,string turn)
     {
         var rows=db.Query(@"SELECT DISTINCT json_extract(j.value,'$.path') FROM thread_items i,
               json_each(i.item_json,'$.changes') j WHERE i.thread_id=? AND i.turn_id=?
@@ -214,78 +216,9 @@ static class Handoff
             .Distinct(StringComparer.OrdinalIgnoreCase).Select(f=>"- "+f));
     }
 
-    // Stream one turn at a time. Stop explicitly on oversized local histories,
-    // never label a partial or a silent truncation as "full text".
-    public static string Create(ChatRef row, ShareKind mode,bool permit)
+    public static string Create(ChatRef row,ShareKind mode,bool permit)
     {
-        string changed=Ui.T("来源已改变，请重选聊天","Source changed. Choose the chat again.");
-        if(!Catalog.Valid(row,permit)) throw new InvalidOperationException(changed);
-        if(mode==ShareKind.Link)
-        {
-            string link=row.Link;
-            if(row.Owner!=ChatData.Owner()) throw new InvalidOperationException(changed);
-            return link;
-        }
-        var blocks=new List<string>();
-        int size=0;
-        using (var db=new TipStore(ClientFiles.History))
-        {
-            db.Query("BEGIN");
-            var turns=db.Query("SELECT turn_id,status FROM thread_turns WHERE thread_id=? ORDER BY rollout_ordinal DESC",row.Id);
-            foreach(var turn in turns)
-            {
-                if(mode==ShareKind.Files)
-                {
-                    string names=Files(db,row.Id,turn[0]);
-                    if(names!="") blocks.Add(names);
-                    break;
-                }
-                var parts=db.Query("SELECT item_type,"+Transcript.Body+
-                    @",json_extract(item_json,'$.phase'),json_extract(item_json,'$.delivery'),json_array_length(item_json,'$.questions')
-                      FROM thread_items WHERE thread_id=? AND turn_id=? AND item_type IN ('userMessage','agentMessage')
-                      AND json_valid(item_json) ORDER BY rollout_ordinal",row.Id,turn[0]);
-                var messages=new List<string>();
-                string request="",reply="",question="";
-                foreach(var p in parts)
-                {
-                    var value=Transcript.Visible(p[1]);
-                    if(String.IsNullOrWhiteSpace(value)) continue;
-                    bool user=p[0]=="userMessage";
-                    bool asking=p[4]!="" && p[4]!="0";
-                    if(user){request=value; question="";}
-                    else if(asking) question=value;
-                    else if(p[2]!="commentary" && p[3]!="async") reply=value;
-                    messages.Add("### "+(user?Ui.T("用户","User"):"Codex")+"\n\n"+value);
-                }
-                if(messages.Count==0) continue;
-                if(mode==ShareKind.Handoff)
-                {
-                    var draft=new StringBuilder();
-                    if(request!="") draft.AppendLine("## "+Ui.T("当前任务","Task")+"\n\n"+request);
-                    if(reply!="") draft.AppendLine("\n## "+Ui.T("最近回复","Last reply")+"\n\n"+reply);
-                    string status=turn[1]=="inProgress"?Ui.T("执行中，请核实进度后继续","In progress. Check progress before continuing."):
-                        turn[1]=="completed"?Ui.T("本轮已结束","Turn finished"):Ui.T("未完成，请检查最后一步","Incomplete. Check the last step.");
-                    draft.AppendLine("\n## "+Ui.T("进度与待办","Status and next steps")+"\n\n"+status);
-                    if(question!="" && turn[1]=="inProgress") draft.AppendLine("\n"+question);
-                    var todos=messages.SelectMany(m=>m.Split('\n')).Where(line=>Regex.IsMatch(line,@"^\s*[-*]\s+\[ \]\s+")).Distinct();
-                    foreach(var todo in todos) draft.AppendLine(todo);
-                    var files=Files(db,row.Id,turn[0]);
-                    if(files!="") draft.AppendLine("\n## "+Label(ShareKind.Files)+"\n\n"+files);
-                    blocks.Add(draft.ToString());
-                    break;
-                }
-                string block=String.Join("\n\n",messages);
-                size+=block.Length;
-                if(size>8*1024*1024) throw new InvalidOperationException(Ui.T("正文过长，请选最近五轮","History too long. Choose the last five turns."));
-                blocks.Add(block);
-                if(mode==ShareKind.Last || (mode==ShareKind.Five && blocks.Count>=5)) break;
-            }
-        }
-        if(!Catalog.Valid(row,permit)) throw new InvalidOperationException(changed);
-        if(blocks.Count==0) throw new InvalidOperationException(mode==ShareKind.Files ?
-            Ui.T("本轮暂无已记录的文件修改","No recorded file changes this turn") :
-            Ui.T("本机没有这条聊天的正文","No local messages for this chat"));
-        blocks.Reverse();
-        return ("# "+BubbleInfo.Clean(row.Title,240)+"\n\n"+String.Join("\n\n---\n\n",blocks)).Replace("\n",Environment.NewLine);
+        return RelayDraft.Read(row,mode,permit).Text;
     }
+
 }
