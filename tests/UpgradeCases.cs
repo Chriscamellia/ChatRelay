@@ -17,6 +17,12 @@ static partial class Suite
         Locale.Code="ko";
         Equal(Ui.T("设置","Quiet hours and activity"),"방해 금지 및 활동");
         Expect(Locale.Labels.Count>=327 && Locale.Labels.All(x=>x.Value.All(v=>v.Length>0)),"language coverage");
+        foreach(string key in new[]{
+            "Click the tray icon for controls. Right-click to search, check tasks or toggle alerts.",
+            "2   Drop selected cloud text, or select it in the source window and click Selected text. Link · 60s is an optional share-link receiver.",
+            "3   Stage Markdown before switching accounts, or switch first and search allowed local history. Combine items on the shelf. Check the destination draft.",
+            "Links do not grant access. Share only authorized material. Drags create drafts. Send in a preview submits to Codex."
+        }) Expect(Locale.Labels.ContainsKey(key),"tray and transfer hints translated");
         Locale.Code="en";
         Ui.English=true;
         Expect(!Relay.ContainsDrop(null,"expected"),"unreadable composer keeps transfer");
