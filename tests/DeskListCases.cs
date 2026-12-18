@@ -72,7 +72,25 @@ static partial class Suite
             p.Execute(Profile.History,"UPDATE thread_items SET completed_at_ms="+p.Now+" WHERE thread_id='old'");
             all=TaskIndex.Read(owner,false,true);
             Expect(all.Single(t=>t.Row.Id=="old").Running,"last item, not total duration, keeps a long job live");
-            var key=all.Single(t=>t.Row.Id==p.Id).Key;
+            var example=all.Single(t=>t.Row.Id==p.Id);
+            SidebarActivity.Match(all,new List<SidebarActivity.Mark>{
+                new SidebarActivity.Mark{Title=Profile.Example,Id=p.Id,Busy=false}});
+            Expect(example.Spinner==false && example.Running && example.SecondsQuiet>=0,
+                "a virtualized status control cannot hide an active local turn");
+            example.SecondsQuiet=TaskIndex.IdleLimit+1;
+            example.Stale=true;
+            Expect(!example.Running,"stale history still expires without a spinner");
+            example.ServerActive=true;
+            Expect(example.Running,"a live server beats a missing status control");
+            example.ServerActive=false;
+            example.Stale=false;
+            example.SecondsQuiet=1;
+            example.Pending=new BubbleInfo{State="Approval"};
+            Expect(!example.Running && example.Category=="waiting","questions remain distinct without a spinner");
+            example.Pending=null;
+            example.Row.State="completed";
+            Expect(!example.Running,"completed turn wins immediately when the spinner vanishes");
+            var key=example.Key;
             all=TaskIndex.Read(owner,false,true,false,false,key);
             Expect(all.Single(t=>t.Activity!="").Key==key,"read only the selected turn");
             all=TaskIndex.Read(owner,false,true,true,false,key+"missing");

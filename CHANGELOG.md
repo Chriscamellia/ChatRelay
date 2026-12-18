@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2 · 2026-12-18 · Local fix
+
+Keep recently active work visible when a sidebar row temporarily loses its status control. A finished turn or a quiet, abandoned history entry still drops out of the running count.
+
+修复侧栏偶尔读不到转圈控件时，小猫把刚有操作的任务误报为「休息中」的问题。仍按当前轮次排除长期未更新的旧任务。
+
 ## [0.6.1](https://github.com/Chriscamellia/ChatRelay/releases/tag/v0.6.1) · 2026-12-17
 
 **Desktop kittens with live chat previews.** Click a running task to open the same read-only preview as sidebar hover. See the user request, assistant updates, live operations and recent file activity. Scroll without losing your place, jump to the latest turn, or return to the task list with the top-left arrow. The preview can move and resize. Changing account or switching on Privacy mode clears it.

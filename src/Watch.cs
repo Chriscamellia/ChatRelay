@@ -12,13 +12,18 @@ sealed class TaskEntry
     // null means that this exact row was not exposed by the sidebar.
     internal bool? Spinner;
     internal bool Stale,ServerActive;
+    // A sidebar row is sometimes exposed before its status child, or
+    // without that child while a selected chat is being re-rendered.
+    // A missing glyph cannot invalidate recent work on this exact turn.
+    internal long SecondsQuiet=-1;
     internal string Key {get {return Row.Id+"#"+Row.Turn;}}
     internal bool Running
     {
         get
         {
-            if(Spinner.HasValue) return Spinner.Value;
-            return Row.State=="inProgress" && Pending==null && (ServerActive || !Stale);
+            if(Spinner==true) return true;
+            if(Row.State!="inProgress" || Pending!=null) return false;
+            return ServerActive || !Stale && (Spinner!=false || SecondsQuiet>=0 && SecondsQuiet<=TaskIndex.IdleLimit);
         }
     }
     public string Category
@@ -65,6 +70,7 @@ sealed class TaskEntry
 
 static class TaskIndex
 {
+    internal const long IdleLimit=15*60;
     // Use one scoped snapshot for the tray, waiting list, and notification state.
     internal static List<TaskEntry> Read(string owner,bool includeOther,bool currentOnly,bool desktopActivity=false,
         bool sidebar=false,string selected="")
@@ -90,7 +96,8 @@ static class TaskIndex
                 {
                     // Opening an old chat updates threads.updated_at and may touch
                     // the rollout file. Neither is evidence of work on a turn.
-                    entry.Stale=IsStale(db,row,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                    entry.SecondsQuiet=Age(db,row,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                    entry.Stale=entry.SecondsQuiet<0 || entry.SecondsQuiet>IdleLimit;
                     entry.Pending=ChatData.Pending(db,new[]{row.Id,row.Title},row.Turn);
                     if(entry.Pending!=null)
                     {
@@ -134,16 +141,21 @@ static class TaskIndex
 
     internal static bool IsStale(TipStore db,ChatRef row,long now)
     {
-        const int quietSeconds=15*60;
+        long age=Age(db,row,now);
+        return age<0 || age>IdleLimit;
+    }
+
+    internal static long Age(TipStore db,ChatRef row,long now)
+    {
         long started;
-        if(long.TryParse(row.Started,out started) && started>0 && started>=now-quietSeconds && started<=now+60)
-            return false;
+        if(!long.TryParse(row.Started,out started) || started>now+60 || started<0) started=0;
         var last=db.Query(@"SELECT max(t) FROM (
             SELECT max(coalesce(created_at_ms,0),coalesce(started_at_ms,0),coalesce(completed_at_ms,0)) AS t
             FROM thread_items WHERE thread_id=? AND turn_id=? ORDER BY rollout_ordinal DESC LIMIT 12)",row.Id,row.Turn);
         long ms;
-        return last.Count==0 || !long.TryParse(last[0][0],out ms) ||
-            ms/1000<now-quietSeconds || ms/1000>now+60;
+        if(last.Count!=0 && long.TryParse(last[0][0],out ms) && ms/1000<=now+60)
+            started=Math.Max(started,ms/1000);
+        return started==0?-1:Math.Max(0,now-started);
     }
 
     internal static bool OpenClientExists(bool includeHidden=false)

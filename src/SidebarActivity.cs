@@ -30,7 +30,9 @@ sealed class SidebarActivity
     }
 
     static readonly PropertyCondition items=new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.ListItem);
-    static readonly PropertyCondition statuses=new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.StatusBar);
+    static readonly Condition statuses=new OrCondition(
+        new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.StatusBar),
+        new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.ProgressBar));
 #if !RELAY_TESTS
     static int reading;
 #endif
