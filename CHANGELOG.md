@@ -1,11 +1,11 @@
 # Changelog
 
-## 1.2.1 · Optional background replies · Unreleased
+## 1.2.1-background.1 · 2026-12-19 · Optional Windows download
 
 - Keep a direct prompt visible until the target chat records the matching message. A delayed receipt can only clear the submitted text. When a check times out, the draft becomes editable again without an automatic retry.
 - Show paused, failed and usage-limited turns separately. Match a native answer to the original question before confirming it.
 - Confirm a one-time cross-account send or queue in the same bubble. Editing the text cancels that confirmation.
-- A staged desktop update waits for both apps to exit. Launching the linked shortcut then updates the optional build, restores the shortcut and opens Codex.
+- To update from 1.2.0, finish running tasks and quit both apps from the system tray. Run the optional installer and start **Codex (MewRelay)**. Standard installs stay on the stable update channel.
 
 ## 1.2.0-background.1 · 2026-12-18 · Optional Windows download
 

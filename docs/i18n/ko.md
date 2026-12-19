@@ -10,7 +10,7 @@ Codex 사이드바에서 대화 제목 위에 마우스 포인터를 올리면 �
 
 ChatRelay의 새 이름은 MewRelay for Codex입니다. 초안을 저장하고 이전 앱을 종료한 다음 `MewRelay-Setup-x64.exe`를 실행하면 설정과 암호화된 즐겨찾기가 유지됩니다. 트레이 아이콘을 클릭하면 설정, 오른쪽 클릭하면 최대 6개의 바로가기가 열립니다. 고양이는 작업 센터와 동일한 로컬 미리 보기 설정을 사용합니다. 계정을 바꾼 후에도 제목을 클릭하면 진행 상황을 볼 수 있습니다.
 
-### [선택 버전 · 백그라운드 답변](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v1.2.0-background.1)
+### [선택 버전 · 백그라운드 답변](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v1.2.1-background.1)
 
 Codex를 최소화하거나 다른 대화를 보면서 미리 보기에서 메시지와 답변을 보낼 수 있습니다. 설치하면 MewRelay가 업데이트됩니다. Codex를 완전히 종료하고 **Codex (MewRelay)** 로 시작하면 메시지가 로컬에서 전달됩니다. 일반 모드는 원래 바로 가기로 시작하세요.
 
