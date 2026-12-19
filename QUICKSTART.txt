@@ -1,4 +1,4 @@
-﻿MewRelay for Codex   ·   Background replies / 可选后台回复版   ·   Windows x64   ·   1.2.0
+﻿MewRelay for Codex   ·   Background replies / 可选后台回复版   ·   Windows x64   ·   1.2.1
 English / 简体中文 / 繁體中文 / 日本語 / 한국어
 
 Moving from ChatRelay? Finish transfers and save drafts before quitting the old tray app.
@@ -19,7 +19,9 @@ Switch accounts. Keep the context.
 5. Hover over a chat. Scroll inside the bubble. Pin it, select messages or open Files.
    The arrow or Ctrl + Enter sends now. Queue next is a separate choice for prompts. Answers never wait behind their own turn.
    Use a pin or the kitten even with Codex minimized. Ordinary launches need a visible editor for active desktop turns.
-   Check missing receipts before retrying. To skip repeated confirmation, opt in to
+   A direct prompt stays in the editor until the chat records it. If the check times out, the draft stays editable.
+   Check the original chat before retrying. The bubble never retries automatically.
+   For a different account, use Confirm send or Confirm queue inside the bubble. To skip this step, opt in to
    Cross-account sending under Privacy & accounts. Codex may use the original history with the current login.
    Confirm permissions and input control in the original app. Review sensitive text and your organization's rules.
 6. Desktop status starts off. Choose a kitten or strip in Desktop & alerts. Enable Show tasks on click, switch apps and select a title to preview it.
@@ -44,7 +46,9 @@ Switch accounts. Keep the context.
 5. 悬停时在气泡里滚动、固定、选片段或查看文件。点击「写提示词」「回答问题」可编辑文字。
    点箭头或按 Ctrl + Enter 直接发送。普通提示词可另选「排到下轮」。回答问题不会自动排队。
    已连接时，可在固定气泡和小猫预览里直接回复。普通启动时才需要显示对应原页面。
-   回执不明时先核对原聊天。权限、口令和键鼠请求请在原窗口处理。
+   直接发送的提示词会留在输入框，直到原聊天有对应记录。核对约 8 秒仍未确认，会保留可编辑的草稿。
+   喵传不会自动重发。重试前请先查看原聊天。权限、口令和键鼠请求请在原窗口处理。
+   跨账号时在气泡内点「确认发送」或「确认排队」。
    切换账号后重新打开预览。「隐私与账号 → 跨账号直接发送」可免去逐条确认，Codex 可能用当前账号处理原聊天历史。
 6. 桌面提醒默认关闭。在「小猫与提醒」选小猫或状态条，打开「点击小猫查看运行任务」。切到其他软件后点任务预览。
    还可以开启「有新任务时展开列表」。在「通用设置」可打开快速搜索快捷键 Ctrl + Alt + 空格。

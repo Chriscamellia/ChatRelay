@@ -93,7 +93,8 @@ sealed class DesktopDeliveryService
             }
             var start=await call("turn/start",new{threadId=request.Chat,input=input,clientUserMessageId=request.Client});
             var id=Wire.Get(start,"turn","id");
-            return Result(id!="" && id!=request.Turn?"started":"unknown");
+            if(id=="" || id==request.Turn) return Result("unknown");
+            return new DesktopReply{Code="started",Turn=id};
         }
         catch(CodexRejected e) {return Result(e.Occupied?"busy":"rejected");}
         catch {return Result(submitted?"unknown":"lost");}

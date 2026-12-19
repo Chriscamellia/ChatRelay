@@ -6,7 +6,12 @@ using System.Web.Script.Serialization;
 // so for a native click require a new, exact user item after our checkpoint.
 sealed class DispatchReceipt
 {
-    string chat="",owner="",client="",after="",expected="";
+    string chat="",owner="",client="",after="",expected="",turn="";
+    internal enum State { Waiting,Recorded,Failed,Paused,Limit }
+    // A transport ack is not a delivery receipt. Keep the original draft
+    // until history for this login and this chat contains its own client ID.
+    internal void ExpectTurn(string id) {turn=id??"";}
+    internal void StartWaiting() {started=DateTime.UtcNow;}
     DateTime started;
     bool question;
     internal bool Desktop {get{return after!="";}}
@@ -14,12 +19,13 @@ sealed class DispatchReceipt
 #if RELAY_TESTS
     internal void SimulateDelay() {started=DateTime.UtcNow.AddSeconds(-11);}
 #endif
-    internal void Begin(ChatRef row,string clientId)
+    internal void Begin(ChatRef row,string clientId,string body="",bool answer=false)
     {
         chat=row.Id;owner=row.Owner;client=clientId;
         started=DateTime.UtcNow;
-        after=expected="";
-        question=false;
+        after=turn="";
+        expected=body;
+        question=answer;
     }
     internal void BeginDesktop(ChatRef row,string text,bool answer)
     {
@@ -65,24 +71,46 @@ sealed class DispatchReceipt
         catch {return false;}
     }
     internal bool Observed()
+    {return Inspect()!=State.Waiting;}
+
+    internal State Inspect()
     {
-        if(Preferences.Privacy || (client=="" && !Desktop) || chat=="") return false;
+        if(Preferences.Privacy || (client=="" && !Desktop) || chat=="") return State.Waiting;
         try
         {
-            if(ChatData.Owner()!=owner) return false;
+            if(ChatData.Owner()!=owner) return State.Waiting;
             using(var db=new TipStore(ClientFiles.History))
             {
+                string found;
                 if(Desktop)
-                    return db.Query(@"SELECT json_extract(item_json,'$.content[0].text') FROM thread_items
+                {
+                    var row=db.Query(@"SELECT turn_id,json_extract(item_json,'$.content[0].text') FROM thread_items
                         WHERE thread_id=? AND rollout_ordinal>CAST(? AS INTEGER) AND item_type='userMessage'
                         AND json_valid(item_json) AND json_array_length(item_json,'$.content')=1
                         AND json_extract(item_json,'$.content[0].type')='text'
-                        ORDER BY rollout_ordinal LIMIT 12",chat,after).Any(r=>Matches(expected,r[0],question));
-                return db.Query(@"SELECT 1 FROM thread_items WHERE thread_id=? AND item_type='userMessage'
-                    AND json_valid(item_json) AND coalesce(json_extract(item_json,'$.clientId'),
-                    json_extract(item_json,'$.clientUserMessageId'))=? LIMIT 1",chat,client).Count!=0;
+                        ORDER BY rollout_ordinal LIMIT 12",chat,after).FirstOrDefault(r=>Matches(expected,r[1],question));
+                    if(row==null) return State.Waiting;
+                    found=row[0];
+                }
+                else
+                {
+                    var rows=db.Query(@"SELECT turn_id, json_extract(item_json,'$.content[0].text')
+                        FROM thread_items WHERE thread_id=?1 AND item_type='userMessage'
+                        AND json_valid(item_json)
+                        AND (json_extract(item_json,'$.clientId')=?2 OR json_extract(item_json,'$.clientUserMessageId')=?2)
+                        ORDER BY rollout_ordinal DESC LIMIT 2",chat,client);
+                    if(rows.Count!=1 || (turn!="" && rows[0][0]!=turn) ||
+                        (expected!="" && !Matches(expected,rows[0][1],question))) return State.Waiting;
+                    found=rows[0][0];
+                }
+                var status=db.Query("SELECT status FROM thread_turns WHERE thread_id=? AND turn_id=? LIMIT 1",chat,found);
+                if(status.Count==0 || Preferences.Privacy || ChatData.Owner()!=owner) return State.Waiting;
+                if(TurnEvidence.Paused(status[0][0])) return State.Paused;
+                if(status[0][0]=="failed")
+                    return TurnEvidence.LimitReached(db,chat,found)?State.Limit:State.Failed;
+                return State.Recorded;
             }
         }
-        catch {return false;}
+        catch {return State.Waiting;}
     }
 }

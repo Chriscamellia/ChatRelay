@@ -53,6 +53,31 @@ static partial class Suite
                 Expect(!receipt.Observed(),"a matching prefix cannot confirm a longer prompt");
                 p.Item("userMessage",77,incoming("First\r\nSecond"),p.Now);
                 Expect(receipt.Observed(),"exact multiline prompt in active thread");
+                // RPC success contains a turn number, not proof that this
+                // particular input is in the intended conversation.
+                var check=new DispatchReceipt();
+                check.Begin(other,"proof-1","first\nsecond");
+                check.ExpectTurn(other.Turn);
+                Expect(!check.Observed(),"receipt cannot be inferred from old messages");
+                p.Item("userMessage",79,json.Serialize(new{clientId="proof-1",content=Wire.Input("different text")}),p.Now);
+                Expect(!check.Observed(),"a different body is never sufficient");
+                p.Execute(Profile.History,"DELETE FROM thread_items WHERE rollout_ordinal=79 AND item_id='item79'");
+                p.Item("userMessage",79,json.Serialize(new{clientUserMessageId="proof-1",content=Wire.Input("first\r\nsecond")}),p.Now);
+                check.ExpectTurn("r10");
+                Expect(!check.Observed(),"a client id cannot confirm a different turn");
+                check.ExpectTurn(other.Turn);
+                Expect(check.Inspect()==DispatchReceipt.State.Recorded,"matching alternate id and line endings");
+                p.Execute(Profile.History,"UPDATE thread_turns SET status='interrupted' WHERE turn_id='r11'");
+                Expect(check.Inspect()==DispatchReceipt.State.Paused,"stopped is distinct from sent and running");
+                p.Execute(Profile.History,"UPDATE thread_turns SET status='failed' WHERE turn_id='r11'");
+                Expect(check.Inspect()==DispatchReceipt.State.Failed,"failed turn reported after exact receipt");
+                p.Execute(Profile.History,"ALTER TABLE thread_turns ADD COLUMN error_json TEXT;"+
+                    @"UPDATE thread_turns SET error_json='{""codexErrorInfo"":""usageLimitExceeded""}' WHERE turn_id='r11'");
+                Expect(check.Inspect()==DispatchReceipt.State.Limit,"usage limit cannot look like success");
+                p.Execute(Profile.History,"UPDATE thread_turns SET status='inProgress',error_json=NULL WHERE turn_id='r11'");
+                Preferences.Privacy=true;
+                Expect(!check.Observed(),"checking a receipt respects privacy mode");
+                Preferences.Privacy=false;
                 Expect(!DesktopDelivery.IsSubmit("Stop",false) && !DesktopDelivery.IsSubmit("停止",false) &&
                     !DesktopDelivery.IsSubmit("批准",true) && !DesktopDelivery.IsSubmit("Allow",true) &&
                     !DesktopDelivery.IsSubmit("Queue",true) && !DesktopDelivery.IsSubmit("Steer",true),
@@ -63,8 +88,7 @@ static partial class Suite
                 Expect(DesktopDelivery.QuestionLabel("问题 忽略 继续吗？ 听写 跳过 发送","继续吗？") &&
                     !DesktopDelivery.QuestionLabel("问题 忽略 继续吗？ 还有一个问题 跳过 发送","继续吗？"),
                     "full question match, never a substring");
-                p.Execute(Profile.History,"ALTER TABLE thread_turns ADD COLUMN error_json TEXT;"+
-                    "UPDATE thread_turns SET status='failed',error_json='{\"codexErrorInfo\":\"usageLimitExceeded\"}' "+
+                p.Execute(Profile.History,"UPDATE thread_turns SET status='failed',error_json='{\"codexErrorInfo\":\"usageLimitExceeded\"}' "+
                     "WHERE thread_id='"+p.Id+"' AND turn_id='r11';");
                 using(var db=new TipStore(ClientFiles.History))
                     Expect(TurnEvidence.LimitReached(db,p.Id,"r11") && !TurnEvidence.LimitReached(db,p.Id,"r10"),

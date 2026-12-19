@@ -24,6 +24,8 @@ $nsis = $nsis.Replace('$SMPROGRAMS\ChatRelay.lnk', "$lab\oldmenu.lnk")
 $nsis = $nsis.Replace('$SMSTARTUP\ChatRelay.lnk', "$lab\oldstartup.lnk")
 $nsis = $nsis.Replace('$DESKTOP\ChatRelay.lnk', "$lab\olddesktop.lnk")
 $nsis = $nsis.Replace('Local\ChatRelay.SingleInstance.v1', "Local\$name")
+$nsis = $nsis.Replace('Local\MewRelay.LinkedClick.v1', "Local\$name-click")
+$nsis = $nsis.Replace('$LOCALAPPDATA\MewRelay\Updates', $lab)
 $nsis = $nsis.Replace('Local\MewRelay.LinkedDesktop.v1', "Local\$name-linked")
 $nsis = $nsis.Replace('$SMPROGRAMS\Codex (MewRelay).lnk', "$lab\linked-menu.lnk")
 $nsis = $nsis.Replace('$DESKTOP\Codex (MewRelay).lnk', "$lab\linked-desktop.lnk")
@@ -33,6 +35,8 @@ $nsis = $nsis.Replace('$SMSTARTUP\MewRelay for Codex.lnk', "$lab\startup.lnk")
 $nsis = $nsis.Replace('$DESKTOP\MewRelay for Codex.lnk', "$lab\desktop.lnk")
 $nsis = $nsis.Replace('..\dist\MewRelay-Background-Setup-x64.exe', $setup)
 # Substitute only the final launch. No real tray or desktop process starts.
+$nsis = $nsis.Replace('Exec ''"$INSTDIR\MewRelay.exe" --linked-codex --updated=$EXEFILE''',
+    'WriteRegStr HKCU "${APPKEY}" "ClickRestart" "$EXEFILE"')
 $nsis = $nsis.Replace('Exec ''"$INSTDIR\MewRelay.exe" --updated=$EXEFILE''',
     'WriteRegStr HKCU "${APPKEY}" "Restart" "$EXEFILE"')
 if ($nsis -match '(?im)^\s*Exec\b' -or -not $nsis.Contains('"Restart"')) { throw 'Unexpected restart target' }
@@ -90,7 +94,35 @@ foreach ($which in 'linked-desktop','linked-menu') {
 }
 if ($wsh.CreateShortcut("$lab\startup.lnk").Arguments -ne '--background') { throw 'Login must start in the background' }
 if ((Get-ItemProperty -LiteralPath $reg).DisplayName -ne 'MewRelay for Codex') { throw 'Display name mismatch' }
-if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '1.2.0') { throw 'Version mismatch' }
+if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '1.2.1') { throw 'Version mismatch' }
+# A staged update can only be opened by its own link. No upgrade over an
+# unrelated desktop link, including when no install registration is present.
+Invoke-MewRelayLabProcess $setup @('/S','/LINKEDUPDATE=1') 3
+$staged = $wsh.CreateShortcut("$lab\linked-desktop.lnk")
+$staged.TargetPath = $setup
+$staged.Arguments = '/LINKEDUPDATE=1'
+$staged.Save()
+$bridge = [Threading.Mutex]::new($true,"Local\$name-linked")
+try { Invoke-MewRelayLabProcess $setup @('/S','/LINKEDUPDATE=1') 4 }
+finally { $bridge.ReleaseMutex(); $bridge.Dispose() }
+$mutex = [Threading.Mutex]::new($true,"Local\$name")
+try { Invoke-MewRelayLabProcess $setup @('/S','/LINKEDUPDATE=1') 4 }
+finally { $mutex.ReleaseMutex(); $mutex.Dispose() }
+if ($wsh.CreateShortcut("$lab\linked-desktop.lnk").TargetPath -ne $setup) { throw 'Busy upgrade changed link' }
+if ($reg -notmatch '^HKCU:\\Software\\MewRelay-QA-[0-9a-f]{32}$') { throw 'Unexpected test key' }
+Remove-ItemProperty -LiteralPath $reg -Name InstallLocation
+# Same arguments as the user's click. It enters silent mode after the guards.
+Invoke-MewRelayLabProcess $setup @('/LINKEDUPDATE=1')
+if ((Get-ItemProperty -LiteralPath $reg).ClickRestart -ne 'MewRelay-Lab-x64.exe' -or
+    (Get-ItemProperty -LiteralPath $reg).InstallLocation -ne "$lab\app" -or
+    (Get-FileHash -LiteralPath "$lab\app\MewRelay.exe").Hash -ne (Get-FileHash -LiteralPath "$root\build\MewRelay.exe").Hash) {
+    throw 'Staged launch did not restore registration and restart the linked app'
+}
+$restored = $wsh.CreateShortcut("$lab\linked-desktop.lnk")
+if ($restored.TargetPath -ne "$lab\app\MewRelay.exe" -or $restored.Arguments -ne '--linked-codex') {
+    throw 'Staged launch did not restore original link'
+}
+Invoke-MewRelayLabProcess $setup @('/S','/LINKEDUPDATE=1') 3
 Invoke-MewRelayLabProcess "$lab\app\Uninstall.exe" @('/S', "_?=$lab\app")
 if (Test-Path -LiteralPath $reg) { throw 'Registry entry still present' }
 foreach ($f in 'linked-desktop.lnk','linked-menu.lnk','menu.lnk','desktop.lnk','startup.lnk','app\MewRelay.exe','app\LICENSE','app\QUICKSTART.txt') {

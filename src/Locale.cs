@@ -50,6 +50,14 @@ static class Locale
 
     internal static readonly Dictionary<string,string[]> Labels=new Dictionary<string,string[]>
     {
+        { "Draft kept", new[]{ "下書きを保存", "초안 유지" } },
+        { "Message not found in chat yet. Refresh to check before sending again.", new[]{ "まだチャットで確認できません。再送する前に更新してください。", "아직 채팅에 표시되지 않습니다. 다시 보내기 전에 새로고침하세요." } },
+        { "Delivered. Usage limit reached. Check the chat.", new[]{ "届きましたが、利用上限に達しました。チャットを確認してください。", "전달됐지만 사용량 한도에 도달했습니다. 채팅을 확인하세요." } },
+        { "Delivered. Turn paused. Check the chat.", new[]{ "届きましたが、処理は一時停止中です。チャットを確認してください。", "전달됐지만 일시 중지되었습니다. 채팅을 확인하세요." } },
+        { "Delivered. This turn failed. Check the chat.", new[]{ "届きましたが、処理に失敗しました。チャットを確認してください。", "전달됐지만 이번 작업이 실패했습니다. 채팅을 확인하세요." } },
+        { "Confirm queue", new[]{ "キューに追加", "대기열 확인" } },
+        { "Confirm send", new[]{ "送信する", "보내기 확인" } },
+        { "Another account's chat. Send with the current login and let Codex use its history?", new[]{ "別アカウントのチャットです。現在のログインで送信し、Codex にこの履歴を共有しますか？", "다른 계정의 대화입니다. 현재 로그인으로 전송하고 Codex가 기록을 사용하도록 할까요?" } },
         { "This message is already queued", new[]{ "同じメッセージがキューにあります", "같은 메시지가 이미 대기 중입니다" } },
         { "Another session is active. Check and refresh.", new[]{ "別のセッションが実行中です。確認して更新してください。", "다른 세션이 실행 중입니다. 확인 후 새로 고치세요." } },
         { "Check the queued messages first.", new[]{ "先にキューの内容を確認してください。", "먼저 대기 중인 메시지를 확인하세요." } },

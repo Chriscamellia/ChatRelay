@@ -2,15 +2,15 @@ Unicode true
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ManifestDPIAware true
-BrandingText "MewRelay 1.2.0 · Background replies"
+BrandingText "MewRelay 1.2.1 · Background replies"
 Name "MewRelay for Codex · Background"
 OutFile "..\dist\MewRelay-Background-Setup-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\MewRelay"
-VIProductVersion "1.2.0.0"
+VIProductVersion "1.2.1.0"
 VIAddVersionKey "ProductName" "MewRelay for Codex"
-VIAddVersionKey "ProductVersion" "1.2.0"
+VIAddVersionKey "ProductVersion" "1.2.1"
 VIAddVersionKey "FileDescription" "MewRelay for Codex · Windows x64"
-VIAddVersionKey "FileVersion" "1.2.0"
+VIAddVersionKey "FileVersion" "1.2.1"
 VIAddVersionKey "LegalCopyright" "2026 MewRelay contributors"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
@@ -204,6 +204,7 @@ Function FinishMigration
 FunctionEnd
 
 Var AutoUpgrade
+Var ClickUpdate
 Var Retries
 !macro ValidateTarget
     SetShellVarContext current
@@ -264,7 +265,7 @@ Section "$(CoreTitle)" SecCore
         ${EndIf}
     ${EndIf}
     WriteRegStr HKCU "${APPKEY}" "DisplayName" "MewRelay for Codex"
-    WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "1.2.0"
+    WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "1.2.1"
     WriteRegStr HKCU "${APPKEY}" "Publisher" "MewRelay contributors"
     WriteRegStr HKCU "${APPKEY}" "InstallLocation" "$INSTDIR"
     WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\MewRelay.exe"
@@ -279,7 +280,16 @@ Section "$(StartupTitle)" SecStartup
 SectionEnd
 
 Section "$(WelcomeTitle)" SecLinked
-    ${IfNot} ${FileExists} "$DESKTOP\Codex (MewRelay).lnk"
+    StrCpy $Match 0
+    ${If} $ClickUpdate == "1"
+        !insertmacro LinkMatches "$DESKTOP\Codex (MewRelay).lnk" "$EXEPATH"
+        ${If} $Match != 1
+            SetErrorLevel 3
+            Abort
+        ${EndIf}
+    ${EndIf}
+    ${If} $Match == 1
+    ${OrIfNot} ${FileExists} "$DESKTOP\Codex (MewRelay).lnk"
         ClearErrors
         CreateShortcut "$DESKTOP\Codex (MewRelay).lnk" "$INSTDIR\MewRelay.exe" "--linked-codex" "$INSTDIR\MewRelay.exe" 0
         ${IfNot} ${Errors}
@@ -305,7 +315,15 @@ Section -Options
     ${IfNot} ${Errors}
         Call FinishMigration
     ${EndIf}
-    ${If} $AutoUpgrade == "1"
+    ${If} $ClickUpdate == "1"
+        !insertmacro LinkMatches "$DESKTOP\Codex (MewRelay).lnk" "$INSTDIR\MewRelay.exe"
+        ${If} $Match != 1
+            SetErrorLevel 5
+            Abort
+        ${EndIf}
+        Exec '"$INSTDIR\MewRelay.exe" --linked-codex --updated=$EXEFILE'
+        IfErrors upgrade_error
+    ${ElseIf} $AutoUpgrade == "1"
         IfErrors upgrade_error
         Exec '"$INSTDIR\MewRelay.exe" --updated=$EXEFILE'
         IfErrors upgrade_error
@@ -331,8 +349,58 @@ Function .onInit
     ${If} ${Errors}
         StrCpy $AutoUpgrade ""
     ${EndIf}
+    ; An explicit click on the staged desktop link. The existing session
+    ; guard runs before silent mode, so a busy client gets a visible warning.
+    ClearErrors
+    ${GetOptions} $2 "/LINKEDUPDATE=" $ClickUpdate
+    ${If} ${Errors}
+        StrCpy $ClickUpdate ""
+    ${EndIf}
+    ${If} $ClickUpdate == "1"
+        System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\MewRelay.LinkedClick.v1") p.r3 ?e'
+        Pop $4
+        ${If} $3 == 0
+        ${OrIf} $4 == 183
+            SetErrorLevel 4
+            Abort
+        ${EndIf}
+        ${If} $AutoUpgrade != ""
+        ${OrIf} $EXEDIR != "$LOCALAPPDATA\MewRelay\Updates"
+            SetErrorLevel 3
+            Abort
+        ${EndIf}
+    ${EndIf}
     !insertmacro ValidateTarget
     ReadRegStr $1 HKCU "${APPKEY}" "InstallLocation"
+    ${If} $ClickUpdate == "1"
+        ; Never adopt another shortcut, install over another version or
+        ; accept an arbitrary /D= destination. A lost install key is allowed
+        ; only with the fixed directory, prior binary and staged link.
+        !insertmacro LinkMatches "$DESKTOP\Codex (MewRelay).lnk" "$EXEPATH"
+        ${If} $Match != 1
+            SetErrorLevel 3
+            Abort
+        ${EndIf}
+        ${If} $1 != ""
+        ${AndIf} $1 != "$INSTDIR"
+            SetErrorLevel 3
+            Abort
+        ${EndIf}
+        System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR\MewRelay.exe") i.r3'
+        IntOp $3 $3 & 0x400
+        ${GetFileVersion} "$INSTDIR\MewRelay.exe" $4
+        ${If} $3 != 0
+            SetErrorLevel 3
+            Abort
+        ${EndIf}
+        ${If} $4 != "1.2.0.0"
+        ${AndIf} $4 != "1.2.1.0"
+            SetErrorLevel 3
+            Abort
+        ${EndIf}
+        StrCpy $1 "$INSTDIR"
+        SetSilent silent
+    ${EndIf}
     ${GetParameters} $2
     ClearErrors
     ${GetOptions} $2 "/DESKTOP=" $3

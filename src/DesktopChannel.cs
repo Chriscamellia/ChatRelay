@@ -65,7 +65,7 @@ sealed class DesktopMessage
 
 sealed class DesktopReply
 {
-    public string Code,Token,Item;
+    public string Code,Token,Item,Turn;
     public string[] Titles,Ids;
     public string[][] Options;
     internal static DesktopReply Result(string code) {return new DesktopReply{Code=code};}
@@ -251,10 +251,14 @@ static class DesktopChannel
         var request=DesktopMessage.Create(new PromptTarget{Row=row},"pending","","");
         return Exchange(request).Read(row);
     }
-    internal static PromptDispatch.Result Submit(PromptTarget target,string text,string client,bool answer,bool queue)
+    internal static PromptDispatch.Result Submit(PromptTarget target,string text,string client,bool answer,bool queue,
+        DispatchReceipt receipt=null)
     {
         var request=DesktopMessage.Create(target,answer?"answer":queue?"queue":"send",client,text);
-        return Interpret(Exchange(request).Code);
+        var reply=Exchange(request);
+        if(receipt!=null && reply.Code=="started" && !String.IsNullOrEmpty(reply.Turn))
+            receipt.ExpectTurn(reply.Turn);
+        return Interpret(reply.Code);
     }
     internal static PromptDispatch.Result Interpret(string code)
     {

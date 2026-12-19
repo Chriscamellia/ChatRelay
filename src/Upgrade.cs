@@ -204,9 +204,13 @@ static class Upgrade
     {
         try {if(File.Exists(path) && Plain(path)) File.Delete(path);} catch {}
     }
+    internal static bool IsUpdateNotice(string arg)
+    {
+        return Regex.IsMatch(arg??"",@"\A--updated=relay-[a-f0-9]{32}\.exe\z");
+    }
     internal static void CleanRestart(string arg)
     {
-        if(!Regex.IsMatch(arg??"",@"\A--updated=relay-[a-f0-9]{32}\.exe\z")) return;
+        if(!IsUpdateNotice(arg)) return;
         Task.Run(async()=>
         {
             try

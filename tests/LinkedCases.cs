@@ -57,6 +57,7 @@ static partial class Suite
 
     static void LinkedCases()
     {
+        PromptDispatch.NativeResolutionChecks(Expect);
         Expect(LinkedCodex.StandardServer(new[]{"-c","features.code_mode_host=true","app-server","--analytics-default-enabled","-c","x=y"}),
             "desktop stdio invocation");
         foreach(var s in new[]{"--startup-oauth","--listen=ws://127.0.0.1:0","--print-startup-config","proxy","daemon","--help"})
@@ -200,5 +201,28 @@ static partial class Suite
             }
         }
         finally {Preferences.TestSettings=saved;Preferences.Privacy=privacy;}
+    }
+}
+
+static partial class PromptDispatch
+{
+    internal static void NativeResolutionChecks(Action<bool,string> check)
+    {
+        var q=new ChatQuestion{Chat="target",Turn="run",Item="pending",RequestId=25};
+        q.Rows.Add(new Choice{Id="q",Title="Choose",Value="one"});
+        var s=new Session{Chat=q.Chat,Turn=q.Turn,Request=q};
+        var waiting=s.BeginReply(q);
+        var json=DesktopChannel.Json();
+        Action<string,int> receive=(chat,id)=>s.Handle("serverRequest/resolved",
+            json.DeserializeObject(json.Serialize(new{threadId=chat,requestId=id})),null);
+        receive("wrong",25);
+        receive(q.Chat,24);
+        check(!waiting.IsCompleted,"other chat or request does not acknowledge a native answer");
+        receive(q.Chat,25);
+        check(waiting.IsCompleted && waiting.Result,"native answer confirmed by exact request");
+        s.Request=q;
+        var next=s.BeginReply(q);
+        s.Handle("turn/started",json.DeserializeObject(json.Serialize(new{threadId=q.Chat,turn=new{id="next"}})),null);
+        check(next.IsCompleted && !next.Result,"a different turn is not a native acknowledgement");
     }
 }

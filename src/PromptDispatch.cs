@@ -19,6 +19,25 @@ static partial class PromptDispatch
         internal ChatQuestion Request;
         internal string Status="";
         internal bool Ended;
+        object replyingTo;
+        TaskCompletionSource<bool> resolution;
+        internal Task<bool> BeginReply(ChatQuestion q)
+        {
+            lock(this)
+            {
+                if(Ended || resolution!=null || !q.Same(Request)) throw Changed();
+                replyingTo=q.RequestId;
+                resolution=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                Request=null;
+                return resolution.Task;
+            }
+        }
+        void FinishReply(bool value)
+        {
+            if(resolution!=null) resolution.TrySetResult(value);
+            replyingTo=null;
+            resolution=null;
+        }
         internal void Handle(string method,object p,object id)
         {
             if(Wire.Get(p,"threadId")!=Chat) return;
@@ -26,6 +45,7 @@ static partial class PromptDispatch
             {
                 if(method=="turn/started")
                 {
+                    FinishReply(false);
                     Turn=Wire.Get(p,"turn","id");
                     Request=null;
                     Ended=false;
@@ -36,11 +56,20 @@ static partial class PromptDispatch
                     var ask=ChatQuestion.FromRequest(p,id);
                     if(ask!=null && ask.Turn==Turn) {Request=ask;Status="waiting";}
                 }
-                else if(method=="serverRequest/resolved" && Request!=null &&
-                    Object.Equals(Request.RequestId,Wire.Field(p,"requestId"))) {Request=null;Status="running";}
+                else if(method=="serverRequest/resolved")
+                {
+                    var resolved=Wire.Field(p,"requestId");
+                    if(resolution!=null && Object.Equals(replyingTo,resolved))
+                    {
+                        FinishReply(true);
+                        if(Request==null) Status="running";
+                    }
+                    if(Request!=null && Object.Equals(Request.RequestId,resolved)) {Request=null;Status="running";}
+                }
                 else if(method=="turn/completed" && Wire.Get(p,"turn","id")==Turn)
                 {
                     Status=Wire.Get(p,"turn","status");
+                    FinishReply(false);
                     Request=null;
                     Ended=true;
                     string finished=Turn;
@@ -72,7 +101,7 @@ static partial class PromptDispatch
         async void Decline(object id,object response) {try {await Pipe.Reply(id,response);}catch{}}
         internal void Stop()
         {
-            lock(this) {Ended=true;Request=null;}
+            lock(this) {Ended=true;Request=null;FinishReply(false);}
             ((ICollection<KeyValuePair<string,Session>>)sessions).Remove(new KeyValuePair<string,Session>(Chat,this));
             Pipe.Dispose();
         }
@@ -132,7 +161,11 @@ static partial class PromptDispatch
         Session owned=null;
         bool crossed=false,keep=false;
         string clientId=Guid.NewGuid().ToString("D");
-        if(receipt!=null) receipt.Begin(row,clientId);
+        if(receipt!=null)
+        {
+            receipt.Begin(row,clientId,text,answer);
+            if(target.Running && !queueOnly) receipt.ExpectTurn(row.Turn);
+        }
         try
         {
             var existing=Active(row);
@@ -143,14 +176,11 @@ static partial class PromptDispatch
                 Validate(target,permit,answer);
                 if(answer && target.Question.RequestId!=null)
                 {
-                    lock(existing)
-                    {
-                        if(existing.Ended || !target.Question.Same(existing.Request)) throw Changed();
-                        existing.Request=null;
-                    }
+                    var resolved=existing.BeginReply(target.Question);
                     crossed=true;
                     await existing.Pipe.Reply(target.Question.RequestId,target.Question.NativeAnswer());
-                    return Result.Replied;
+                    return await Task.WhenAny(resolved,Task.Delay(5000))==resolved && await resolved?
+                        Result.Replied:Result.Unknown;
                 }
                 crossed=true;
                 var result=await existing.Pipe.Call("turn/steer",new{threadId=row.Id,expectedTurnId=row.Turn,
@@ -163,7 +193,7 @@ static partial class PromptDispatch
             {
                 Validate(target,permit,answer);
                 if(answer && target.Question.Answer()!=text) throw Changed();
-                return DesktopChannel.Submit(target,text,clientId,answer,queueOnly);
+                return DesktopChannel.Submit(target,text,clientId,answer,queueOnly,receipt);
             }
             if(answer && target.Question.RequestId!=null) throw Changed();
             if(queueOnly && target.Question!=null && target.Question.RequestId!=null) throw Changed();
@@ -227,6 +257,7 @@ static partial class PromptDispatch
                 var started=Wire.Get(ack,"turn","id");
                 if(started=="" || (owned.Turn!="" && started!=owned.Turn)) return Result.Unknown;
                 owned.Turn=started;
+                if(receipt!=null) receipt.ExpectTurn(started);
                 keep=true;
             }
             return Result.Started;
