@@ -10,7 +10,7 @@
 
 <p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest"><strong>普通版 v1.1.1</strong></a> · <a href="#从-chatrelay-升级">旧版升级办法</a> · 桌面小猫 · 气泡内直接回复 · <a href="CHANGELOG.md">更新记录</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/download/v1.2.0-background.1/MewRelay-Background-Setup-x64.exe"><strong>可选下载 · 后台回复版</strong></a> · 最小化或切到其他聊天也能发送 · <a href="docs/background-replies.md#用气泡在后台回复">安装与隐私</a></p>
+<p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/download/v1.2.1-background.1/MewRelay-Background-Setup-x64.exe"><strong>可选下载 · 后台回复版</strong></a> · 最小化或切到其他聊天也能发送 · <a href="docs/background-replies.md#用气泡在后台回复">安装与隐私</a></p>
 
 <p align="center"><img src="docs/preview-zh.png" width="740" alt="悬停聊天预览，查看本轮操作、文件和历史消息"></p>
 
@@ -52,7 +52,7 @@
 
 **普通版 v1.1.1**　空闲聊天可开始新一轮。对于 Codex 桌面端正在处理的聊天，请让对应页面在一个未最小化的窗口里打开。喵传会核对账号、聊天编号、标题和当前问题，再操作原窗口的发送控件。遇到草稿冲突、控件不可用或只有排队按钮时，气泡会保留内容并说明原因。收到「未确认」提示时请先检查原聊天，喵传不会自动重发。权限、键鼠控制等请求仍在原客户端处理。
 
-**可选后台回复版**　要在查看 B 时直接回复 A，或把 Codex 最小化后继续答题，可以[单独安装后台版](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v1.2.0-background.1)。它会更新喵传。完全退出 Codex 后，打开 **Codex (MewRelay)**，看到「已连接」即可使用。普通版更新检查会跳过此版本。[启动与停用方法](docs/background-replies.md#用气泡在后台回复)
+**可选后台回复版**　要在查看 B 时直接回复 A，或把 Codex 最小化后继续答题，可以[单独安装后台版](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v1.2.1-background.1)。它会更新喵传。完全退出 Codex 后，打开 **Codex (MewRelay)**，看到「已连接」即可使用。普通版更新检查会跳过此版本。[启动与停用方法](docs/background-replies.md#用气泡在后台回复)
 
 **换号后继续本机聊天**　打开「功能管理台 → 隐私与账号」，开启「跨账号预览」。需要经常从气泡回复时，再开启「跨账号直接发送」，以后点发送即可，无需每条确认。此项默认关闭，关闭跨账号预览时也会关闭。换号后重新打开气泡，发送使用当前登录，Codex 可能将原聊天历史用于模型请求。只继续你有权使用的记录。
 

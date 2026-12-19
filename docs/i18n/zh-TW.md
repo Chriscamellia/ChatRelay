@@ -10,7 +10,7 @@
 
 ChatRelay 已更名為 MewRelay for Codex（喵傳）。先儲存草稿、結束舊版，再執行 `MewRelay-Setup-x64.exe`，會沿用原有設定及加密收藏。按一下系統匣圖示開啟管理台，按右鍵使用最多六個快捷項目。小貓沿用任務中心的本機預覽範圍，切換帳號後可點任務標題查看進度。
 
-### [選用版 · 背景回覆](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v1.2.0-background.1)
+### [選用版 · 背景回覆](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v1.2.1-background.1)
 
 可在 Codex 最小化或查看其他聊天時，直接從預覽傳送訊息及回答問題。安裝程式會更新喵傳。完全結束 Codex 後，從 **Codex (MewRelay)** 啟動即可在本機轉送訊息。一般捷徑維持原有功能。
 

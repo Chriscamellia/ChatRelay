@@ -10,7 +10,7 @@
 
 <p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/latest"><strong>Standard v1.1.1</strong></a> · <a href="#upgrading-from-chatrelay">Upgrade from ChatRelay</a> · Desktop kittens · Inline replies · <a href="CHANGELOG.md">Release notes</a></p>
 
-<p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/download/v1.2.0-background.1/MewRelay-Background-Setup-x64.exe"><strong>Optional download · Background replies</strong></a> · Send while minimized or viewing another chat · <a href="docs/background-replies.md#reply-in-the-background">Setup & privacy</a></p>
+<p align="center"><a href="https://github.com/Chriscamellia/MewRelay-for-Codex/releases/download/v1.2.1-background.1/MewRelay-Background-Setup-x64.exe"><strong>Optional download · Background replies</strong></a> · Send while minimized or viewing another chat · <a href="docs/background-replies.md#reply-in-the-background">Setup & privacy</a></p>
 
 <p align="center"><img src="docs/preview-en.png" width="740" alt="Preview of a second Codex chat with its latest file activity and navigation between turns"></p>
 
@@ -52,7 +52,7 @@ Choose **Prompt** or **Answer** in a hover, pinned or kitten preview. The editor
 
 **Standard v1.1.1**　An idle chat can start a new turn. For work already running in the desktop client, keep that chat open in one visible, non-minimized window. MewRelay checks the login, chat ID, title and question before using the matching native controls. If a draft conflicts, the controls are unavailable or Codex only offers Queue, the preview keeps your draft and explains why. Check unconfirmed delivery in the original chat before retrying. Confirm permissions in Codex.
 
-**Optional background edition**　To reply to A while reading B or with Codex minimized, [install the background edition](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v1.2.0-background.1). It updates MewRelay in place. Fully quit Codex, open **Codex (MewRelay)** and look for **Connected**. Standard update checks skip this version. [How to enable or turn it off](docs/background-replies.md#reply-in-the-background)
+**Optional background edition**　To reply to A while reading B or with Codex minimized, [install the background edition](https://github.com/Chriscamellia/MewRelay-for-Codex/releases/tag/v1.2.1-background.1). It updates MewRelay in place. Fully quit Codex, open **Codex (MewRelay)** and look for **Connected**. Standard update checks skip this version. [How to enable or turn it off](docs/background-replies.md#reply-in-the-background)
 
 **Continuing after an account switch** requires a supported Windows Codex package. In **Control center → Privacy & accounts**, enable **Cross-account previews**. Optionally enable **Cross-account sending** to skip repeated confirmation when you press Send. This is off by default and resets when local previews are disabled. Reopen the preview after switching accounts. Codex can use the original history under the current login. Only use conversations you have permission to continue.
 
